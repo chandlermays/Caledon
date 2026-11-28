@@ -39,7 +39,7 @@ namespace CaledonEngine
 		std::vector<std::string> m_registeredComponents;									// The Component names the module registered, so they can be unregistered
 		bool m_hasInputActions;																// Whether the module handed over its InputActions
 
-		static bool HostRegisterComponent(void* user, const char* name, Component* (*create)());	// Host callback: registers one of the module's Components
+		static bool HostRegisterComponent(void* user, const char* name, Component* (*create)(), ModuleInterface::DescribeFunc describe);	// Host callback: registers one of the module's Components and its properties
 		static void HostSetInputActions(void* user, InputActions* pActions);				// Host callback: hands the module's InputActions to the InputSubsystem
 		void Teardown() noexcept;															// Undoes everything the module registered and unloads it
 

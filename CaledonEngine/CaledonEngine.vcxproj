@@ -87,6 +87,8 @@
     <ClInclude Include="Systems\Physics\Types\SlideConfig2D.h" />
     <ClInclude Include="Systems\Physics\Types\SlideResults2D.h" />
     <ClInclude Include="Systems\Physics\Physics2DSubsystem.h" />
+    <ClInclude Include="Systems\Reflection\BuiltInComponents.h" />
+    <ClInclude Include="Systems\Reflection\ComponentTypeDescriptor.h" />
     <ClInclude Include="Systems\Rendering\Camera\Camera2D.h" />
     <ClInclude Include="Systems\Rendering\Color.h" />
     <ClInclude Include="Systems\Rendering\Components\SpriteComponent.h" />
@@ -155,6 +157,8 @@
     <ClCompile Include="Systems\Physics\Types\BodyIntegration2D.cpp" />
     <ClCompile Include="Systems\Physics\Types\BodySlide2D.cpp" />
     <ClCompile Include="Systems\Physics\Types\ContactSolver2D.cpp" />
+    <ClCompile Include="Systems\Reflection\BuiltInComponents.cpp" />
+    <ClCompile Include="Systems\Reflection\ComponentTypeDescriptor.cpp" />
     <ClCompile Include="Systems\Rendering\Camera\Camera2D.cpp" />
     <ClCompile Include="Systems\Rendering\Components\SpriteComponent.cpp" />
     <ClCompile Include="Systems\Rendering\RenderingSubsystem.cpp" />

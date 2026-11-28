@@ -5,19 +5,30 @@
 #include "SpriteComponent.h"
 
 #include "Systems/Rendering/Resources/Sprite.h"
+#include "Systems/Rendering/Shapes/Capsule.h"
+#include "Systems/Rendering/Shapes/Circle.h"
+#include "Systems/Rendering/Shapes/Square.h"
+#include "Systems/Rendering/Shapes/Triangle.h"
+
+#include <algorithm>
+#include <cmath>
 
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*-------------------------------------------------------------------------
-| --- Constructor: Constructs the SpriteComponent with default values --- |
--------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------
+| --- Constructor: Constructs the SpriteComponent with default values: a white 100x100 square, --- |
+| ---              so a SpriteComponent added in the Editor is visible right away              --- |
+--------------------------------------------------------------------------------------------------*/
 CaledonEngine::SpriteComponent::SpriteComponent()
 	: Component()
 	, m_pSprite{ nullptr }
 	, m_color{ 255, 255, 255, 255 }
 	, m_layer{ 0 }
-{ }
+	, m_texturePath{}
+{
+	RebuildShape(ShapeType::kSquare, 100, 100, Color::White());
+}
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -90,4 +101,117 @@ const CaledonEngine::Color& CaledonEngine::SpriteComponent::GetColor() const
 int CaledonEngine::SpriteComponent::GetLayer() const
 {
 	return m_layer;
+}
+
+/*------------------------------------------------------------------------------------------------
+| --- GetShapeType: Returns the primitive shape drawn (Square when the sprite isn't a shape) --- |
+------------------------------------------------------------------------------------------------*/
+CaledonEngine::ShapeType CaledonEngine::SpriteComponent::GetShapeType() const
+{
+	const Shape* pShape = m_pSprite ? m_pSprite->GetShape() : nullptr;
+	return pShape ? pShape->GetShapeType() : ShapeType::kSquare;
+}
+
+/*--------------------------------------------------------------------------------
+| --- SetShapeType: Switches the primitive shape, keeping its size and color --- |
+--------------------------------------------------------------------------------*/
+void CaledonEngine::SpriteComponent::SetShapeType(ShapeType type)
+{
+	const Vector2f size = GetSize();
+	RebuildShape(type, static_cast<int>(size.x), static_cast<int>(size.y), GetShapeColor());
+}
+
+/*-----------------------------------------------------------
+| --- GetSize: Returns the size of the shape, in pixels --- |
+-----------------------------------------------------------*/
+CaledonEngine::Vector2f CaledonEngine::SpriteComponent::GetSize() const
+{
+	const Shape* pShape = m_pSprite ? m_pSprite->GetShape() : nullptr;
+	if (!pShape)
+		return Vector2f{ 0.0f, 0.0f };
+
+	return Vector2f{ static_cast<float>(pShape->GetWidth()), static_cast<float>(pShape->GetHeight()) };
+}
+
+/*---------------------------------------------------------------------------------------------------
+| --- SetSize: Sets the size of the shape, in pixels (rounded, and at least 1x1). The sprite is --- |
+| ---          rebuilt, because it works out its own size from the shape when it is created     --- |
+---------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SpriteComponent::SetSize(const Vector2f& size)
+{
+	const int width = std::max(1, static_cast<int>(std::lround(size.x)));
+	const int height = std::max(1, static_cast<int>(std::lround(size.y)));
+	RebuildShape(GetShapeType(), width, height, GetShapeColor());
+}
+
+/*------------------------------------------------------------------------------
+| --- GetShapeColor: Returns the color of the shape (the tint is GetColor) --- |
+------------------------------------------------------------------------------*/
+CaledonEngine::Color CaledonEngine::SpriteComponent::GetShapeColor() const
+{
+	const Shape* pShape = m_pSprite ? m_pSprite->GetShape() : nullptr;
+	return pShape ? pShape->GetColor() : Color::White();
+}
+
+/*----------------------------------------------------
+| --- SetShapeColor: Sets the color of the shape --- |
+----------------------------------------------------*/
+void CaledonEngine::SpriteComponent::SetShapeColor(const Color& color)
+{
+	if (Shape* pShape = m_pSprite ? m_pSprite->GetShape() : nullptr)
+	{
+		pShape->SetColor(color);
+	}
+}
+
+/*-----------------------------------------------------------------
+| --- GetTexturePath: Returns the path of the texture to draw --- |
+-----------------------------------------------------------------*/
+const std::string& CaledonEngine::SpriteComponent::GetTexturePath() const noexcept
+{
+	return m_texturePath;
+}
+
+/*---------------------------------------------------------------------------------------------------
+| --- SetTexturePath: Sets the path of the texture to draw. It is only stored (and saved with   --- |
+| ---                 the scene) for now; loading textures comes with assets, a later milestone --- |
+---------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SpriteComponent::SetTexturePath(const std::string& texturePath)
+{
+	m_texturePath = texturePath;
+}
+
+/*------------------------------------
+| --- Private Method Definitions --- |
+------------------------------------*/
+/*----------------------------------------------------------------------------------------------------
+| --- RebuildShape: Replaces the sprite with a new primitive shape, keeping its pivot and pixels --- |
+| ---               per unit (and whether the old shape was filled)                              --- |
+----------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SpriteComponent::RebuildShape(ShapeType type, int width, int height, const Color& color)
+{
+	width = std::max(1, width);
+	height = std::max(1, height);
+
+	const Shape* pOldShape = m_pSprite ? m_pSprite->GetShape() : nullptr;
+	const bool isFilled = pOldShape ? pOldShape->IsFilled() : true;
+
+	std::unique_ptr<Shape> pShape;
+	switch (type)
+	{
+	case ShapeType::kCircle:	pShape = std::make_unique<Circle>(color, width / 2, isFilled);		break;
+	case ShapeType::kTriangle:	pShape = std::make_unique<Triangle>(color, width, height, isFilled);	break;
+	case ShapeType::kCapsule:	pShape = std::make_unique<Capsule>(color, width, height, isFilled);	break;
+	case ShapeType::kSquare:
+	default:					pShape = std::make_unique<Square>(color, width, isFilled);			break;
+	}
+	pShape->SetSize(width, height);															// Circle and Square take one size; this makes ovals and rectangles
+
+	std::unique_ptr<Sprite> pSprite = Sprite::CreateFromShape(std::move(pShape), m_pSprite ? m_pSprite->GetPixelsPerUnit() : 100);
+	if (m_pSprite)
+	{
+		pSprite->SetPivot(m_pSprite->GetPivot());
+	}
+
+	m_pSprite = std::move(pSprite);
 }

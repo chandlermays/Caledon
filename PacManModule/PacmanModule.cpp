@@ -3,6 +3,7 @@
 | Author: Chandler Mays
 ------------------------------*/
 #include "CaledonEngine/Systems/Module/ModuleInterface.h"
+#include "CaledonEngine/Systems/Reflection/ComponentTypeDescriptor.h"
 
 #include "Components/PacmanController.h"
 #include "Components/MovementComponent.h"
@@ -22,6 +23,21 @@ namespace
 		auto* pMovement = new PacmanModule::MovementComponent();
 		pMovement->SetSpeed(250.0f);
 		return pMovement;
+	}
+
+	/*-------------------------------------------------------------------------------------------------------
+	| --- DescribeMovementComponent: Describes MovementComponent's properties for the Editor and scenes --- |
+	-------------------------------------------------------------------------------------------------------*/
+	void DescribeMovementComponent(CaledonEngine::ComponentTypeDescriptor& descriptor)
+	{
+		using PacmanModule::MovementComponent;
+
+		CaledonEngine::ComponentTypeBuilder<MovementComponent> builder{ descriptor };
+		builder.Category("PacMan");
+		builder.Property<float>("Speed", &MovementComponent::GetSpeed, &MovementComponent::SetSpeed).Min(0.0f).Step(1.0f)
+			.Tooltip("In pixels per second");
+		builder.Property<CaledonEngine::Vector2f>("Direction", &MovementComponent::GetDirection, &MovementComponent::SetDirection).Range(-1.0f, 1.0f)
+			.Tooltip("The PacmanController sets this from the input");
 	}
 
 	/*---------------------------------------------------------------------------------------------
@@ -46,8 +62,8 @@ CALEDON_MODULE_API bool CaledonModule_Register(const CaledonEngine::ModuleInterf
 	g_pInputActions = std::make_shared<PacmanModule::PacmanInputActions>();
 	g_pInputActions->Initialize();
 
-	if (!pHost->RegisterComponent(pHost->user, "MovementComponent", &CreateMovementComponent)
-		|| !pHost->RegisterComponent(pHost->user, "PacmanController", &CreatePacmanController))
+	if (!pHost->RegisterComponent(pHost->user, "MovementComponent", &CreateMovementComponent, &DescribeMovementComponent)
+		|| !pHost->RegisterComponent(pHost->user, "PacmanController", &CreatePacmanController, nullptr))
 	{
 		g_pInputActions.reset();
 		return false;

@@ -78,7 +78,8 @@ CaledonEngine::RigidBody2D::RigidBody2D()
 	, m_useFullKinematicContacts{ false }
 	, m_hasAppliedPose{ false }
 	, m_useAutoMass{ false }
-{ }
+{
+}
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -584,12 +585,18 @@ void CaledonEngine::RigidBody2D::SetUseAutoMass(bool useAutoMass)
 	}
 }
 
-/*----------------------------------------------------
-| --- SetMass: Sets the mass of this RigidBody2D --- |
-----------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------
+| --- SetMass: Sets the mass of this RigidBody2D. With a fixed mass (useAutoMass off) the inertia is --- |
+| ---          scaled from the colliders to match, so it has to be worked out again                  --- |
+--------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::RigidBody2D::SetMass(float mass) noexcept
 {
 	m_mass = std::max(mass, kMinMass);
+
+	if (!m_useAutoMass)
+	{
+		UpdateMassData();
+	}
 }
 
 /*-------------------------------------------------------------------------------------------

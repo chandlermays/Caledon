@@ -8,6 +8,7 @@
 #include "../Engine/LoggingSubsystem.h"
 #include "../Input/InputManager.h"
 #include "../Module/ComponentRegistry.h"
+#include "../Reflection/ComponentTypeDescriptor.h"
 
 #include <utility>
 
@@ -99,20 +100,43 @@ void CaledonEngine::ModuleSubsystem::Shutdown() noexcept
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*-------------------------------------------------------------------------
-| --- HostRegisterComponent: Registers one of the module's Components --- |
--------------------------------------------------------------------------*/
-bool CaledonEngine::ModuleSubsystem::HostRegisterComponent(void* user, const char* name, Component* (*create)())
+/*--------------------------------------------------------------------------------------------
+| --- HostRegisterComponent: Registers one of the module's Components and its properties --- |
+--------------------------------------------------------------------------------------------*/
+bool CaledonEngine::ModuleSubsystem::HostRegisterComponent(void* user, const char* name, Component* (*create)(), ModuleInterface::DescribeFunc describe)
 {
     auto* self = static_cast<ModuleSubsystem*>(user);
-    if (!self || !self->m_pRegistry || !name)
+    if (!self || !self->m_pRegistry || !name || !create)
         return false;
 
-    if (!self->m_pRegistry->Register(name, create))
+    ComponentTypeDescriptor descriptor;
+    descriptor.name = name;
+    descriptor.category = "Game";
+    descriptor.create = create;
+
+    // The module fills in the properties; its getters and setters live in the module's code, so the
+    // descriptor must be unregistered (Teardown) before the library is unloaded
+    if (describe)
+    {
+        describe(descriptor);
+
+        // The registry key and Teardown both use 'name'. If describe() renamed the type (or swapped its create
+        // function), Teardown would miss it and leave std::functions pointing into the unloaded library
+        if (descriptor.name != name || descriptor.create != create)
+        {
+            if (self->m_pContext)
+            {
+                CE_LOG(*self->m_pContext, LogLevel::Warning, "Module", std::string{ "describe() for '" } + name + "' changed its name or create function; the registered values were kept");
+            }
+            descriptor.name = name;
+            descriptor.create = create;
+        }
+    }
+
+    if (!self->m_pRegistry->Register(std::move(descriptor)))
         return false;
 
     self->m_registeredComponents.emplace_back(name);
-
     return true;
 }
 

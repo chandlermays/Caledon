@@ -16,6 +16,7 @@ namespace CaledonEngine
 {
 	class Component;
 	class InputActions;
+	struct ComponentTypeDescriptor;
 
 	/*---------------------------------------------------------------------------------
 	| --- ModuleInterface: The contract between the engine and a game module. It  --- |
@@ -24,17 +25,21 @@ namespace CaledonEngine
 	---------------------------------------------------------------------------------*/
 	namespace ModuleInterface
 	{
-		inline constexpr std::uint32_t kVersion = 1;												// Version of the Host layout; bumped when it changes
+		inline constexpr std::uint32_t kVersion = 2;												// Version of the Host layout; bumped when it changes (2: RegisterComponent takes a describe callback)
 
 		inline constexpr const char* kRegisterFunctionName = "CaledonModule_Register";				// Name of the function a module exports to register
 		inline constexpr const char* kUnregisterFunctionName = "CaledonModule_Unregister";			// Name of the function a module exports to unregister
+
+		// Fills in a Component type's properties (with ComponentTypeBuilder). The module and the engine must
+		// be built with the same compiler and the same /MD runtime, since the descriptor holds std:: types
+		using DescribeFunc = void (*)(ComponentTypeDescriptor& descriptor);
 
 		struct Host
 		{
 			std::uint32_t version;																	// The Host layout version (kVersion)
 			void* user;																				// Opaque pointer handed back to every callback
 
-			bool (*RegisterComponent)(void* user, const char* name, Component* (*create)());		// Registers one of the module's Components
+			bool (*RegisterComponent)(void* user, const char* name, Component* (*create)(), DescribeFunc describe);	// Registers one of the module's Components (describe may be nullptr)
 			void (*SetInputActions)(void* user, InputActions* pActions);							// Hands the module's InputActions to the engine
 		};
 
