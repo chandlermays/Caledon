@@ -20,8 +20,7 @@
 CaledonEngine::WindowSubsystem::WindowSubsystem(const WindowConfig& config)
 	: m_config{ config }
 	, m_pWindowAPI{ nullptr }
-{
-}
+{ }
 
 /*---------------------------------------------------------------------------
 | --- Destructor: Defined here so Window can stay a forward declaration --- |

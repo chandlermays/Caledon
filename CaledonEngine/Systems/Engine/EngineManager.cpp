@@ -25,8 +25,7 @@ CaledonEngine::EngineManager::EngineManager(const EngineConfig& config)
 	, m_pUpdatables{ }
 	, m_pRenderables{ }
 	, m_state{ State::Created }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

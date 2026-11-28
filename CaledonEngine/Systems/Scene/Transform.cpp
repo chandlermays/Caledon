@@ -40,8 +40,7 @@ namespace
 -------------------------------------------------------------------*/
 CaledonEngine::Transform::Transform()
 	: Transform{ Vector2f{ 0.0f, 0.0f }, 0.0f, Vector2f{ 1.0f, 1.0f } }
-{
-}
+{ }
 
 /*-----------------------------------------------------------------------------------------
 | --- Parameterized Constructor: Constructs the Transform with the given local values --- |

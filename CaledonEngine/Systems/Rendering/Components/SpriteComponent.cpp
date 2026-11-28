@@ -16,10 +16,9 @@
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*--------------------------------------------------------------------------------------------------
-| --- Constructor: Constructs the SpriteComponent with default values: a white 100x100 square, --- |
-| ---              so a SpriteComponent added in the Editor is visible right away              --- |
---------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- Constructor: Constructs the SpriteComponent with default values --- |
+-------------------------------------------------------------------------*/
 CaledonEngine::SpriteComponent::SpriteComponent()
 	: Component()
 	, m_pSprite{ nullptr }

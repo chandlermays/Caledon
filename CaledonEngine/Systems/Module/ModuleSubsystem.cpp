@@ -26,8 +26,7 @@ CaledonEngine::ModuleSubsystem::ModuleSubsystem(std::string modulePath)
     , m_pRegistry{ nullptr }
     , m_pInput{ nullptr }
     , m_hasInputActions{ false }
-{
-}
+{ }
 
 /*--------------------------------------------
 | --- Name: Returns the Subsystem's name --- |

@@ -25,8 +25,7 @@ CaledonEngine::Scene::Scene()
 	, m_filePath{ "" }
 	, m_pPhysicsScene2D{ nullptr }
 	, m_isUpdating{ false }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

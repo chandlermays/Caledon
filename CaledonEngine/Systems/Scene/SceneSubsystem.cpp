@@ -22,8 +22,7 @@ CaledonEngine::SceneSubsystem::SceneSubsystem()
 	: m_pCurrentScene{ nullptr }
 	, m_pContext{ nullptr }
 	, m_pPhysics2D{ nullptr }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

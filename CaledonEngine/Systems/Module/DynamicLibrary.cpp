@@ -15,8 +15,7 @@
 CaledonEngine::DynamicLibrary::DynamicLibrary()
     : m_pHandle{ nullptr }
     , m_lastError{ 0 }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

@@ -19,8 +19,7 @@ CaledonEngine::Component::Component()
 	: m_pOwner{ nullptr }
 	, m_isActive{ true }
 	, m_isPendingDestroy{ false }
-{
-}
+{ }
 
 /*-----------------------------------------------------------
 | --- GetOwner: Gets a pointer to the owning GameObject --- |

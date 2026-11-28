@@ -24,8 +24,7 @@
 ---------------------------------------------------------------------*/
 Game::Application::Application()
 	: m_pEngineManager{ nullptr }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

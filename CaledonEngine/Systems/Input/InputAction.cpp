@@ -14,7 +14,7 @@ CaledonEngine::InputBinding::InputBinding(KeyCode key)
     : m_keyCode{ key }
     , m_mouseCode{ MouseCode::kNone }
     , m_isMouseButton{ false }
-{}
+{ }
 
 /*----------------------------------------------------------------------------------
 | --- Constructor: Constructs a Mouse Button Input Binding with default values --- |
@@ -23,7 +23,7 @@ CaledonEngine::InputBinding::InputBinding(MouseCode mouse)
     : m_keyCode{ KeyCode::kNone }
     , m_mouseCode{ mouse }
     , m_isMouseButton{ true }
-{}
+{ }
 
 /*--------------------------------------------------------------------
 | --- Constructor: Constructs an InputAction with default values --- |
@@ -35,7 +35,7 @@ CaledonEngine::InputAction::InputAction(const std::string& name, ActionType type
     , m_initialStateCheck{ false }
     , m_isEnabled{ true }
     , m_wasActive{ false }
-{}
+{ }
 
 /*----------------------------------------------------------------
 | --- SetActionType: Sets the action type of an input action --- |

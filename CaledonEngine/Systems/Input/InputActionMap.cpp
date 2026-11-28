@@ -13,7 +13,7 @@
 CaledonEngine::InputActionMap::InputActionMap(const std::string& name)
 	: m_name{ name }
 	, m_isEnabled{ false }
-{}  // By default, maps are disabled and must be enabled by user.
+{ }  // By default, maps are disabled and must be enabled by user.
 
 /*----------------------------------------------------
 | --- AddAction: Adds an input action to the map --- |

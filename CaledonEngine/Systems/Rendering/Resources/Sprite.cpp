@@ -21,8 +21,7 @@ CaledonEngine::Sprite::Sprite()
     , m_pShape{ nullptr }
     , m_pixelsPerUnit{ 100 }
     , m_size{ 1.0f, 1.0f }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

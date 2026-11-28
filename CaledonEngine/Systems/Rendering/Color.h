@@ -18,13 +18,13 @@ namespace CaledonEngine
 		std::uint8_t a = 255;																		// Alpha channel (0 = transparent, 255 = opaque)
 
 		constexpr Color() = default;																// Constructor (opaque white)
-		constexpr Color(const std::uint8_t red, const std::uint8_t green, const std::uint8_t blue, const std::uint8_t alpha)	// Parameterized Constructor
+		constexpr Color(const std::uint8_t red, const std::uint8_t green,
+			const std::uint8_t blue, const std::uint8_t alpha)										// Parameterized Constructor
 			: r{ red }
 			, g{ green }
 			, b{ blue }
 			, a{ alpha }
-		{
-		}
+		{ }
 
 		constexpr bool operator==(const Color& other) const											// Returns whether every channel matches
 		{

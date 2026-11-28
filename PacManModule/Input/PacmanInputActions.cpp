@@ -13,7 +13,7 @@
 PacmanModule::PacmanInputActions::PacmanInputActions()
 	: CaledonEngine::InputActions("PacmanInputActions")
 	, m_pGameplayActionMap{ nullptr }
-{}
+{ }
 
 /*---------------------------------------------------------
 | --- Initialize: Builds every action map (only once) --- |

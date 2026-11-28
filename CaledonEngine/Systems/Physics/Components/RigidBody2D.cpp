@@ -78,8 +78,7 @@ CaledonEngine::RigidBody2D::RigidBody2D()
 	, m_useFullKinematicContacts{ false }
 	, m_hasAppliedPose{ false }
 	, m_useAutoMass{ false }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

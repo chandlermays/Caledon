@@ -18,9 +18,9 @@ namespace CaledonEngine
 
 	/*---------------------------------------------------------------------------------------------
 	| --- SceneSubsystem: Owns every Scene and tracks which one is current. Each frame it     --- |
-	| ---                 updates only the current Scene (and only while it is active), but  --- |
+	| ---                 updates only the current Scene (and only while it is active), but   --- |
 	| ---                 flushes every Scene's queued adds and destructions, so the Editor's --- |
-	| ---                 changes go through even when the Scene isn't being updated         --- |
+	| ---                 changes go through even when the Scene isn't being updated          --- |
 	| ---                                                                                     --- |
 	| ---                 Scenes can be added before or after the Subsystem is initialized:   --- |
 	| ---                 ones added before are initialized in Initialize, ones added after   --- |

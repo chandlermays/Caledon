@@ -31,22 +31,19 @@ namespace CaledonEngine
 		constexpr inline Vector2()										// Default constructor initializes the vector to (0, 0)
 			: x{ 0 }
 			, y{ 0 }
-		{
-		}
+		{ }
 
 		constexpr inline Vector2(const Vector2& other) = default;		// Copy constructor
 
 		constexpr inline Vector2(const T x, const T y)					// Constructor that initializes the vector with specified x and y values
 			: x{ x }
 			, y{ y }
-		{
-		}
+		{ }
 
 		constexpr inline explicit Vector2(const T uniformValue)			// Constructor that initializes both components of the vector to the same value
 			: x{ uniformValue }
 			, y{ uniformValue }
-		{
-		}
+		{ }
 
 		/*--------------------
 		| --- Operators  --- |

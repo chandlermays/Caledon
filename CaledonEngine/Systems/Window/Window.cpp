@@ -19,8 +19,7 @@ CaledonEngine::Window::Window(const WindowConfig& config)
 	, m_isFocused{ true }
 	, m_isMinimized{ false }
 	, m_lastError{ }
-{
-}
+{ }
 
 /*---------------------------------------------------
 | --- GetTitle: Returns the title of the window --- |

@@ -13,10 +13,9 @@ namespace CaledonEngine
 	class Texture;
 	class Sprite;
 
-	/*------------------------------------------------------------------------------
-	| --- SpriteSheet: A texture cut into equal-sized frames, numbered left to --- |
-	| ---              right, top to bottom, that Sprites can be created from  --- |
-	------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------------------------------------------
+	| --- SpriteSheet: A texture cut into equal-sized frames, numbered left to right, top to bottom, that Sprites can be created from  --- |
+	--------------------------------------------------------------------------------------------------------------------------------------*/
 	class SpriteSheet
 	{
 	private:

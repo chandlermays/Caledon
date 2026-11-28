@@ -11,33 +11,33 @@ namespace CaledonEngine
 {
 	struct AABB2D
 	{
-		Vector2f min;																									// The minimum point of the bounding box
-		Vector2f max;																									// The maximum point of the bounding box
+		Vector2f min;																													// The minimum point of the bounding box
+		Vector2f max;																													// The maximum point of the bounding box
 
-		constexpr AABB2D()																								// Default constructor initializes the AABB to an invalid state
+		constexpr AABB2D()																												// Default constructor initializes the AABB to an invalid state
 			: min{ std::numeric_limits<float>::max(), std::numeric_limits<float>::max() }
 			, max{ std::numeric_limits<float>::lowest(), std::numeric_limits<float>::lowest() }
-		{}
+		{ }
 
-		constexpr AABB2D(const Vector2f& minPoint, const Vector2f& maxPoint)											// Constructs an AABB from a minimum and maximum point
+		constexpr AABB2D(const Vector2f& minPoint, const Vector2f& maxPoint)															// Constructs an AABB from a minimum and maximum point
 			: min{ minPoint }
 			, max{ maxPoint }
-		{}
+		{ }
 
-		constexpr AABB2D(const Vector2f& center, const float radius)													// Constructs an AABB from a center point and a radius
+		constexpr AABB2D(const Vector2f& center, const float radius)																	// Constructs an AABB from a center point and a radius
 			: min(center - Vector2f(radius))
 			, max(center + Vector2f(radius))
-		{}
+		{ }
 
-		constexpr bool operator==(const AABB2D& other) const { return min == other.min && max == other.max; }			// Compare two AABBs for equality
-		constexpr bool operator!=(const AABB2D& other) const { return !(*this == other); }								// Compare two AABBs for inequality
+		constexpr bool operator==(const AABB2D& other) const			{ return min == other.min && max == other.max; }				// Compare two AABBs for equality
+		constexpr bool operator!=(const AABB2D& other) const			{ return !(*this == other); }									// Compare two AABBs for inequality
 
-		constexpr Vector2f GetCenter() const { return (min + max) / 2.0f; }												// Returns the center point of the AABB
-		constexpr Vector2f GetSize() const { return max - min; }														// Returns the size of the AABB
-		constexpr Vector2f GetExtents() const { return GetSize() / 2.0f; }												// Returns the extents (half-size) of the AABB
-		constexpr float GetArea() const { Vector2f size = GetSize(); return size.x * size.y; }							// Returns the area of the AABB
+		constexpr Vector2f GetCenter() const							{ return (min + max) / 2.0f; }									// Returns the center point of the AABB
+		constexpr Vector2f GetSize() const								{ return max - min; }											// Returns the size of the AABB
+		constexpr Vector2f GetExtents() const							{ return GetSize() / 2.0f; }									// Returns the extents (half-size) of the AABB
+		constexpr float GetArea() const									{ Vector2f size = GetSize(); return size.x * size.y; }			// Returns the area of the AABB
 
-		constexpr bool IsValid() const { return min.x <= max.x && min.y <= max.y; }										// Returns true if the AABB is valid (min <= max)
+		constexpr bool IsValid() const									{ return min.x <= max.x && min.y <= max.y; }					// Returns true if the AABB is valid (min <= max)
 
 		/*----------------------------------------------------
 		| --- Reset: Resets the AABB to an invalid state --- |
@@ -88,8 +88,7 @@ namespace CaledonEngine
 		--------------------------------------------------------------------*/
 		constexpr bool Contains(const AABB2D& other) const
 		{
-			return other.min.x >= min.x && other.max.x <= max.x &&
-				other.min.y >= min.y && other.max.y <= max.y;
+			return other.min.x >= min.x && other.max.x <= max.x && other.min.y >= min.y && other.max.y <= max.y;
 		}
 
 		/*----------------------------------------------------------------
@@ -97,8 +96,7 @@ namespace CaledonEngine
 		----------------------------------------------------------------*/
 		constexpr bool Contains(const Vector2f& point) const
 		{
-			return point.x >= min.x && point.x <= max.x &&
-				point.y >= min.y && point.y <= max.y;
+			return point.x >= min.x && point.x <= max.x && point.y >= min.y && point.y <= max.y;
 		}
 
 		/*-------------------------------------------------------
@@ -106,8 +104,7 @@ namespace CaledonEngine
 		-------------------------------------------------------*/
 		constexpr bool Overlaps(const AABB2D& other) const
 		{
-			return !(max.x < other.min.x || min.x > other.max.x ||
-				max.y < other.min.y || min.y > other.max.y);
+			return !(max.x < other.min.x || min.x > other.max.x || max.y < other.min.y || min.y > other.max.y);
 		}
 
 		/*------------------------------------------------------------

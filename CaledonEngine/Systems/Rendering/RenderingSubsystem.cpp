@@ -4,10 +4,11 @@
 ------------------------------*/
 #include "RenderingSubsystem.h"
 
-#include "Renderer.h"
 #include "API/SDL/SDLRenderer.h"
+#include "Renderer.h"
 #include "Systems/Engine/EngineContext.h"
 #include "Systems/Engine/LoggingSubsystem.h"
+#include "Systems/Rendering/Components/SpriteComponent.h"
 #include "Systems/Rendering/Resources/Sprite.h"
 #include "Systems/Rendering/Resources/Texture.h"
 #include "Systems/Rendering/Shapes/Shape.h"
@@ -16,7 +17,6 @@
 #include "Systems/Scene/SceneSubsystem.h"
 #include "Systems/Scene/Transform.h"
 #include "Systems/Window/WindowSubsystem.h"
-#include "Components/SpriteComponent.h"
 
 #include <algorithm>
 #include <format>
@@ -32,8 +32,7 @@ CaledonEngine::RenderingSubsystem::RenderingSubsystem()
 	, m_pContext{ nullptr }
 	, m_pScenes{ nullptr }
 	, m_pRenderTarget{ nullptr }
-{
-}
+{ }
 
 /*-----------------------------------------------------------------------------
 | --- Destructor: Defined here so Renderer can stay a forward declaration --- |

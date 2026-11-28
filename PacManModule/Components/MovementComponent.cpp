@@ -18,8 +18,7 @@ PacmanModule::MovementComponent::MovementComponent()
     : Component()
     , m_direction{ 0.0f, 0.0f }
     , m_speed{ 0.0f }
-{
-}
+{ }
 
 /*-------------------------------------------------------------
 | --- GetTypeName: Returns the type name of the Component --- |

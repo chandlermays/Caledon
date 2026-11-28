@@ -9,8 +9,6 @@ namespace CaledonEngine
 {
 	class Capsule : public Shape
 	{
-	private:
-
 	public:
 		Capsule(const Color& color = Color::White(), int width = 100,						// Constructor
 			int height = 200, bool isFilled = true);
