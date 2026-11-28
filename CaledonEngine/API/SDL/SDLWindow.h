@@ -39,3 +39,5 @@ namespace CaledonEngine
 
 		int GetWidth() const override;											// Returns the current window width so user resizing is reflected accurately
 		int GetHeight() const override;											// Returns the current window height so user resizing is reflected accurately
+	};
+}

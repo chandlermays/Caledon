@@ -3,6 +3,7 @@
 | Author: Chandler Mays
 ------------------------------*/
 #pragma once
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <unordered_map>

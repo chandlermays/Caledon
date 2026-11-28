@@ -56,6 +56,7 @@ namespace CaledonEngine
 		template<typename... Args>
 			requires (sizeof...(Args) > 0)
 		void Log([[maybe_unused]] std::format_string<Args...> fmt, [[maybe_unused]] Args&&... args) noexcept
+		{
 #ifdef _DEBUG
 			try
 			{
