@@ -9,6 +9,7 @@
 [LOG] [Engine] Initialized subsystem 'Scene'
 [DISPLAY] [Editor] Editor ready (ImGui 1.93.0 WIP)
 [LOG] [Engine] Initialized subsystem 'Editor'
+[LOG] [Input] Quit event received (window closed or OS quit signal): requesting engine shutdown
 [LOG] [Engine] Shutting down subsystem 'Editor'
 [LOG] [Engine] Shutting down subsystem 'Scene'
 [LOG] [Engine] Shutting down subsystem 'ComponentRegistry'

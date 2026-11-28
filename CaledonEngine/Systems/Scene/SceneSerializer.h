@@ -1,0 +1,73 @@
+/*------------------------------
+| File: SceneSerializer.h
+| Author: Chandler Mays
+------------------------------*/
+#pragma once
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+/*---------------------------------------------------------------------------------------------------------
+| Scene files (JSON)
+| ------------------------------------
+| {
+|     "formatVersion": 1,
+|     "name": "Sandbox1",
+|     "physics": { "gravity": [0, 1500] },                    <- optional; absent = the project's gravity
+|     "gameObjects": [                                        <- flat list: parents always before children
+|         {
+|             "id": "8f3a0c27d1e44b90",                       <- 64-bit ID as 16 hex digits (exact in every JSON tool)
+|             "parentId": "1b2c3d4e5f607182",                 <- absent at the scene root
+|             "name": "Player", "tag": "Untagged", "layer": 0, "active": true,
+|             "components": [
+|                 { "type": "Transform", "active": true, "properties": { "Position": [640, 360], ... } },
+|                 { "type": "CircleCollider2D", "active": true, "properties": { "Radius": 50, "FrictionCombine": "Average", ... } }
+|             ]
+|         }
+|     ]
+| }
+|
+| Values: Vector2 = [x, y], Color = [r, g, b, a] (0-255), Enum = the option's name. Transient properties
+| (e.g. a RigidBody2D's velocity) are not written. Properties are applied in the order the type's
+| descriptor lists them, not the file's order, so dependent setters (UseAutoMass before Mass) see the
+| values they expect.
+|
+| Loading never fails over one bad value: a rejected value, an unknown property, an unknown type, a
+| duplicate or missing ID, or an unknown parent is reported as a warning and the rest still loads.
+| Unknown component types become a MissingComponent, which is written back unchanged on save.
+---------------------------------------------------------------------------------------------------------*/
+namespace CaledonEngine
+{
+	class ComponentRegistry;
+	class LoggingSubsystem;
+	class Scene;
+
+	/*-----------------------------------------------------------------------------------------------------
+	| --- SceneSerializer: Saves a Scene to JSON and builds a Scene back from it, using the Component --- |
+	| ---                  descriptors in the ComponentRegistry. A loaded Scene is not initialized:   --- |
+	| ---                  hand it to SceneSubsystem::AddScene, which gives it the PhysicsScene2D     --- |
+	-----------------------------------------------------------------------------------------------------*/
+	class SceneSerializer
+	{
+	private:
+		const ComponentRegistry& m_registry;																	// The descriptors used to save and load each Component type
+		LoggingSubsystem* m_pLogging;																			// Where warnings are logged as well (optional)
+		std::vector<std::string> m_warnings;																	// The warnings from the last save or load
+
+		void Warn(std::string message);																			// Records a warning and logs it
+
+	public:
+		static constexpr int kFormatVersion = 1;																// The scene file version this serializer writes (and the newest it reads)
+
+		explicit SceneSerializer(const ComponentRegistry& registry, LoggingSubsystem* pLogging = nullptr);		// Constructor
+
+		bool SaveToString(const Scene& scene, std::string& outText);											// Writes the Scene as JSON text (used for Play/Stop snapshots)
+		bool SaveToFile(Scene& scene, const std::filesystem::path& path);										// Writes the Scene to a file, then records the path and marks it saved
+		std::unique_ptr<Scene> LoadFromString(std::string_view text);											// Builds a Scene from JSON text; nullptr if it can't be read at all
+		std::unique_ptr<Scene> LoadFromFile(const std::filesystem::path& path);									// Builds a Scene from a file and records its path; nullptr if it can't be read
+
+		const std::vector<std::string>& GetWarnings() const noexcept;											// Returns the warnings from the last save or load
+	};
+}

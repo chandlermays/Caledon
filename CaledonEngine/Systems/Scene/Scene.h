@@ -3,8 +3,11 @@
 | Author: Chandler Mays
 ------------------------------*/
 #pragma once
+#include "Utilities/Math/Vector2.h"
+
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -34,6 +37,7 @@ namespace CaledonEngine
 		bool m_isLoaded;																							// Whether this Scene has completed loading and objects have been initialized/enabled
 		std::string m_filePath;																						// The file path this Scene was loaded from
 		PhysicsScene2D* m_pPhysicsScene2D;																			// The PhyicsScene2D this Scene's physics components registers with
+		std::optional<Vector2f> m_gravityOverride;																	// This Scene's gravity, when it replaces the project's (saved in the scene file)
 
 		struct PendingAdd
 		{
@@ -79,6 +83,10 @@ namespace CaledonEngine
 
 		const std::string& GetFilePath() const;																		// Returns the file path this Scene was loaded from
 		void SetFilePath(const std::string& filePath);																// Sets the file path this Scene is saved to
+
+		const std::optional<Vector2f>& GetGravityOverride() const noexcept;										// Returns this Scene's gravity, if it replaces the project's
+		void SetGravityOverride(const Vector2f& gravity);															// Gives this Scene its own gravity
+		void ClearGravityOverride() noexcept;																		// Goes back to the project's gravity
 
 		PhysicsScene2D* GetPhysicsScene2D() const noexcept;															// Returns the PhysicsScene2D this Scene's physics components use
 		void SetPhysicsScene2D(PhysicsScene2D* pPhysicsScene);														// Sets the PhysicsScene2D this Scene's physics components use

@@ -24,6 +24,7 @@ CaledonEngine::Scene::Scene()
 	, m_isLoaded{ false }
 	, m_filePath{ "" }
 	, m_pPhysicsScene2D{ nullptr }
+	, m_gravityOverride{}
 	, m_isUpdating{ false }
 { }
 
@@ -175,6 +176,30 @@ CaledonEngine::PhysicsScene2D* CaledonEngine::Scene::GetPhysicsScene2D() const n
 void CaledonEngine::Scene::SetPhysicsScene2D(PhysicsScene2D* pPhysicsScene)
 {
 	m_pPhysicsScene2D = pPhysicsScene;
+}
+
+/*----------------------------------------------------------------------------------------
+| --- GetGravityOverride: Returns this Scene's gravity, if it replaces the project's --- |
+----------------------------------------------------------------------------------------*/
+const std::optional<CaledonEngine::Vector2f>& CaledonEngine::Scene::GetGravityOverride() const noexcept
+{
+	return m_gravityOverride;
+}
+
+/*--------------------------------------------------------------
+| --- SetGravityOverride: Gives this Scene its own gravity --- |
+--------------------------------------------------------------*/
+void CaledonEngine::Scene::SetGravityOverride(const Vector2f& gravity)
+{
+	m_gravityOverride = gravity;
+}
+
+/*------------------------------------------------------------------
+| --- ClearGravityOverride: Goes back to the project's gravity --- |
+------------------------------------------------------------------*/
+void CaledonEngine::Scene::ClearGravityOverride() noexcept
+{
+	m_gravityOverride.reset();
 }
 
 /*------------------------------------------------------------------------------------------------

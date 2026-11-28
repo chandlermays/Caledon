@@ -1,0 +1,915 @@
+{
+	"formatVersion": 1,
+	"name": "Sandbox5",
+	"physics": {
+		"gravity": [0.0, 1500.0]
+	},
+	"gameObjects": [
+		{
+			"id": "de30c63d2a5fc24a",
+			"name": "Player",
+			"tag": "Player",
+			"layer": 3,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [120.0, 630.0],
+						"Rotation": 12.5,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "SpriteComponent",
+					"active": true,
+					"properties": {
+						"Shape": "Circle",
+						"Size": [100.0, 100.0],
+						"Color": [255, 255, 0, 255],
+						"Tint": [200, 210, 220, 128],
+						"Layer": 2,
+						"Texture": "Assets/ball.png"
+					}
+				},
+				{
+					"type": "CircleCollider2D",
+					"active": true,
+					"properties": {
+						"Radius": 50.0,
+						"IsTrigger": false,
+						"Offset": [0.5, -0.25],
+						"Density": 1.0,
+						"Friction": 0.1,
+						"FrictionCombine": "Maximum",
+						"Bounciness": 0.8,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 30.0,
+						"LinearDamping": 0.37,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.5,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAsleep",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				},
+				{
+					"type": "MovementComponent",
+					"active": true,
+					"properties": {
+						"Speed": 333.25,
+						"Direction": [1.0, 0.0]
+					}
+				}
+			]
+		},
+		{
+			"id": "87975045eeb88ea6",
+			"parentId": "de30c63d2a5fc24a",
+			"name": "RollMarker",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": false,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, -40.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				}
+			]
+		},
+		{
+			"id": "d1c8ee88cea20bab",
+			"parentId": "87975045eeb88ea6",
+			"name": "Deep",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, 0.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				}
+			]
+		},
+		{
+			"id": "8d6f970ff985bde0",
+			"name": "Floor",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [640.0, 700.0],
+						"Rotation": 0.0,
+						"Scale": [12.8, 0.4]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": false,
+					"properties": {
+						"Size": [100.0, 100.0],
+						"EdgeRadius": 0.05,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				}
+			]
+		},
+		{
+			"id": "c1c0ed7e02074c79",
+			"name": "Brick0",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [800.0, 655.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "42b5f1c5e1960e6f",
+			"name": "Brick1",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [851.0, 655.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "be548399e1668e3a",
+			"name": "Brick2",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [902.0, 655.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "9cd420be2e2d2166",
+			"name": "Brick3",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [953.0, 655.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "66bda16afb2b83c4",
+			"name": "Brick4",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [1004.0, 655.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "9e6171e88bfb2183",
+			"name": "Brick5",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [800.0, 604.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "074b639f0ae8015d",
+			"name": "Brick6",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [851.0, 604.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "18d1c8f958c9d276",
+			"name": "Brick7",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [902.0, 604.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "6e5afc4afa199f03",
+			"name": "Brick8",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [953.0, 604.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "3d10eea73e807c28",
+			"name": "Brick9",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [1004.0, 604.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "6b92570a40370f9f",
+			"name": "Brick10",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [800.0, 553.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "8c032f143b22b6d5",
+			"name": "Brick11",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [851.0, 553.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "fab7fd3e8a00baef",
+			"name": "Brick12",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [902.0, 553.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "93986653fb94c221",
+			"name": "Brick13",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [953.0, 553.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "d55249a13a068b36",
+			"name": "Brick14",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [1004.0, 553.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [50.0, 50.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": false,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		}
+	]
+}

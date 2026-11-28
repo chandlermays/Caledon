@@ -21,6 +21,7 @@
 #include "CaledonEngine/Systems/Scene/Component.h"
 #include "CaledonEngine/Systems/Scene/GameObject.h"
 #include "CaledonEngine/Systems/Scene/Scene.h"
+#include "CaledonEngine/Systems/Scene/SceneSerializer.h"
 #include "CaledonEngine/Systems/Scene/SceneSubsystem.h"
 #include "CaledonEngine/Systems/Scene/Transform.h"
 #include "CaledonEngine/Systems/Window/Window.h"
@@ -192,6 +193,7 @@ void Game::Sandbox::Update([[maybe_unused]] float deltaTime)
 	else if (pInputAPI->IsKeyPressed(KeyCode::k3))	LoadSandbox(3);
 	else if (pInputAPI->IsKeyPressed(KeyCode::k4))  LoadSandbox(4);
 	else if (pInputAPI->IsKeyPressed(KeyCode::k5))  LoadSandbox(5);
+	else if (pInputAPI->IsKeyPressed(KeyCode::k6))  LoadSandbox(6);
 
 	// Keep the marker on the rim of the roller, turned by the roller's rotation (it is not a child, so it has to be moved by hand)
 	if (m_pRoller != nullptr && m_pRollMarker != nullptr)
@@ -348,6 +350,20 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 		pScene->AddGameObject(MakeBlock("Floor", { width / 2.0f, height - 20.0f }, { width, 40.0f }));
 		pScene->AddGameObject(MakeBlock("WallLeft", { 20.0f, height - 240.0f }, { 40.0f, 400.0f }));
 		pScene->AddGameObject(MakeBlock("WallRight", { width - 20.0f, height - 240.0f }, { 40.0f, 400.0f }));
+		break;
+	}
+	case 6:
+	{
+		// Sandbox 6: a scene loaded from a file instead of built in code
+		pPhysics->SetGravity({ 0.0f, 1500.0f });		// Scene gravity overrides aren't applied until Stage 5e
+
+		SceneSerializer serializer{ *pRegistry, m_pContext->Get<LoggingSubsystem>() };
+		pScene = serializer.LoadFromFile("test_scene.scene");
+		if (!pScene)
+		{
+			CE_LOG(*m_pContext, LogLevel::Error, "SceneSandbox", "test_scene.scene could not be loaded (see the warnings above)");
+			return false;
+		}
 		break;
 	}
 	default:

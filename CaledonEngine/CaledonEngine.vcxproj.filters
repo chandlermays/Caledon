@@ -187,7 +187,13 @@
     <ClInclude Include="Systems\Scene\Component.h">
       <Filter>Source Files\Systems\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="Systems\Scene\MissingComponent.h">
+      <Filter>Source Files\Systems\Scene</Filter>
+    </ClInclude>
     <ClInclude Include="Systems\Scene\Scene.h">
+      <Filter>Source Files\Systems\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\Scene\SceneSerializer.h">
       <Filter>Source Files\Systems\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Systems\Scene\SceneSubsystem.h">
@@ -450,7 +456,13 @@
     <ClCompile Include="Systems\Scene\GameObject.cpp">
       <Filter>Source Files\Systems\Scene</Filter>
     </ClCompile>
+    <ClCompile Include="Systems\Scene\MissingComponent.cpp">
+      <Filter>Source Files\Systems\Scene</Filter>
+    </ClCompile>
     <ClCompile Include="Systems\Scene\Scene.cpp">
+      <Filter>Source Files\Systems\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\Scene\SceneSerializer.cpp">
       <Filter>Source Files\Systems\Scene</Filter>
     </ClCompile>
     <ClCompile Include="Systems\Scene\SceneSubsystem.cpp">
