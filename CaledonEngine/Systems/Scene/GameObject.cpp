@@ -161,12 +161,12 @@ CaledonEngine::GameObject* CaledonEngine::GameObject::GetParent() const
 | ---            with it, nothing is destroyed. With worldPositionStays the world pose is kept and --- |
 | ---            the local pose is recalculated; otherwise the local pose is kept                  --- |
 | ---            Fails if the new parent is this GameObject or one of its children, or is in a     --- |
-| ---            different Scene                                                                   --- |
+| ---            different Scene. siblingIndex places it among its new siblings (-1 = last)        --- |
 ------------------------------------------------------------------------------------------------------*/
-bool CaledonEngine::GameObject::SetParent(GameObject* pNewParent, bool worldPositionStays)
+bool CaledonEngine::GameObject::SetParent(GameObject* pNewParent, bool worldPositionStays, int siblingIndex)
 {
 	if (pNewParent == m_pParent)
-		return true;
+		return (siblingIndex < 0) || SetSiblingIndex(siblingIndex);
 
 	if (pNewParent == this || (pNewParent != nullptr && IsAncestorOf(pNewParent)))
 		return false;
@@ -222,6 +222,10 @@ bool CaledonEngine::GameObject::SetParent(GameObject* pNewParent, bool worldPosi
 		transform.SetScale(worldScale);
 	}
 
+	if (siblingIndex >= 0)
+	{
+		SetSiblingIndex(siblingIndex);
+	}
 	return true;
 }
 
@@ -244,6 +248,44 @@ bool CaledonEngine::GameObject::IsAncestorOf(const GameObject* pGameObject) cons
 const std::vector<std::unique_ptr<CaledonEngine::GameObject>>& CaledonEngine::GameObject::GetChildren() const
 {
 	return m_children;
+}
+
+/*----------------------------------------------------------------------------------------------
+| --- GetSiblingIndex: Returns its place among its parent's children, or among the Scene's --- |
+| ---                  roots; -1 if it isn't in a hierarchy (loose, or still queued)       --- |
+----------------------------------------------------------------------------------------------*/
+int CaledonEngine::GameObject::GetSiblingIndex() const
+{
+	const std::vector<std::unique_ptr<GameObject>>* pSiblings = m_pParent ? &m_pParent->m_children : (m_pScene ? &m_pScene->m_gameObjects : nullptr);
+	if (!pSiblings)
+		return -1;
+
+	const auto it = std::find_if(pSiblings->begin(), pSiblings->end(), [this](const std::unique_ptr<GameObject>& p) { return p.get() == this; });
+	return (it == pSiblings->end()) ? -1 : static_cast<int>(it - pSiblings->begin());
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- SetSiblingIndex: Moves it to a place among its siblings (clamped; -1 = last). The order --- |
+| ---                  is the Hierarchy's order and the order scenes are saved in             --- |
+-------------------------------------------------------------------------------------------------*/
+bool CaledonEngine::GameObject::SetSiblingIndex(int index)
+{
+	std::vector<std::unique_ptr<GameObject>>* pSiblings = m_pParent ? &m_pParent->m_children : (m_pScene ? &m_pScene->m_gameObjects : nullptr);
+	const int current = GetSiblingIndex();
+	if (!pSiblings || current < 0)
+		return false;
+
+	const int last = static_cast<int>(pSiblings->size()) - 1;
+	const int target = (index < 0 || index > last) ? last : index;
+	if (target == current)
+		return true;
+
+	auto begin = pSiblings->begin();
+	if (target < current)
+		std::rotate(begin + target, begin + current, begin + current + 1);
+	else
+		std::rotate(begin + current, begin + current + 1, begin + target + 1);
+	return true;
 }
 
 /*----------------------------------------------------------------------------------------------------
@@ -347,6 +389,20 @@ void CaledonEngine::GameObject::SetActive(bool isActive)
 	m_isActive = isActive;
 }
 
+/*------------------------------------------------------------------------------------------------
+| --- IsActiveInHierarchy: Returns whether it and every parent are active. An inactive       --- |
+| ---                      parent switches off its children: physics and rendering skip them --- |
+------------------------------------------------------------------------------------------------*/
+bool CaledonEngine::GameObject::IsActiveInHierarchy() const
+{
+	for (const GameObject* pCurrent = this; pCurrent != nullptr; pCurrent = pCurrent->m_pParent)
+	{
+		if (!pCurrent->m_isActive)
+			return false;
+	}
+	return true;
+}
+
 /*----------------------------------------------------------------
 | --- GetTransform: Returns the Transform of this GameObject --- |
 ----------------------------------------------------------------*/
@@ -377,14 +433,20 @@ const std::vector<std::unique_ptr<CaledonEngine::Component>>& CaledonEngine::Gam
 | --- AddComponent: Adds a component to this GameObject. When the GameObject is already in a  --- |
 | ---               loaded Scene the Component is initialized now (e.g. a collider registers) --- |
 -------------------------------------------------------------------------------------------------*/
-void CaledonEngine::GameObject::AddComponent(std::unique_ptr<Component> pComponent)
+void CaledonEngine::GameObject::AddComponent(std::unique_ptr<Component> pComponent, int index)
 {
 	if (!pComponent)
 		return;
 
 	pComponent->SetOwner(this);
 	Component* pRaw = pComponent.get();
-	m_components.emplace_back(std::move(pComponent));
+
+	// The Transform is always first, so a placed Component goes no earlier than index 1
+	const int count = static_cast<int>(m_components.size());
+	if (index < 0 || index >= count)
+		m_components.emplace_back(std::move(pComponent));
+	else
+		m_components.insert(m_components.begin() + std::max(index, m_pTransform ? 1 : 0), std::move(pComponent));
 
 	if (m_pScene != nullptr && m_pScene->IsLoaded() && m_pScene->Contains(this))
 	{

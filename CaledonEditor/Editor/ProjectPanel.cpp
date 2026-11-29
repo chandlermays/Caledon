@@ -4,6 +4,7 @@
 ------------------------------*/
 #include "ProjectPanel.h"
 
+#include "Editor/EditorSettings.h"
 #include "Editor/FileOperations.h"
 #include "Editor/SceneDocument.h"
 
@@ -236,6 +237,36 @@ const CaledonEngine::AssetPath& CaledonEditor::ProjectPanel::GetCurrentFolder() 
 	return m_currentFolder;
 }
 
+/*-----------------------------------------------------------------------------------------------
+| --- FindFiles: Returns every file from the last scan with one of the extensions (with the --- |
+| ---            dot; empty = every file), sorted by path (the Inspector's asset picker)    --- |
+-----------------------------------------------------------------------------------------------*/
+std::vector<CaledonEngine::AssetPath> CaledonEditor::ProjectPanel::FindFiles(const std::vector<std::string>& extensions) const
+{
+	std::vector<AssetPath> files;
+	std::vector<const Entry*> stack{ &m_root };
+	while (!stack.empty())
+	{
+		const Entry* pFolder = stack.back();
+		stack.pop_back();
+		for (const Entry& child : pFolder->children)
+		{
+			if (child.isFolder)
+			{
+				stack.push_back(&child);
+				continue;
+			}
+
+			const bool matches = extensions.empty() || std::any_of(extensions.begin(), extensions.end(),
+				[&child](const std::string& extension) { return child.path.HasExtension(extension); });
+			if (matches)
+				files.push_back(child.path);
+		}
+	}
+	std::sort(files.begin(), files.end());
+	return files;
+}
+
 /*-------------------------------------------------------------------------
 | --- GetSceneFiles: Returns every .scene file found by the last scan --- |
 -------------------------------------------------------------------------*/
@@ -362,31 +393,12 @@ CaledonEngine::AssetPath CaledonEditor::ProjectPanel::GetAssetsRoot() const
 	return AssetPath{ "Assets" };
 }
 
-/*----------------------------------------------------------------------------------------
-| --- GetSettingsFile: Returns Library/EditorSettings.json (per project, not in Git) --- |
-----------------------------------------------------------------------------------------*/
-std::filesystem::path CaledonEditor::ProjectPanel::GetSettingsFile() const
-{
-	return m_project.Resolve(AssetPath{ "Library/EditorSettings.json" });
-}
-
 /*--------------------------------------------------------------
 | --- LoadSettings: Reads the view mode and current folder --- |
 --------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::LoadSettings()
 {
-	using CaledonEngine::Json;
-
-	std::string text;
-	std::string error;
-	if (!CaledonEngine::JsonFile::ReadText(GetSettingsFile(), text, error))
-		return;
-
-	const Json root = Json::parse(text, nullptr, false);
-	if (!root.is_object() || !root.contains("projectPanel") || !root["projectPanel"].is_object())
-		return;
-
-	const Json& panel = root["projectPanel"];
+	const CaledonEngine::Json panel = EditorSettings::Load(m_project, "projectPanel");
 	if (panel.contains("view") && panel["view"].is_string())
 	{
 		m_viewMode = (panel["view"].get<std::string>() == "List") ? ViewMode::List : ViewMode::Grid;
@@ -403,34 +415,15 @@ void CaledonEditor::ProjectPanel::LoadSettings()
 	}
 }
 
-/*-------------------------------------------------------------------------------------------
-| --- SaveSettings: Writes the view mode and current folder, keeping any other settings --- |
--------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------
+| --- SaveSettings: Writes the view mode and current folder --- |
+---------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::SaveSettings() const
 {
-	using CaledonEngine::Json;
-
-	const std::filesystem::path file = GetSettingsFile();
-	std::error_code error;
-	std::filesystem::create_directories(file.parent_path(), error);
-
-	Json root = Json::object();
-	std::string text;
-	std::string readError;
-	if (CaledonEngine::JsonFile::ReadText(file, text, readError))
-	{
-		Json existing = Json::parse(text, nullptr, false);
-		if (existing.is_object())
-			root = std::move(existing);
-	}
-
-	Json panel = Json::object();
+	CaledonEngine::Json panel = CaledonEngine::Json::object();
 	panel["view"] = (m_viewMode == ViewMode::List) ? "List" : "Grid";
 	panel["folder"] = m_currentFolder.GetString();
-	root["projectPanel"] = std::move(panel);
-
-	std::string writeError;
-	CaledonEngine::JsonFile::WriteTextAtomically(file, CaledonEngine::JsonFile::Write(root), writeError);	// Failing only loses a preference
+	EditorSettings::Save(m_project, "projectPanel", std::move(panel));
 }
 
 /*----------------------------------------------------------------------------------------

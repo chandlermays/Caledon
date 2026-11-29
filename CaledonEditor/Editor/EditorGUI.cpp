@@ -6,6 +6,7 @@
 
 #include <SDL3/SDL.h>
 #include <ImGUI/imgui.h>
+#include <ImGUI/imgui_internal.h>										// DockBuilderGetNode (docking branch)
 #include <ImGUI/imgui_impl_sdl3.h>
 #include <ImGUI/imgui_impl_sdlrenderer3.h>
 
@@ -20,7 +21,8 @@ CaledonEditor::EditorGUI::EditorGUI()
 	, m_layoutFile{}
 	, m_isInitialized{ false }
 	, m_wasFocusGained{ false }
-{ }
+{
+}
 
 /*---------------------------------------------------------------------------
 | --- Destructor: Shuts ImGui down if Shutdown() was not already called --- |
@@ -141,16 +143,25 @@ void CaledonEditor::EditorGUI::EndFrame()
 	ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), pRenderer);
 }
 
-/*------------------------------------------------------------------------------------
-| --- DrawDockspace: Makes the whole window a dockspace the panels can dock into --- |
-------------------------------------------------------------------------------------*/
-void CaledonEditor::EditorGUI::DrawDockspace()
+/*-----------------------------------------------------------------------------------------------------
+| --- DrawDockspace: Makes the whole window a dockspace the panels can dock into. When the layout --- |
+| ---                file has no layout for it yet (the first run), or a reset is asked for,      --- |
+| ---                buildDefaultLayout is called first with the dockspace's ID                   --- |
+-----------------------------------------------------------------------------------------------------*/
+void CaledonEditor::EditorGUI::DrawDockspace(const std::function<void(unsigned int)>& buildDefaultLayout, bool shouldResetLayout)
 {
 	if (!m_isInitialized)
 		return;
 
-	// PassthruCentralNode leaves the empty middle see-through, so the scene shows until the Viewport panel exists (Stage 5g)
-	ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+	// A fixed ID, so the saved layout finds its dockspace again
+	const ImGuiID dockspaceId = ImGui::GetID("CaledonEditorDockSpace");
+	if (buildDefaultLayout && (shouldResetLayout || ImGui::DockBuilderGetNode(dockspaceId) == nullptr))
+	{
+		buildDefaultLayout(dockspaceId);
+	}
+
+	// PassthruCentralNode leaves the empty middle see-through, so the scene shows until the Viewport panel exists (Stage 5h)
+	ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 }
 
 /*--------------------------------------------------------------------------------------------

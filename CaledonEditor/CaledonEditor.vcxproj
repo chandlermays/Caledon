@@ -19,12 +19,17 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Editor\EditorCommands.cpp" />
     <ClCompile Include="Editor\EditorGUI.cpp" />
     <ClCompile Include="Editor\EditorPaths.cpp" />
+    <ClCompile Include="Editor\EditorSelection.cpp" />
+    <ClCompile Include="Editor\EditorSettings.cpp" />
     <ClCompile Include="Editor\EditorSubsystem.cpp" />
     <ClCompile Include="Editor\FileDialog.cpp" />
     <ClCompile Include="Editor\FileOperations.cpp" />
+    <ClCompile Include="Editor\HierarchyPanel.cpp" />
     <ClCompile Include="Editor\HubSubsystem.cpp" />
+    <ClCompile Include="Editor\InspectorPanel.cpp" />
     <ClCompile Include="Editor\Main.cpp" />
     <ClCompile Include="Editor\ProjectPanel.cpp" />
     <ClCompile Include="Editor\RecentProjects.cpp" />
@@ -38,12 +43,17 @@
     <ClCompile Include="ThirdParty\imgui_widgets.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Editor\EditorCommands.h" />
     <ClInclude Include="Editor\EditorGUI.h" />
     <ClInclude Include="Editor\EditorPaths.h" />
+    <ClInclude Include="Editor\EditorSelection.h" />
+    <ClInclude Include="Editor\EditorSettings.h" />
     <ClInclude Include="Editor\EditorSubsystem.h" />
     <ClInclude Include="Editor\FileDialog.h" />
     <ClInclude Include="Editor\FileOperations.h" />
+    <ClInclude Include="Editor\HierarchyPanel.h" />
     <ClInclude Include="Editor\HubSubsystem.h" />
+    <ClInclude Include="Editor\InspectorPanel.h" />
     <ClInclude Include="Editor\ProjectPanel.h" />
     <ClInclude Include="Editor\RecentProjects.h" />
     <ClInclude Include="Editor\SceneDocument.h" />

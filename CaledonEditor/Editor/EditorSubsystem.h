@@ -4,6 +4,9 @@
 ------------------------------*/
 #pragma once
 #include "Editor/EditorGUI.h"
+#include "Editor/EditorSelection.h"
+#include "Editor/HierarchyPanel.h"
+#include "Editor/InspectorPanel.h"
 #include "Editor/ProjectPanel.h"
 #include "Editor/SceneDocument.h"
 
@@ -58,8 +61,14 @@ namespace CaledonEditor
 		bool& m_returnToHub;																	// Set by File > Close Project, so main() shows the Project Hub again
 		std::unique_ptr<SceneDocument> m_pDocument;												// The open scene and its file
 		std::unique_ptr<ProjectPanel> m_pProjectPanel;											// The Project panel (Assets/)
+		EditorSelection m_selection;														// The selected GameObjects (shared by the Hierarchy and the Inspector)
+		std::unique_ptr<HierarchyPanel> m_pHierarchyPanel;								// The Hierarchy panel (the open scene's GameObjects)
+		std::unique_ptr<InspectorPanel> m_pInspectorPanel;								// The Inspector panel (the selection's Components)
 		std::string m_windowTitle;																// The title last given to the window
 		bool m_showProjectPanel;																// Flag to show the Project panel (View menu)
+		bool m_showHierarchy;															// Flag to show the Hierarchy panel (View menu)
+		bool m_showInspector;															// Flag to show the Inspector panel (View menu)
+		bool m_shouldResetLayout;														// Rebuilds the default panel layout on the next frame (View > Reset Layout)
 		bool m_showImGuiDemo;																	// Flag to show the ImGui demo window (View menu)
 		bool m_isModuleBannerDismissed;															// Flag set when the module failure banner is closed
 
@@ -82,7 +91,8 @@ namespace CaledonEditor
 		void BeginSaveAs(std::function<void()> afterSave);										// Opens Save As, running afterSave once it succeeds
 		void ShowError(std::string message);													// Shows a message in the error popup (and logs it)
 		void UpdateWindowTitle();																// Sets "Caledon Editor - <Project> - <Scene>*" when it changes
-		void HandleShortcuts();																	// Ctrl+S, Ctrl+Shift+S and Ctrl+N
+		void HandleShortcuts();														// Ctrl+S, Ctrl+Shift+S, Ctrl+N, Ctrl+Z and Ctrl+Y
+		void BuildDefaultLayout(unsigned int dockspaceId);								// Docks the Hierarchy left, the Inspector right and the Project panel along the bottom
 
 		void DrawMainMenuBar();																	// Draws the File and View menus along the top of the window
 		void DrawModuleBanner();																// Draws a bar under the menus when the game module is Missing or Failed

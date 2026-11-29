@@ -136,6 +136,7 @@ namespace
 		builder.Property<bool>("UseAutoMass", &RigidBody2D::GetUseAutoMass, &RigidBody2D::SetUseAutoMass)
 			.Tooltip("Takes the mass from the colliders' area and density");
 		builder.Property<float>("Mass", &RigidBody2D::GetMass, &RigidBody2D::SetMass).Min(0.0001f).Step(0.1f)
+			.EnabledWhen([](const Component& component) { return !static_cast<const RigidBody2D&>(component).GetUseAutoMass(); })
 			.Tooltip("Ignored while Use Auto Mass is on (the colliders' area x density is used instead)");
 		builder.Property<float>("LinearDamping", &RigidBody2D::GetLinearDamping, &RigidBody2D::SetLinearDamping).Min(0.0f).Step(0.01f);
 		builder.Property<float>("AngularDamping", &RigidBody2D::GetAngularDamping, &RigidBody2D::SetAngularDamping).Min(0.0f).Step(0.01f);

@@ -10,6 +10,7 @@
 #include "CaledonEngine/Systems/Input/InputManager.h"
 #include "CaledonEngine/Systems/Module/ComponentRegistry.h"
 #include "CaledonEngine/Systems/Module/ModuleSubsystem.h"
+#include "CaledonEngine/Systems/Physics/LayerRegistry.h"
 #include "CaledonEngine/Systems/Rendering/Renderer.h"
 #include "CaledonEngine/Systems/Rendering/RenderingSubsystem.h"
 #include "CaledonEngine/Systems/Scene/Scene.h"
@@ -50,8 +51,14 @@ CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, 
 	, m_returnToHub{ outReturnToHub }
 	, m_pDocument{ nullptr }
 	, m_pProjectPanel{ nullptr }
+	, m_selection{}
+	, m_pHierarchyPanel{ nullptr }
+	, m_pInspectorPanel{ nullptr }
 	, m_windowTitle{}
 	, m_showProjectPanel{ true }
+	, m_showHierarchy{ true }
+	, m_showInspector{ true }
+	, m_shouldResetLayout{ false }
 	, m_showImGuiDemo{ false }
 	, m_isModuleBannerDismissed{ false }
 	, m_pendingAction{}
@@ -139,6 +146,8 @@ bool CaledonEditor::EditorSubsystem::Initialize(CaledonEngine::EngineContext& co
 		{
 			RequestOpenScene(path);
 		});
+	m_pHierarchyPanel = std::make_unique<HierarchyPanel>(*m_pDocument, m_selection);
+	m_pInspectorPanel = std::make_unique<InspectorPanel>(*m_pDocument, m_selection, *m_pProjectPanel, m_pModule, context.Get<LayerRegistry>());
 
 	if (!LoadStartupScene())
 		return false;
@@ -165,8 +174,11 @@ void CaledonEditor::EditorSubsystem::Shutdown() noexcept
 
 	m_gui.Shutdown();
 
+	m_pInspectorPanel.reset();
+	m_pHierarchyPanel.reset();
 	m_pProjectPanel.reset();
 	m_pDocument.reset();
+	m_selection.Clear();
 	m_pendingAction = nullptr;
 	m_afterSaveAsAction = nullptr;
 
@@ -202,8 +214,17 @@ void CaledonEditor::EditorSubsystem::Render()
 	HandleShortcuts();
 	DrawMainMenuBar();
 	DrawModuleBanner();						// Before the dockspace, so the dockspace fits the space left under it
-	m_gui.DrawDockspace();
+	m_gui.DrawDockspace([this](unsigned int dockspaceId) { BuildDefaultLayout(dockspaceId); }, m_shouldResetLayout);
+	m_shouldResetLayout = false;
 
+	if (m_showHierarchy)
+	{
+		m_pHierarchyPanel->Draw(&m_showHierarchy);
+	}
+	if (m_showInspector)
+	{
+		m_pInspectorPanel->Draw(&m_showInspector);
+	}
 	if (m_showProjectPanel)
 	{
 		m_pProjectPanel->Draw(&m_showProjectPanel);
@@ -316,7 +337,9 @@ void CaledonEditor::EditorSubsystem::RequestOpenScene(const CaledonEngine::Asset
 	ConfirmDiscardChanges([this, path]
 		{
 			std::string error;
-			if (!m_pDocument->Open(path, error))
+			if (m_pDocument->Open(path, error))
+				m_selection.Clear();
+			else
 				ShowError(error);
 		});
 }
@@ -329,6 +352,7 @@ void CaledonEditor::EditorSubsystem::RequestNewScene()
 	ConfirmDiscardChanges([this]
 		{
 			m_pDocument->New();
+			m_selection.Clear();
 		});
 }
 
@@ -421,14 +445,19 @@ void CaledonEditor::EditorSubsystem::UpdateWindowTitle()
 	}
 }
 
-/*------------------------------------------------------------------------------------------
-| --- HandleShortcuts: Ctrl+S saves, Ctrl+Shift+S is Save As, Ctrl+N is New Scene (not --- |
-| ---                  while a popup is open)                                          --- |
-------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------
+| --- HandleShortcuts: Ctrl+S saves, Ctrl+Shift+S is Save As, Ctrl+N is New Scene, Ctrl+Z undoes --- |
+| ---                  and Ctrl+Y (or Ctrl+Shift+Z) redoes; none while a popup is open, and not  --- |
+| ---                  undo/redo while a text field is typed in or a widget is held (a drag)     --- |
+----------------------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::HandleShortcuts()
 {
 	if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
 		return;
+
+	// While a text field is being typed in, Ctrl+Z and Ctrl+Y belong to the field; while any widget is held
+	// (a drag in progress), undoing would let the drag's command record an old value from before the undo
+	const bool isEditing = ImGui::GetIO().WantTextInput || ImGui::IsAnyItemActive();
 
 	if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, ImGuiInputFlags_RouteGlobal))
 	{
@@ -442,6 +471,42 @@ void CaledonEditor::EditorSubsystem::HandleShortcuts()
 	{
 		RequestNewScene();
 	}
+	else if (!isEditing && (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, ImGuiInputFlags_RouteGlobal) || ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)))
+	{
+		m_pDocument->Redo();
+	}
+	else if (!isEditing && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal))
+	{
+		m_pDocument->Undo();
+	}
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- BuildDefaultLayout: Docks the Hierarchy on the left, the Inspector on the right and the --- |
+| ---                     Project panel along the bottom, leaving the middle for the scene    --- |
+| ---                     (ImGui's DockBuilder API, imgui_internal.h)                         --- |
+-------------------------------------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::BuildDefaultLayout(unsigned int dockspaceId)
+{
+	const ImGuiViewport* pViewport = ImGui::GetMainViewport();
+
+	ImGui::DockBuilderRemoveNode(dockspaceId);
+	ImGui::DockBuilderAddNode(dockspaceId, static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_DockSpace) | ImGuiDockNodeFlags_PassthruCentralNode);
+	ImGui::DockBuilderSetNodeSize(dockspaceId, pViewport->WorkSize);
+
+	ImGuiID center = dockspaceId;
+	const ImGuiID left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.18f, nullptr, &center);
+	const ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.26f, nullptr, &center);
+	const ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.30f, nullptr, &center);
+
+	ImGui::DockBuilderDockWindow(HierarchyPanel::kWindowName, left);
+	ImGui::DockBuilderDockWindow(InspectorPanel::kWindowName, right);
+	ImGui::DockBuilderDockWindow(ProjectPanel::kWindowName, bottom);
+	ImGui::DockBuilderFinish(dockspaceId);
+
+	m_showHierarchy = true;
+	m_showInspector = true;
+	m_showProjectPanel = true;
 }
 
 /*------------------------------------------------------------------------------------
@@ -496,9 +561,32 @@ void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 		ImGui::EndMenu();
 	}
 
+	if (ImGui::BeginMenu("Edit"))
+	{
+		const CommandHistory& history = m_pDocument->GetHistory();
+		const std::string undoLabel = history.CanUndo() ? "Undo " + history.GetUndoName() : std::string{ "Undo" };
+		const std::string redoLabel = history.CanRedo() ? "Redo " + history.GetRedoName() : std::string{ "Redo" };
+		if (ImGui::MenuItem(undoLabel.c_str(), "Ctrl+Z", false, history.CanUndo()))
+		{
+			m_pDocument->Undo();
+		}
+		if (ImGui::MenuItem(redoLabel.c_str(), "Ctrl+Y", false, history.CanRedo()))
+		{
+			m_pDocument->Redo();
+		}
+		ImGui::EndMenu();
+	}
+
 	if (ImGui::BeginMenu("View"))
 	{
+		ImGui::MenuItem(HierarchyPanel::kWindowName, nullptr, &m_showHierarchy);
+		ImGui::MenuItem(InspectorPanel::kWindowName, nullptr, &m_showInspector);
 		ImGui::MenuItem(ProjectPanel::kWindowName, nullptr, &m_showProjectPanel);
+		ImGui::Separator();
+		if (ImGui::MenuItem("Reset Layout"))
+		{
+			m_shouldResetLayout = true;
+		}
 		ImGui::Separator();
 		ImGui::MenuItem("ImGui Demo", nullptr, &m_showImGuiDemo);
 		ImGui::EndMenu();

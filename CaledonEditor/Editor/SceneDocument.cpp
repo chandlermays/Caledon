@@ -83,7 +83,8 @@ CaledonEditor::SceneDocument::SceneDocument(CaledonEngine::Project& project, Cal
 	, m_pScene{ nullptr }
 	, m_path{}
 	, m_hasReportedMissingFile{ false }
-{ }
+{
+}
 
 /*---------------------------------------------
 | --- New: Opens an empty, untitled scene --- |
@@ -139,6 +140,9 @@ bool CaledonEditor::SceneDocument::Save(std::string& outError)
 	}
 
 	m_hasReportedMissingFile = false;
+	m_history.MarkSaved();
+	m_isDirtyOutsideHistory = false;
+	SyncDirtyFlag();
 	return true;
 }
 
@@ -235,7 +239,7 @@ std::string CaledonEditor::SceneDocument::GetDisplayName() const
 ---------------------------------------------*/
 bool CaledonEditor::SceneDocument::IsDirty() const
 {
-	return m_pScene != nullptr && m_pScene->IsDirty();
+	return m_pScene != nullptr && (m_isDirtyOutsideHistory || !m_history.IsAtSavePoint());
 }
 
 /*--------------------------------------------------------------------------------------------
@@ -244,10 +248,92 @@ bool CaledonEditor::SceneDocument::IsDirty() const
 --------------------------------------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::MarkSceneDirty()
 {
-	if (m_pScene)
-	{
-		m_pScene->SetDirty(true);
-	}
+	m_isDirtyOutsideHistory = true;
+	SyncDirtyFlag();
+}
+
+/*-------------------------------------------------------------------------------------------
+| --- Execute: Applies an edit and records it for undo; false (and nothing recorded) if --- |
+| ---          it couldn't apply                                                        --- |
+-------------------------------------------------------------------------------------------*/
+bool CaledonEditor::SceneDocument::Execute(std::unique_ptr<EditorCommand> pCommand)
+{
+	if (!m_pScene)
+		return false;
+
+	CommandContext context = MakeContext();
+	const bool hasApplied = m_history.Execute(std::move(pCommand), context);
+	SyncDirtyFlag();
+	return hasApplied;
+}
+
+/*-------------------------------------------------------------------------------------
+| --- PushApplied: Records an edit that is already applied (a drag, once it ends) --- |
+-------------------------------------------------------------------------------------*/
+void CaledonEditor::SceneDocument::PushApplied(std::unique_ptr<EditorCommand> pCommand)
+{
+	m_history.PushApplied(std::move(pCommand));
+	SyncDirtyFlag();
+}
+
+/*-------------------------------------
+| --- Undo: Reverts the last edit --- |
+-------------------------------------*/
+bool CaledonEditor::SceneDocument::Undo()
+{
+	if (!m_pScene)
+		return false;
+
+	CommandContext context = MakeContext();
+	const bool hasUndone = m_history.Undo(context);
+	SyncDirtyFlag();
+	return hasUndone;
+}
+
+/*-----------------------------------------------
+| --- Redo: Re-applies the last undone edit --- |
+-----------------------------------------------*/
+bool CaledonEditor::SceneDocument::Redo()
+{
+	if (!m_pScene)
+		return false;
+
+	CommandContext context = MakeContext();
+	const bool hasRedone = m_history.Redo(context);
+	SyncDirtyFlag();
+	return hasRedone;
+}
+
+/*---------------------------------------------------------------------
+| --- GetHistory: Returns the undo/redo stack (for the Edit menu) --- |
+---------------------------------------------------------------------*/
+const CaledonEditor::CommandHistory& CaledonEditor::SceneDocument::GetHistory() const noexcept
+{
+	return m_history;
+}
+
+/*--------------------------------------------------------------------------------
+| --- MakeContext: Returns what commands work on (the open scene must exist) --- |
+--------------------------------------------------------------------------------*/
+CaledonEditor::CommandContext CaledonEditor::SceneDocument::MakeContext() const
+{
+	return CommandContext{ *m_pScene, m_registry, m_pLogging };
+}
+
+/*----------------------------------------------
+| --- GetProject: Returns the open project --- |
+----------------------------------------------*/
+const CaledonEngine::Project& CaledonEditor::SceneDocument::GetProject() const noexcept
+{
+	return m_project;
+}
+
+/*--------------------------------------------------------
+| --- GetRegistry: Returns the Component descriptors --- |
+--------------------------------------------------------*/
+const CaledonEngine::ComponentRegistry& CaledonEditor::SceneDocument::GetRegistry() const noexcept
+{
+	return m_registry;
 }
 
 /*-------------------------------------------------------------------------------------------------
@@ -437,6 +523,21 @@ void CaledonEditor::SceneDocument::Replace(std::unique_ptr<Scene> pScene, AssetP
 		m_path = AssetPath{};
 	}
 	m_hasReportedMissingFile = false;
+	m_history.Clear();
+	m_isDirtyOutsideHistory = false;
+	SyncDirtyFlag();
+}
+
+/*--------------------------------------------------------------------------------------------
+| --- SyncDirtyFlag: Copies IsDirty into the Scene's own flag, so engine code that reads --- |
+| ---                Scene::IsDirty agrees with the Editor                               --- |
+--------------------------------------------------------------------------------------------*/
+void CaledonEditor::SceneDocument::SyncDirtyFlag()
+{
+	if (m_pScene)
+	{
+		m_pScene->SetDirty(IsDirty());
+	}
 }
 
 /*----------------------------------------------------------------------------

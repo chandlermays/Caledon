@@ -40,7 +40,9 @@
 ---------------------------------------------------------------------------------------------------------*/
 namespace CaledonEngine
 {
+	class Component;
 	class ComponentRegistry;
+	class GameObject;
 	class LoggingSubsystem;
 	class Scene;
 
@@ -52,25 +54,32 @@ namespace CaledonEngine
 	class SceneSerializer
 	{
 	private:
-		const ComponentRegistry& m_registry;																		// The descriptors used to save and load each Component type
-		LoggingSubsystem* m_pLogging;																				// Where warnings are logged as well (optional)
-		std::filesystem::path m_assetRoot;																			// The project root AssetPaths are checked against on load (empty = not checked)
-		std::vector<std::string> m_warnings;																		// The warnings from the last save or load
+		const ComponentRegistry& m_registry;																			// The descriptors used to save and load each Component type
+		LoggingSubsystem* m_pLogging;																					// Where warnings are logged as well (optional)
+		std::filesystem::path m_assetRoot;																				// The project root AssetPaths are checked against on load (empty = not checked)
+		std::vector<std::string> m_warnings;																			// The warnings from the last save or load
 
-		void Warn(std::string message);																				// Records a warning and logs it
+		void Warn(std::string message);																					// Records a warning and logs it
 
 	public:
-		static constexpr int kFormatVersion = 1;																	// The scene file version this serializer writes (and the newest it reads)
+		static constexpr int kFormatVersion = 1;																		// The scene file version this serializer writes (and the newest it reads)
 
-		explicit SceneSerializer(const ComponentRegistry& registry, LoggingSubsystem* pLogging = nullptr);			// Constructor
+		explicit SceneSerializer(const ComponentRegistry& registry, LoggingSubsystem* pLogging = nullptr);				// Constructor
 
-		void SetAssetRoot(const std::filesystem::path& projectRoot);												// Checks AssetPaths against this project root on load, warning about missing files
+		void SetAssetRoot(const std::filesystem::path& projectRoot);													// Checks AssetPaths against this project root on load, warning about missing files
 
-		bool SaveToString(const Scene& scene, std::string& outText);												// Writes the Scene as JSON text (used for Play/Stop snapshots)
-		bool SaveToFile(Scene& scene, const std::filesystem::path& path);											// Writes the Scene to a file, then records the path and marks it saved
-		std::unique_ptr<Scene> LoadFromString(std::string_view text);												// Builds a Scene from JSON text; nullptr if it can't be read at all
-		std::unique_ptr<Scene> LoadFromFile(const std::filesystem::path& path);										// Builds a Scene from a file and records its path; nullptr if it can't be read
+		bool SaveToString(const Scene& scene, std::string& outText);													// Writes the Scene as JSON text (used for Play/Stop snapshots)
+		bool SaveToFile(Scene& scene, const std::filesystem::path& path);												// Writes the Scene to a file, then records the path and marks it saved
+		std::unique_ptr<Scene> LoadFromString(std::string_view text);													// Builds a Scene from JSON text; nullptr if it can't be read at all
+		std::unique_ptr<Scene> LoadFromFile(const std::filesystem::path& path);											// Builds a Scene from a file and records its path; nullptr if it can't be read
 
-		const std::vector<std::string>& GetWarnings() const noexcept;												// Returns the warnings from the last save or load
+		bool SaveGameObjectsToString(const std::vector<const GameObject*>& roots, std::string& outText);				// Writes GameObjects and everything under them (Editor snapshots: undo, duplicate)
+		std::vector<GameObject*> LoadGameObjectsFromString(std::string_view text, Scene& scene,
+			GameObject* pParent, int siblingIndex, bool keepIds);														// Builds a snapshot into a Scene under a parent at a sibling index; returns the new roots
+
+		bool SaveComponentToString(const Component& component, std::string& outText);									// Writes one Component (for undoing Remove Component)
+		Component* LoadComponentFromString(std::string_view text, GameObject& gameObject, int index);					// Adds a Component written by SaveComponentToString at a place in the list (-1 = last)
+
+		const std::vector<std::string>& GetWarnings() const noexcept;													// Returns the warnings from the last save or load
 	};
 }

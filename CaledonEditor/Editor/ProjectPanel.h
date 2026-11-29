@@ -79,7 +79,6 @@ namespace CaledonEditor
 		const Entry* Find(const CaledonEngine::AssetPath& path) const;													// Finds an entry by path (nullptr if it isn't there)
 		CaledonEngine::AssetPath GetAssetsRoot() const;																	// Returns the "Assets" AssetPath
 
-		std::filesystem::path GetSettingsFile() const;																	// Returns Library/EditorSettings.json
 		void LoadSettings();																							// Reads the view mode and current folder
 		void SaveSettings() const;																						// Writes the view mode and current folder
 
@@ -118,6 +117,7 @@ namespace CaledonEditor
 		void RequestRescan() noexcept;																					// Rescans at the start of the next Draw
 
 		const CaledonEngine::AssetPath& GetCurrentFolder() const noexcept;												// Returns the folder whose contents are shown (Save As saves there)
+		std::vector<CaledonEngine::AssetPath> FindFiles(const std::vector<std::string>& extensions) const;	// Returns every scanned file with one of the extensions (empty = all), sorted
 		const std::vector<CaledonEngine::AssetPath>& GetSceneFiles() const noexcept;									// Returns every .scene file found by the last scan
 	};
 }

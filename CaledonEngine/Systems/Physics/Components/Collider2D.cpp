@@ -108,11 +108,15 @@ CaledonEngine::Collider2D::Collider2D()
 	, m_forceSendLayers{ -1 }
 	, m_compositeOrder{ 0 }
 	, m_shapeCount{ 0 }
+	, m_builtPosition{ 0.0f, 0.0f }
+	, m_builtRotation{ 0.0f }
+	, m_builtScale{ 1.0f, 1.0f }
 	, m_isTrigger{ false }
 	, m_compositeCapable{ false }
 	, m_compositeOperation{ CompositeOperation::None }
 	, m_errorState{ ColliderErrorState2D::None }
-{ }
+{
+}
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -190,7 +194,7 @@ bool CaledonEngine::Collider2D::CanContact(const Collider2D* pCollider) const
 		return false;
 
 	// Both the components and their respective owner GameObjects must be active
-	if (!IsActive() || !pCollider->IsActive() || !m_pOwner->IsActive() || !pCollider->m_pOwner->IsActive())
+	if (!IsActive() || !pCollider->IsActive() || !m_pOwner->IsActiveInHierarchy() || !pCollider->m_pOwner->IsActiveInHierarchy())
 		return false;
 
 	// Colliders on the same GameObject cannot collide with each other
@@ -384,6 +388,8 @@ void CaledonEngine::Collider2D::SetSharedMaterial(const PhysicsMaterial2D& mater
 -----------------------------------------------------------------------*/
 void CaledonEngine::Collider2D::RefreshBounds()
 {
+	GetWorldPose(m_builtPosition, m_builtRotation, m_builtScale);
+
 	PhysicsShapeGroup2D shapeGroup;
 	m_shapeCount = BuildShapes(shapeGroup, true);
 	m_errorState = (m_shapeCount > 0) ? ColliderErrorState2D::None : ColliderErrorState2D::NoShapes;
@@ -393,6 +399,27 @@ void CaledonEngine::Collider2D::RefreshBounds()
 	{
 		m_pAttachedRigidBody->UpdateMassData();				// The shapes changed, so the mass of the body might have changed
 	}
+}
+
+/*----------------------------------------------------------------------------------------------------
+| --- RefreshIfPoseChanged: Rebuilds the bounds, and the attached body's mass, if the collider's --- |
+| ---                       world pose or scale differs from the one they were built with. The   --- |
+| ---                       Editor calls it every Edit-mode frame (through PhysicsScene2D::      --- |
+| ---                       SyncEditMode), which also catches a scale inherited from a parent:   --- |
+| ---                       the world pose is compared, not a Transform dirty notification       --- |
+----------------------------------------------------------------------------------------------------*/
+bool CaledonEngine::Collider2D::RefreshIfPoseChanged()
+{
+	Vector2f position;
+	float rotation = 0.0f;
+	Vector2f scale;
+	GetWorldPose(position, rotation, scale);
+
+	if (position == m_builtPosition && rotation == m_builtRotation && scale == m_builtScale)
+		return false;
+
+	RefreshBounds();
+	return true;
 }
 
 /*--------------------------------------------------------------------------------------

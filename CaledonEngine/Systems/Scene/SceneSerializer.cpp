@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <optional>
 #include <system_error>
 #include <unordered_map>
@@ -182,6 +183,323 @@ namespace
 		}
 		return properties;
 	}
+
+	/*---------------------------------------------------------------------------------------------
+	| --- SerializerIO: What the helpers below need from the SceneSerializer (kept out of its --- |
+	| ---               header, so the header doesn't need the JSON library)                  --- |
+	---------------------------------------------------------------------------------------------*/
+	struct SerializerIO
+	{
+		const ComponentRegistry& registry;										// The descriptors for each Component type
+		const std::filesystem::path& assetRoot;									// Where AssetPaths are checked (empty = not checked)
+		std::function<void(std::string)> warn;									// Records a warning
+	};
+
+	/*----------------------------------------------------------------------------------------------
+	| --- ComponentToJson: Writes one Component (a MissingComponent exactly as it was read); a --- |
+	| ---                  null result means it couldn't be written (an unregistered type)     --- |
+	----------------------------------------------------------------------------------------------*/
+	Json ComponentToJson(const SerializerIO& io, const Component& component, const std::string& ownerName)
+	{
+		if (const auto* pMissing = dynamic_cast<const MissingComponent*>(&component))
+			return Json::parse(pMissing->GetSerializedData());
+
+		const ComponentTypeDescriptor* pDescriptor = io.registry.GetDescriptor(component.GetTypeName());
+		if (!pDescriptor)
+		{
+			io.warn("'" + ownerName + "': " + component.GetTypeName() + " is not registered, so it was not saved");
+			return Json{};
+		}
+
+		Json entry = Json::object();
+		entry["type"] = pDescriptor->name;
+		entry["active"] = component.IsActive();
+		entry["properties"] = PropertiesToJson(*pDescriptor, component);
+		return entry;
+	}
+
+	/*--------------------------------------------------------------------------------------------------------
+	| --- GameObjectsToJson: Writes the GameObjects under each root, depth-first, so every parent is     --- |
+	| ---                    written before its children and siblings keep their order. The roots'       --- |
+	| ---                    own parents aren't written (a scene's roots have none; a snapshot's         --- |
+	| ---                    roots are placed by whoever loads it). Pending-destroy objects are left out --- |
+	--------------------------------------------------------------------------------------------------------*/
+	Json GameObjectsToJson(const SerializerIO& io, const std::vector<const GameObject*>& roots)
+	{
+		Json gameObjects = Json::array();
+
+		std::vector<const GameObject*> stack{ roots.rbegin(), roots.rend() };
+		std::unordered_set<const GameObject*> rootSet{ roots.begin(), roots.end() };
+
+		while (!stack.empty())
+		{
+			const GameObject* pObject = stack.back();
+			stack.pop_back();
+
+			if (pObject == nullptr || pObject->IsPendingDestroy())
+				continue;
+
+			Json entry = Json::object();
+			entry["id"] = IdToString(pObject->GetID());
+			if (pObject->GetParent() != nullptr && rootSet.count(pObject) == 0)
+			{
+				entry["parentId"] = IdToString(pObject->GetParent()->GetID());
+			}
+			entry["name"] = pObject->GetName();
+			entry["tag"] = pObject->GetTag();
+			entry["layer"] = pObject->GetLayer();
+			entry["active"] = pObject->IsActive();
+
+			Json components = Json::array();
+			for (const auto& pComponent : pObject->GetAllComponents())
+			{
+				if (!pComponent || pComponent->IsPendingDestroy())
+					continue;
+
+				Json component = ComponentToJson(io, *pComponent, pObject->GetName());
+				if (!component.is_null())
+					components.push_back(std::move(component));
+			}
+			entry["components"] = std::move(components);
+			gameObjects.push_back(std::move(entry));
+
+			const auto& children = pObject->GetChildren();
+			for (auto it = children.rbegin(); it != children.rend(); ++it)
+			{
+				stack.push_back(it->get());
+			}
+		}
+		return gameObjects;
+	}
+
+	/*---------------------------------------------------------------------------------------------------
+	| --- ReadComponent: Adds one Component from its JSON entry to a GameObject (at a place in its  --- |
+	| ---                list; -1 = last) and applies its properties in the descriptor's order. An  --- |
+	| ---                unknown type becomes a MissingComponent; the Transform entry fills the one --- |
+	| ---                every GameObject already has. Returns the Component (nullptr if skipped)   --- |
+	---------------------------------------------------------------------------------------------------*/
+	Component* ReadComponent(const SerializerIO& io, GameObject& gameObject, const Json& componentEntry, const std::string& label, int index)
+	{
+		if (!componentEntry.is_object() || !componentEntry.contains("type") || !componentEntry["type"].is_string())
+		{
+			io.warn(label + ": a component has no type; skipped");
+			return nullptr;
+		}
+
+		const std::string typeName = componentEntry["type"].get<std::string>();
+		const ComponentTypeDescriptor* pDescriptor = io.registry.GetDescriptor(typeName);
+
+		// The Transform comes with the GameObject; anything else is created from the registry
+		Component* pComponent = nullptr;
+		if (typeName == "Transform")
+		{
+			pComponent = &gameObject.GetTransform();
+		}
+		else if (!pDescriptor || !pDescriptor->CanBeAdded())
+		{
+			io.warn(label + ": " + typeName + " is not a registered component type; kept as a MissingComponent so saving doesn't lose it");
+			auto pMissing = std::make_unique<MissingComponent>(typeName, componentEntry.dump());
+			Component* pRaw = pMissing.get();
+			gameObject.AddComponent(std::move(pMissing), index);
+			return pRaw;
+		}
+		else
+		{
+			if (!pDescriptor->allowMultiple)
+			{
+				const bool isAlreadyThere = std::any_of(gameObject.GetAllComponents().begin(), gameObject.GetAllComponents().end(),
+					[&typeName](const std::unique_ptr<Component>& p) { return p && !p->IsPendingDestroy() && p->GetTypeName() == typeName; });
+				if (isAlreadyThere)
+				{
+					io.warn(label + ": a second " + typeName + " is not allowed; skipped");
+					return nullptr;
+				}
+			}
+
+			std::unique_ptr<Component> pCreated = io.registry.Create(typeName);
+			pComponent = pCreated.get();
+			gameObject.AddComponent(std::move(pCreated), index);				// Added first, so setters can reach their GameObject
+		}
+
+		if (componentEntry.contains("active") && componentEntry["active"].is_boolean())
+		{
+			pComponent->SetActive(componentEntry["active"].get<bool>());
+		}
+
+		if (!componentEntry.contains("properties") || !componentEntry["properties"].is_object() || !pDescriptor)
+			return pComponent;
+
+		const Json& properties = componentEntry["properties"];
+
+		// In the descriptor's order, so dependent setters see the values they expect
+		for (const PropertyDescriptor& property : pDescriptor->properties)
+		{
+			if (!property.IsSaved() || !properties.contains(property.name))
+				continue;
+
+			const Json& value = properties[property.name];
+			std::string reason;
+			const std::optional<PropertyValue> parsed = ValueFromJson(property, value, reason);
+			if (!parsed)
+			{
+				io.warn(label + ": " + typeName + "." + property.name + " = " + value.dump() + " was rejected (" + reason + ")");
+				continue;
+			}
+
+			if (!property.Set(*pComponent, *parsed))
+			{
+				io.warn(label + ": " + typeName + "." + property.name + " = " + value.dump() + " was rejected by the component");
+				continue;
+			}
+
+			// A missing file keeps its path, so the reference reconnects when the file comes back
+			if (property.type == PropertyType::AssetPath && !io.assetRoot.empty())
+			{
+				const AssetPath assetPath{ std::get<std::string>(*parsed) };
+				std::error_code error;
+				if (!assetPath.IsEmpty() && !std::filesystem::exists(io.assetRoot / JsonFile::PathFromText(assetPath.GetString()), error))
+				{
+					io.warn(label + ": " + typeName + "." + property.name + " refers to '" + assetPath.GetString() + "', which was not found (the path is kept)");
+				}
+			}
+		}
+
+		for (const auto& [key, value] : properties.items())
+		{
+			if (pDescriptor->FindProperty(key) == nullptr)
+			{
+				io.warn(label + ": " + typeName + " has no property '" + key + "'; ignored");
+			}
+		}
+		return pComponent;
+	}
+
+	/*----------------------------------------------------------------------------------------------------
+	| --- ReadGameObjects: Builds GameObjects from a "gameObjects" list and returns the roots, with  --- |
+	| ---                  their children already attached in file order. Each GameObject is made    --- |
+	| ---                  first, then attached to its parent once every one exists, so the file's   --- |
+	| ---                  order doesn't matter. Unknown parents and parent loops go to the roots.   --- |
+	| ---                                                                                            --- |
+	| ---                  keepIds keeps each valid, unused ID (a missing, duplicate, or one already --- |
+	| ---                  in pExisting gets a fresh one, with a warning); without it every object   --- |
+	| ---                  gets a fresh ID (Duplicate), while parent links still follow the file     --- |
+	----------------------------------------------------------------------------------------------------*/
+	std::vector<std::unique_ptr<GameObject>> ReadGameObjects(const SerializerIO& io, const Json& list, bool keepIds, const Scene* pExisting)
+	{
+		struct LoadedObject
+		{
+			std::unique_ptr<GameObject> pGameObject;							// Owned here until it joins the hierarchy
+			std::uint64_t parentId = 0;											// The parent the file asked for (0 = root)
+			GameObject* pParent = nullptr;										// The parent it gets
+		};
+
+		std::vector<LoadedObject> loaded;
+		std::unordered_map<std::uint64_t, GameObject*> byFileId;				// The first GameObject with each file ID
+
+		// 1. Create every GameObject and its components
+		for (const Json& entry : list)
+		{
+			if (!entry.is_object())
+			{
+				io.warn("A gameObjects entry is not an object; skipped");
+				continue;
+			}
+
+			LoadedObject object;
+			object.pGameObject = std::make_unique<GameObject>();
+			GameObject& gameObject = *object.pGameObject;
+
+			if (entry.contains("name") && entry["name"].is_string())	gameObject.SetName(entry["name"].get<std::string>());
+			if (entry.contains("tag") && entry["tag"].is_string())		gameObject.SetTag(entry["tag"].get<std::string>());
+			if (entry.contains("layer") && entry["layer"].is_number_integer())	gameObject.SetLayer(entry["layer"].get<int>());
+			if (entry.contains("active") && entry["active"].is_boolean())	gameObject.SetActive(entry["active"].get<bool>());
+
+			const std::string label = "'" + gameObject.GetName() + "'";
+
+			const std::uint64_t fileId = entry.contains("id") ? IdFromJson(entry["id"]) : 0;
+			if (fileId == 0)
+			{
+				io.warn(label + ": missing or invalid id; given " + IdToString(gameObject.GetID()));
+			}
+			else if (byFileId.count(fileId) > 0)
+			{
+				io.warn(label + ": duplicate id " + IdToString(fileId) + "; given " + IdToString(gameObject.GetID()) + " (children naming that id stay with the first one)");
+			}
+			else
+			{
+				byFileId.emplace(fileId, &gameObject);
+				if (keepIds)
+				{
+					if (pExisting != nullptr && pExisting->FindGameObject(fileId) != nullptr)
+						io.warn(label + ": id " + IdToString(fileId) + " is already in the scene; given " + IdToString(gameObject.GetID()));
+					else
+						gameObject.SetID(fileId);
+				}
+			}
+
+			object.parentId = entry.contains("parentId") ? IdFromJson(entry["parentId"]) : 0;
+			if (entry.contains("parentId") && object.parentId == 0)
+			{
+				io.warn(label + ": invalid parentId; placed at the root");
+			}
+
+			if (entry.contains("components") && entry["components"].is_array())
+			{
+				for (const Json& componentEntry : entry["components"])
+				{
+					ReadComponent(io, gameObject, componentEntry, label, -1);
+				}
+			}
+
+			loaded.push_back(std::move(object));
+		}
+
+		// 2. Resolve parents: unknown parents go to the root, and so does anything that would form a cycle
+		for (LoadedObject& object : loaded)
+		{
+			if (object.parentId == 0)
+				continue;
+
+			auto it = byFileId.find(object.parentId);
+			if (it == byFileId.end())
+			{
+				io.warn("'" + object.pGameObject->GetName() + "': parent " + IdToString(object.parentId) + " not found; placed at the root");
+				continue;
+			}
+			object.pParent = it->second;
+		}
+
+		std::unordered_map<const GameObject*, LoadedObject*> byObject;
+		for (LoadedObject& object : loaded)
+		{
+			byObject.emplace(object.pGameObject.get(), &object);
+		}
+
+		for (LoadedObject& object : loaded)
+		{
+			std::unordered_set<const GameObject*> seen{ object.pGameObject.get() };
+			for (GameObject* pAncestor = object.pParent; pAncestor != nullptr; pAncestor = byObject[pAncestor]->pParent)
+			{
+				if (!seen.insert(pAncestor).second)
+				{
+					io.warn("'" + object.pGameObject->GetName() + "': its parents loop back to it; placed at the root");
+					object.pParent = nullptr;
+					break;
+				}
+			}
+		}
+
+		// 3. Build the hierarchy in file order (children keep their order under each parent)
+		std::vector<std::unique_ptr<GameObject>> roots;
+		for (LoadedObject& object : loaded)
+		{
+			if (object.pParent != nullptr)
+				object.pParent->AddChild(std::move(object.pGameObject));
+			else
+				roots.push_back(std::move(object.pGameObject));
+		}
+		return roots;
+	}
 }
 
 /*-----------------------------------
@@ -195,7 +513,8 @@ CaledonEngine::SceneSerializer::SceneSerializer(const ComponentRegistry& registr
 	, m_pLogging{ pLogging }
 	, m_assetRoot{}
 	, m_warnings{}
-{ }
+{
+}
 
 /*--------------------------------------------------------------------------------------------------
 | --- SetAssetRoot: Sets the project root AssetPaths are checked against when loading (empty = --- |
@@ -224,70 +543,14 @@ bool CaledonEngine::SceneSerializer::SaveToString(const Scene& scene, std::strin
 		root["physics"]["gravity"] = Json::array({ gravity->x, gravity->y });
 	}
 
-	Json gameObjects = Json::array();
-
-	// Depth-first, so every parent is written before its children (and siblings keep their order)
-	std::vector<const GameObject*> stack;
-	for (auto it = scene.GetGameObjects().rbegin(); it != scene.GetGameObjects().rend(); ++it)
+	std::vector<const GameObject*> roots;
+	for (const auto& pRoot : scene.GetGameObjects())
 	{
-		stack.push_back(it->get());
+		roots.push_back(pRoot.get());
 	}
 
-	while (!stack.empty())
-	{
-		const GameObject* pObject = stack.back();
-		stack.pop_back();
-
-		if (pObject == nullptr || pObject->IsPendingDestroy())
-			continue;
-
-		Json entry = Json::object();
-		entry["id"] = IdToString(pObject->GetID());
-		if (pObject->GetParent() != nullptr)
-		{
-			entry["parentId"] = IdToString(pObject->GetParent()->GetID());
-		}
-		entry["name"] = pObject->GetName();
-		entry["tag"] = pObject->GetTag();
-		entry["layer"] = pObject->GetLayer();
-		entry["active"] = pObject->IsActive();
-
-		Json components = Json::array();
-		for (const auto& pComponent : pObject->GetAllComponents())
-		{
-			if (!pComponent || pComponent->IsPendingDestroy())
-				continue;
-
-			// A component that couldn't load is written back exactly as it was read
-			if (const auto* pMissing = dynamic_cast<const MissingComponent*>(pComponent.get()))
-			{
-				components.push_back(Json::parse(pMissing->GetSerializedData()));
-				continue;
-			}
-
-			const ComponentTypeDescriptor* pDescriptor = m_registry.GetDescriptor(pComponent->GetTypeName());
-			if (!pDescriptor)
-			{
-				Warn("'" + pObject->GetName() + "': " + pComponent->GetTypeName() + " is not registered, so it was not saved");
-				continue;
-			}
-
-			Json component = Json::object();
-			component["type"] = pDescriptor->name;
-			component["active"] = pComponent->IsActive();
-			component["properties"] = PropertiesToJson(*pDescriptor, *pComponent);
-			components.push_back(std::move(component));
-		}
-		entry["components"] = std::move(components);
-		gameObjects.push_back(std::move(entry));
-
-		const auto& children = pObject->GetChildren();
-		for (auto it = children.rbegin(); it != children.rend(); ++it)
-		{
-			stack.push_back(it->get());
-		}
-	}
-
+	const SerializerIO io{ m_registry, m_assetRoot, [this](std::string message) { Warn(std::move(message)); } };
+	Json gameObjects = GameObjectsToJson(io, roots);
 	root["gameObjects"] = std::move(gameObjects);
 	outText = JsonFile::Write(root);
 	return true;
@@ -374,207 +637,8 @@ std::unique_ptr<CaledonEngine::Scene> CaledonEngine::SceneSerializer::LoadFromSt
 		return pScene;
 	}
 
-	struct LoadedObject
-	{
-		std::unique_ptr<GameObject> pGameObject;							// Owned here until it joins the hierarchy
-		std::uint64_t parentId = 0;											// The parent the file asked for (0 = root)
-		GameObject* pParent = nullptr;										// The parent it gets
-	};
-
-	std::vector<LoadedObject> loaded;
-	std::unordered_map<std::uint64_t, GameObject*> byId;					// The first GameObject with each ID
-
-	// 1. Create every GameObject and its components
-	for (const Json& entry : root["gameObjects"])
-	{
-		if (!entry.is_object())
-		{
-			Warn("A gameObjects entry is not an object; skipped");
-			continue;
-		}
-
-		LoadedObject object;
-		object.pGameObject = std::make_unique<GameObject>();
-		GameObject& gameObject = *object.pGameObject;
-
-		if (entry.contains("name") && entry["name"].is_string())	gameObject.SetName(entry["name"].get<std::string>());
-		if (entry.contains("tag") && entry["tag"].is_string())		gameObject.SetTag(entry["tag"].get<std::string>());
-		if (entry.contains("layer") && entry["layer"].is_number_integer())	gameObject.SetLayer(entry["layer"].get<int>());
-		if (entry.contains("active") && entry["active"].is_boolean())	gameObject.SetActive(entry["active"].get<bool>());
-
-		const std::string label = "'" + gameObject.GetName() + "'";
-
-		// The ID: kept if it is valid and unused; otherwise the generated one stays and the change is reported
-		const std::uint64_t fileId = entry.contains("id") ? IdFromJson(entry["id"]) : 0;
-		if (fileId == 0)
-		{
-			Warn(label + ": missing or invalid id; given " + IdToString(gameObject.GetID()));
-		}
-		else if (byId.count(fileId) > 0)
-		{
-			Warn(label + ": duplicate id " + IdToString(fileId) + "; given " + IdToString(gameObject.GetID()) + " (children naming that id stay with the first one)");
-		}
-		else
-		{
-			gameObject.SetID(fileId);
-			byId.emplace(fileId, &gameObject);
-		}
-
-		object.parentId = entry.contains("parentId") ? IdFromJson(entry["parentId"]) : 0;
-		if (entry.contains("parentId") && object.parentId == 0)
-		{
-			Warn(label + ": invalid parentId; placed at the scene root");
-		}
-
-		if (entry.contains("components") && entry["components"].is_array())
-		{
-			for (const Json& componentEntry : entry["components"])
-			{
-				if (!componentEntry.is_object() || !componentEntry.contains("type") || !componentEntry["type"].is_string())
-				{
-					Warn(label + ": a component has no type; skipped");
-					continue;
-				}
-
-				const std::string typeName = componentEntry["type"].get<std::string>();
-				const ComponentTypeDescriptor* pDescriptor = m_registry.GetDescriptor(typeName);
-
-				// The Transform comes with the GameObject; anything else is created from the registry
-				Component* pComponent = nullptr;
-				if (typeName == "Transform")
-				{
-					pComponent = &gameObject.GetTransform();
-				}
-				else if (!pDescriptor || !pDescriptor->CanBeAdded())
-				{
-					Warn(label + ": " + typeName + " is not a registered component type; kept as a MissingComponent so saving doesn't lose it");
-					gameObject.AddComponent(std::make_unique<MissingComponent>(typeName, componentEntry.dump()));
-					continue;
-				}
-				else
-				{
-					if (!pDescriptor->allowMultiple)
-					{
-						const bool isAlreadyThere = std::any_of(gameObject.GetAllComponents().begin(), gameObject.GetAllComponents().end(),
-							[&typeName](const std::unique_ptr<Component>& p) { return p && p->GetTypeName() == typeName; });
-						if (isAlreadyThere)
-						{
-							Warn(label + ": a second " + typeName + " is not allowed; skipped");
-							continue;
-						}
-					}
-
-					std::unique_ptr<Component> pCreated = m_registry.Create(typeName);
-					pComponent = pCreated.get();
-					gameObject.AddComponent(std::move(pCreated));					// Added first, so setters can reach their GameObject
-				}
-
-				if (componentEntry.contains("active") && componentEntry["active"].is_boolean())
-				{
-					pComponent->SetActive(componentEntry["active"].get<bool>());
-				}
-
-				if (!componentEntry.contains("properties") || !componentEntry["properties"].is_object() || !pDescriptor)
-					continue;
-
-				const Json& properties = componentEntry["properties"];
-
-				// In the descriptor's order, so dependent setters see the values they expect
-				for (const PropertyDescriptor& property : pDescriptor->properties)
-				{
-					if (!property.IsSaved() || !properties.contains(property.name))
-						continue;
-
-					const Json& value = properties[property.name];
-					std::string reason;
-					const std::optional<PropertyValue> parsed = ValueFromJson(property, value, reason);
-					if (!parsed)
-					{
-						Warn(label + ": " + typeName + "." + property.name + " = " + value.dump() + " was rejected (" + reason + ")");
-						continue;
-					}
-
-					if (!property.Set(*pComponent, *parsed))
-					{
-						Warn(label + ": " + typeName + "." + property.name + " = " + value.dump() + " was rejected by the component");
-						continue;
-					}
-
-					// A missing file keeps its path, so the reference reconnects when the file comes back
-					if (property.type == PropertyType::AssetPath && !m_assetRoot.empty())
-					{
-						const AssetPath assetPath{ std::get<std::string>(*parsed) };
-						std::error_code error;
-						if (!assetPath.IsEmpty() && !std::filesystem::exists(m_assetRoot / JsonFile::PathFromText(assetPath.GetString()), error))
-						{
-							Warn(label + ": " + typeName + "." + property.name + " refers to '" + assetPath.GetString() + "', which was not found (the path is kept)");
-						}
-					}
-				}
-
-				for (const auto& [key, value] : properties.items())
-				{
-					if (pDescriptor->FindProperty(key) == nullptr)
-					{
-						Warn(label + ": " + typeName + " has no property '" + key + "'; ignored");
-					}
-				}
-			}
-		}
-
-		loaded.push_back(std::move(object));
-	}
-
-	// 2. Resolve parents: unknown parents go to the root, and so does anything that would form a cycle
-	for (LoadedObject& object : loaded)
-	{
-		if (object.parentId == 0)
-			continue;
-
-		auto it = byId.find(object.parentId);
-		if (it == byId.end())
-		{
-			Warn("'" + object.pGameObject->GetName() + "': parent " + IdToString(object.parentId) + " not found; placed at the scene root");
-			continue;
-		}
-		object.pParent = it->second;
-	}
-
-	std::unordered_map<const GameObject*, LoadedObject*> byObject;
-	for (LoadedObject& object : loaded)
-	{
-		byObject.emplace(object.pGameObject.get(), &object);
-	}
-
-	for (LoadedObject& object : loaded)
-	{
-		std::unordered_set<const GameObject*> seen{ object.pGameObject.get() };
-		for (GameObject* pAncestor = object.pParent; pAncestor != nullptr; pAncestor = byObject[pAncestor]->pParent)
-		{
-			if (!seen.insert(pAncestor).second)
-			{
-				Warn("'" + object.pGameObject->GetName() + "': its parents loop back to it; placed at the scene root");
-				object.pParent = nullptr;
-				break;
-			}
-		}
-	}
-
-	// 3. Build the hierarchy in file order (children keep their order under each parent)
-	std::vector<std::unique_ptr<GameObject>> roots;
-	for (LoadedObject& object : loaded)
-	{
-		if (object.pParent != nullptr)
-		{
-			object.pParent->AddChild(std::move(object.pGameObject));
-		}
-		else
-		{
-			roots.push_back(std::move(object.pGameObject));
-		}
-	}
-
-	for (std::unique_ptr<GameObject>& pRoot : roots)
+	const SerializerIO io{ m_registry, m_assetRoot, [this](std::string message) { Warn(std::move(message)); } };
+	for (std::unique_ptr<GameObject>& pRoot : ReadGameObjects(io, root["gameObjects"], true, nullptr))
 	{
 		pScene->AddGameObject(std::move(pRoot));
 	}
@@ -606,6 +670,98 @@ std::unique_ptr<CaledonEngine::Scene> CaledonEngine::SceneSerializer::LoadFromFi
 		pScene->MarkClean();
 	}
 	return pScene;
+}
+
+/*-----------------------------------------------------------------------------------------------
+| --- SaveGameObjectsToString: Writes some GameObjects and everything under them (an Editor --- |
+| ---                          snapshot for undo, duplicate or copy). The roots are written --- |
+| ---                          without parents; LoadGameObjectsFromString places them       --- |
+-----------------------------------------------------------------------------------------------*/
+bool CaledonEngine::SceneSerializer::SaveGameObjectsToString(const std::vector<const GameObject*>& roots, std::string& outText)
+{
+	m_warnings.clear();
+
+	const SerializerIO io{ m_registry, m_assetRoot, [this](std::string message) { Warn(std::move(message)); } };
+	Json root = Json::object();
+	root["formatVersion"] = kFormatVersion;
+	root["gameObjects"] = GameObjectsToJson(io, roots);
+
+	outText = JsonFile::Write(root);
+	return true;
+}
+
+/*-----------------------------------------------------------------------------------------------------
+| --- LoadGameObjectsFromString: Builds the GameObjects of a snapshot into a Scene, under pParent --- |
+| ---                            (nullptr = the roots) from siblingIndex on (-1 = at the end),    --- |
+| ---                            and returns the new roots in order. keepIds restores the saved   --- |
+| ---                            IDs (undoing a delete); otherwise every object gets a fresh one  --- |
+| ---                            (Duplicate). The Scene initializes them if it is loaded          --- |
+-----------------------------------------------------------------------------------------------------*/
+std::vector<CaledonEngine::GameObject*> CaledonEngine::SceneSerializer::LoadGameObjectsFromString(std::string_view text, Scene& scene, GameObject* pParent, int siblingIndex, bool keepIds)
+{
+	m_warnings.clear();
+
+	const Json root = Json::parse(text.begin(), text.end(), nullptr, false);
+	if (!root.is_object() || !root.contains("gameObjects") || !root["gameObjects"].is_array())
+	{
+		Warn("Not a GameObject snapshot");
+		return {};
+	}
+
+	const SerializerIO io{ m_registry, m_assetRoot, [this](std::string message) { Warn(std::move(message)); } };
+	std::vector<GameObject*> added;
+	int index = siblingIndex;
+	for (std::unique_ptr<GameObject>& pRoot : ReadGameObjects(io, root["gameObjects"], keepIds, &scene))
+	{
+		GameObject* pAdded = scene.AddGameObject(std::move(pRoot), pParent);
+		if (!pAdded)
+			continue;
+
+		if (index >= 0)
+		{
+			pAdded->SetSiblingIndex(index);
+			++index;
+		}
+		added.push_back(pAdded);
+	}
+	return added;
+}
+
+/*----------------------------------------------------------------------------------------------
+| --- SaveComponentToString: Writes one Component (for undoing Remove Component); false if --- |
+| ---                        its type isn't registered                                     --- |
+----------------------------------------------------------------------------------------------*/
+bool CaledonEngine::SceneSerializer::SaveComponentToString(const Component& component, std::string& outText)
+{
+	m_warnings.clear();
+
+	const SerializerIO io{ m_registry, m_assetRoot, [this](std::string message) { Warn(std::move(message)); } };
+	const GameObject* pOwner = component.GetOwner();
+	const Json entry = ComponentToJson(io, component, pOwner ? pOwner->GetName() : std::string{});
+	if (entry.is_null())
+		return false;
+
+	outText = entry.dump();
+	return true;
+}
+
+/*-----------------------------------------------------------------------------------------------------
+| --- LoadComponentFromString: Adds a Component written by SaveComponentToString to a GameObject, --- |
+| ---                          at a place in its list (-1 = last); nullptr if it can't be added   --- |
+-----------------------------------------------------------------------------------------------------*/
+CaledonEngine::Component* CaledonEngine::SceneSerializer::LoadComponentFromString(std::string_view text, GameObject& gameObject, int index)
+{
+	m_warnings.clear();
+
+	const Json entry = Json::parse(text.begin(), text.end(), nullptr, false);
+	if (entry.is_discarded())
+	{
+		Warn("Not a component snapshot");
+		return nullptr;
+	}
+
+	const SerializerIO io{ m_registry, m_assetRoot, [this](std::string message) { Warn(std::move(message)); } };
+	return ReadComponent(io, gameObject, entry, "'" + gameObject.GetName() + "'", index);
 }
 
 /*----------------------------------------------------------------------

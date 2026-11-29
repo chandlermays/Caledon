@@ -27,7 +27,8 @@ CaledonEngine::Physics2DSubsystem::Physics2DSubsystem()
 	: m_settings{ }
 	, m_defaultScene{ m_settings }
 	, m_pContext{ nullptr }
-{ }
+{
+}
 
 /*-------------------------------------------------
 | --- Name: Returns the name of the subsystem --- |
@@ -62,7 +63,14 @@ void CaledonEngine::Physics2DSubsystem::Update(float deltaTime)
 {
 	// FixedUpdate is only called in Play; Update runs in every state, so it checks for itself
 	const bool isSimulating = (m_pContext != nullptr && m_pContext->IsSimulating());
-	if (isSimulating && m_settings.simulationMode == SimulationMode2D::Update)
+	if (!isSimulating)
+	{
+		// Edit and Paused: nothing steps, but the physics world follows the Editor's changes
+		m_defaultScene.SyncEditMode();
+		return;
+	}
+
+	if (m_settings.simulationMode == SimulationMode2D::Update)
 	{
 		// Step the simulation once per frame when the simulation mode is == Update
 		m_defaultScene.Simulate(deltaTime, m_settings.simulationLayers);

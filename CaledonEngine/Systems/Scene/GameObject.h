@@ -58,10 +58,12 @@ namespace CaledonEngine
 		void SetScene(Scene* pScene);																		// Sets the Scene this GameObject (and its children) is in
 
 		GameObject* GetParent() const;																		// Returns a pointer to this GameObject's parent
-		bool SetParent(GameObject* pNewParent, bool worldPositionStays = true);								// Moves this GameObject under a new parent (nullptr = scene root), keeping its world pose by default
+		bool SetParent(GameObject* pNewParent, bool worldPositionStays = true, int siblingIndex = -1);		// Moves this GameObject under a new parent (nullptr = scene root) at a sibling index (-1 = last), keeping its world pose by default
 		bool IsAncestorOf(const GameObject* pGameObject) const;												// Returns whether this GameObject is a parent, grandparent, etc. of the given one
 
 		const std::vector<std::unique_ptr<CaledonEngine::GameObject>>& GetChildren() const;					// Returns a vector of pointers to this GameObject's children
+		int GetSiblingIndex() const;																		// Returns its place among its parent's children (or the Scene's roots); -1 if it isn't in a hierarchy
+		bool SetSiblingIndex(int index);																	// Moves it to a place among its siblings (clamped; -1 = last)
 		GameObject* AddChild(std::unique_ptr<GameObject> pChild);											// Adds a new child (deferred to the end of the frame while its Scene is updating)
 		void DetachChildren();																				// Moves every child to the scene root, keeping their world poses (Unity's DetachChildren)
 
@@ -76,6 +78,7 @@ namespace CaledonEngine
 
 		bool IsActive() const;																				// Returns whether this GameObject is active or not
 		void SetActive(bool isActive);																		// Sets whether this GameObject is active or not
+		bool IsActiveInHierarchy() const;																	// Returns whether it and every parent are active (an inactive parent switches off its children)
 
 		const Transform& GetTransform() const;																// Returns the Transform of this GameObject
 		Transform& GetTransform();																			// Returns the Transform of this GameObject
@@ -88,7 +91,7 @@ namespace CaledonEngine
 		template<typename T> std::vector<T*> GetComponentsInParent() const;									// Returns references to all components of type T attached to this GameObject and its parents
 
 		const std::vector<std::unique_ptr<Component>>& GetAllComponents() const;							// Returns a vector of pointers to all Components attached to this GameObject
-		void AddComponent(std::unique_ptr<Component> pComponent);											// Adds a component to this GameObject
+		void AddComponent(std::unique_ptr<Component> pComponent, int index = -1);							// Adds a component to this GameObject at a place in its list (-1 = last; the Transform stays first)
 		void RemoveComponent(Component* pComponent);														// Marks a component for removal at the end of the frame (the Transform can't be removed)
 
 		void Destroy();																						// Marks this GameObject and its children for destruction at the end of the frame

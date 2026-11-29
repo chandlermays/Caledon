@@ -4,6 +4,7 @@
 ------------------------------*/
 #pragma once
 #include <filesystem>
+#include <functional>
 #include <string>
 
 namespace CaledonEditor
@@ -34,7 +35,7 @@ namespace CaledonEditor
 		void ProcessEvent(const void* pEvent);																					// Passes an SDL_Event to ImGui
 		void BeginFrame();																										// Starts a new ImGui frame
 		void EndFrame();																										// Finishes the ImGui frame and draws it onto the window
-		void DrawDockspace();																									// Makes the whole window a dockspace the panels can dock into
+		void DrawDockspace(const std::function<void(unsigned int)>& buildDefaultLayout = {}, bool shouldResetLayout = false);	// Makes the whole window a dockspace (building the default layout on the first run or a reset)
 
 		bool WantsKeyboard() const;																								// Checks if ImGui is using the keyboard (e.g. a text field has focus)
 		bool WantsMouse() const;																								// Checks if ImGui is using the mouse (e.g. it is over a panel)

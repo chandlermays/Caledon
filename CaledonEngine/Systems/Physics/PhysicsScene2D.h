@@ -252,6 +252,7 @@ namespace CaledonEngine
 		ColliderDistance2D Distance(const Collider2D* pColliderA, const Collider2D* pColliderB) const;													// Calculates the minimum distance between two Collider2D
 
 		void SyncTransforms();																															// Pushes the Transform poses of all registered bodies into the physics bodies
+		void SyncEditMode();																															// Outside Play: pushes body poses and rebuilds colliders whose world pose or scale changed
 		bool Simulate(float deltaTime, int simulationLayers = Physics2DConstants::kAllLayers);															// Simulate physics associated with this PhysicsScene2D
 	};
 }

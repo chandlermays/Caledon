@@ -80,6 +80,7 @@ namespace CaledonEngine
 		std::string tooltip;													// Shown when hovering the property in the Inspector
 		std::vector<EnumOption> enumOptions;									// The named values of an Enum property
 		std::vector<std::string> assetExtensions;								// The file types an AssetPath property accepts (".png"); empty = any file
+		std::function<bool(const Component&)> enabledWhen;						// When set, the Inspector greys the property out unless it returns true (e.g. Mass while Use Auto Mass is off)
 	};
 
 	/*--------------------------------------------------------------------------------------------
@@ -159,6 +160,7 @@ namespace CaledonEngine
 		PropertyBuilder& Hidden() { Metadata().isHidden = true; return *this; }												// Saves the value without showing it
 		PropertyBuilder& Transient() { Metadata().isTransient = true; return *this; }										// Shows the value without saving it
 		PropertyBuilder& Tooltip(std::string tooltip) { Metadata().tooltip = std::move(tooltip); return *this; }			// Sets the hover text
+		PropertyBuilder& EnabledWhen(std::function<bool(const Component&)> predicate) { Metadata().enabledWhen = std::move(predicate); return *this; }	// Greys the property out in the Inspector unless the predicate holds
 		PropertyBuilder& Asset(std::vector<std::string> extensions = {});													// Makes a std::string property an AssetPath that accepts these extensions (".png"; empty = any)
 	};
 

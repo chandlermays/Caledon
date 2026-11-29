@@ -33,7 +33,7 @@ namespace
 	bool PassesFilter(const Collider2D& collider, const ContactFilter2D& contactFilter)
 	{
 		const GameObject* pOwner = collider.GetOwner();
-		if (!collider.IsActive() || pOwner == nullptr || !pOwner->IsActive())
+		if (!collider.IsActive() || pOwner == nullptr || !pOwner->IsActiveInHierarchy())
 			return false;
 
 		if (contactFilter.IsFilteringTrigger(collider.IsTrigger()))
@@ -1147,7 +1147,7 @@ ColliderDistance2D PhysicsScene2D::Distance(const Collider2D* pColliderA, const 
 	const auto isEnabled = [](const Collider2D* pCollider)
 		{
 			const GameObject* pOwner = pCollider->GetOwner();
-			return pCollider->IsActive() && pOwner != nullptr && pOwner->IsActive();
+			return pCollider->IsActive() && pOwner != nullptr && pOwner->IsActiveInHierarchy();
 		};
 
 	if (!isEnabled(pColliderA) || !isEnabled(pColliderB))
@@ -1182,6 +1182,24 @@ void PhysicsScene2D::SyncTransforms()
 	for (RigidBody2D* pBody : m_registeredBodies)
 	{
 		pBody->SyncFromTransform();
+	}
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- SyncEditMode: Called every frame the simulation isn't running (Edit, Paused). It pushes   --- |
+| ---               every body's Transform pose into the body, and rebuilds each collider whose --- |
+| ---               world pose or scale changed (moved, resized, or a parent's scale changed),  --- |
+| ---               so queries and debug views match what the Editor shows                      --- |
+-------------------------------------------------------------------------------------------------*/
+void PhysicsScene2D::SyncEditMode()
+{
+	if (!m_isValid || m_isStepping)
+		return;
+
+	SyncTransforms();
+	for (Collider2D* pCollider : m_registeredColliders)
+	{
+		pCollider->RefreshIfPoseChanged();
 	}
 }
 
@@ -1226,10 +1244,11 @@ bool PhysicsScene2D::Simulate(float deltaTime, int simulationLayers)
 	}
 	m_subStepCount = stepCount;
 
+	// An inactive RigidBody2D, or one on an inactive GameObject (or under an inactive parent), doesn't move
 	const auto isSimulated = [simulationLayers](const RigidBody2D& body)
 		{
 			const GameObject* pOwner = body.GetOwner();
-			if (pOwner == nullptr)
+			if (pOwner == nullptr || !body.IsActive() || !pOwner->IsActiveInHierarchy())
 				return false;
 
 			const int layer = pOwner->GetLayer();
@@ -1344,7 +1363,7 @@ void PhysicsScene2D::UpdateContacts(int simulationLayers)
 	{
 		const Collider2D* pCollider = m_registeredColliders[i];
 		const GameObject* pOwner = pCollider->GetOwner();
-		if (!pCollider->IsActive() || pOwner == nullptr || !pOwner->IsActive())
+		if (!pCollider->IsActive() || pOwner == nullptr || !pOwner->IsActiveInHierarchy())
 			continue;
 
 		const int layer = pOwner->GetLayer();
@@ -1514,7 +1533,7 @@ void PhysicsScene2D::UpdateSleeping(float deltaTime, int simulationLayers)
 	for (RigidBody2D* pBody : m_registeredBodies)
 	{
 		const GameObject* pOwner = pBody->GetOwner();
-		if (pOwner == nullptr || !pBody->IsSimulated() || !pBody->IsAwake() || pBody->GetBodyType() == BodyType2D::Static)
+		if (pOwner == nullptr || !pBody->IsActive() || !pOwner->IsActiveInHierarchy() || !pBody->IsSimulated() || !pBody->IsAwake() || pBody->GetBodyType() == BodyType2D::Static)
 			continue;
 
 		const int layer = pOwner->GetLayer();
@@ -1642,7 +1661,7 @@ void PhysicsScene2D::DispatchContactEvents()
 	const auto isDisabled = [](const Collider2D* pCollider)
 		{
 			const GameObject* pOwner = pCollider->GetOwner();
-			return !pCollider->IsActive() || pOwner == nullptr || !pOwner->IsActive();
+			return !pCollider->IsActive() || pOwner == nullptr || !pOwner->IsActiveInHierarchy();
 		};
 
 	for (std::size_t i = 0; i < m_endedContacts.size();)
@@ -1677,7 +1696,7 @@ void PhysicsScene2D::DispatchContactEvents()
 				break;
 
 			GameObject* pOwner = pThis->GetOwner();
-			if (pOwner == nullptr || (pairEvent.phase != Phase::Exit && !pOwner->IsActive()))
+			if (pOwner == nullptr || (pairEvent.phase != Phase::Exit && !pOwner->IsActiveInHierarchy()))
 				continue;
 
 			Collision2D* pCollision = nullptr;
