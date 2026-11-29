@@ -27,11 +27,12 @@
     <ClInclude Include="Systems\Engine\EngineConfig.h" />
     <ClInclude Include="Systems\Engine\EngineContext.h" />
     <ClInclude Include="Systems\Engine\EngineManager.h" />
+    <ClInclude Include="Systems\Engine\EngineVersion.h" />
     <ClInclude Include="Systems\Engine\FixedTimestep.h" />
     <ClInclude Include="Systems\Engine\IFixedUpdatable.h" />
     <ClInclude Include="Systems\Engine\IRenderable.h" />
-    <ClInclude Include="Systems\Engine\IUpdatable.h" />
     <ClInclude Include="Systems\Engine\ISubsystem.h" />
+    <ClInclude Include="Systems\Engine\IUpdatable.h" />
     <ClInclude Include="Systems\Engine\LoggingSubsystem.h" />
     <ClInclude Include="Systems\Input\Input.h" />
     <ClInclude Include="Systems\Input\InputAction.h" />
@@ -57,6 +58,7 @@
     <ClInclude Include="Systems\Physics\Materials\PhysicsMaterial2D.h" />
     <ClInclude Include="Systems\Physics\Materials\PhysicsMaterialCombine2D.h" />
     <ClInclude Include="Systems\Physics\Physics2DSettings.h" />
+    <ClInclude Include="Systems\Physics\Physics2DSubsystem.h" />
     <ClInclude Include="Systems\Physics\PhysicsScene2D.h" />
     <ClInclude Include="Systems\Physics\Queries\ColliderHit2D.h" />
     <ClInclude Include="Systems\Physics\Queries\ContactFilter2D.h" />
@@ -86,7 +88,7 @@
     <ClInclude Include="Systems\Physics\Types\SimulationMode2D.h" />
     <ClInclude Include="Systems\Physics\Types\SlideConfig2D.h" />
     <ClInclude Include="Systems\Physics\Types\SlideResults2D.h" />
-    <ClInclude Include="Systems\Physics\Physics2DSubsystem.h" />
+    <ClInclude Include="Systems\Project\Project.h" />
     <ClInclude Include="Systems\Reflection\BuiltInComponents.h" />
     <ClInclude Include="Systems\Reflection\ComponentTypeDescriptor.h" />
     <ClInclude Include="Systems\Rendering\Camera\Camera2D.h" />
@@ -110,6 +112,7 @@
     <ClInclude Include="Systems\Scene\SceneSerializer.h" />
     <ClInclude Include="Systems\Scene\SceneSubsystem.h" />
     <ClInclude Include="Systems\Scene\Transform.h" />
+    <ClInclude Include="Systems\Serialization\JsonFile.h" />
     <ClInclude Include="Systems\Window\Window.h" />
     <ClInclude Include="Systems\Window\WindowConfig.h" />
     <ClInclude Include="Systems\Window\WindowSubsystem.h" />
@@ -159,6 +162,7 @@
     <ClCompile Include="Systems\Physics\Types\BodyIntegration2D.cpp" />
     <ClCompile Include="Systems\Physics\Types\BodySlide2D.cpp" />
     <ClCompile Include="Systems\Physics\Types\ContactSolver2D.cpp" />
+    <ClCompile Include="Systems\Project\Project.cpp" />
     <ClCompile Include="Systems\Reflection\BuiltInComponents.cpp" />
     <ClCompile Include="Systems\Reflection\ComponentTypeDescriptor.cpp" />
     <ClCompile Include="Systems\Rendering\Camera\Camera2D.cpp" />
@@ -178,6 +182,7 @@
     <ClCompile Include="Systems\Scene\SceneSerializer.cpp" />
     <ClCompile Include="Systems\Scene\SceneSubsystem.cpp" />
     <ClCompile Include="Systems\Scene\Transform.cpp" />
+    <ClCompile Include="Systems\Serialization\JsonFile.cpp" />
     <ClCompile Include="Systems\Window\Window.cpp" />
     <ClCompile Include="Systems\Window\WindowSubsystem.cpp" />
   </ItemGroup>

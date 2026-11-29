@@ -5,59 +5,178 @@
 /*-------------------------------------------------------------------------------------------------
 | Entry Point: CaledonEditor
 | ------------------------------------
-| The Editor runs the same engine as the Game, with one more subsystem (EditorSubsystem) on top.
+| The Editor runs in two phases, each with its own EngineManager, because subsystems can only be
+| registered before an engine is initialized:
 |
-| Responsibilities:
-| - Registers the engine subsystems the Editor needs, then the EditorSubsystem last, so its
-|   ImGui windows are drawn over the scene each frame.
-| - The ModuleSubsystem is not registered yet: from Stage 5d the chosen project supplies the
-|   game module's DLL path, so it is created after the Project Hub.
+| 1. Project Hub: a small engine (Logging, Window, Input, Rendering, Hub) that runs until a
+|    project is chosen or the window is closed. Closing it without choosing exits the Editor.
+| 2. Editor: built for the chosen project. The project's physics settings go to the
+|    Physics2DSubsystem, its gravity to the SceneSubsystem, and its game module (if it has one,
+|    for this build's configuration) to a ModuleSubsystem registered before the SceneSubsystem,
+|    so scenes unload before the module's code does. The module is not required here. File > Close Project returns to phase 1, and so does a project that
+|    fails to start (the Hub then says why).
+|
+| The window closes and reopens between the phases.
 -------------------------------------------------------------------------------------------------*/
+#include "Editor/EditorPaths.h"
 #include "Editor/EditorSubsystem.h"
+#include "Editor/HubSubsystem.h"
 
 #include "CaledonEngine/Systems/Engine/EngineManager.h"
 #include "CaledonEngine/Systems/Engine/LoggingSubsystem.h"
 #include "CaledonEngine/Systems/Input/InputManager.h"
 #include "CaledonEngine/Systems/Module/ComponentRegistry.h"
+#include "CaledonEngine/Systems/Module/ModuleSubsystem.h"
 #include "CaledonEngine/Systems/Physics/Physics2DSubsystem.h"
+#include "CaledonEngine/Systems/Project/Project.h"
 #include "CaledonEngine/Systems/Rendering/RenderingSubsystem.h"
 #include "CaledonEngine/Systems/Scene/SceneSubsystem.h"
 #include "CaledonEngine/Systems/Window/WindowConfig.h"
 #include "CaledonEngine/Systems/Window/WindowSubsystem.h"
 
+#include <filesystem>
 #include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace
+{
+	// Replaces {Configuration} in the project's module path, so a Debug Editor only loads a Debug module
+#ifdef _DEBUG
+	constexpr std::string_view kBuildConfiguration = "Debug";
+#else
+	constexpr std::string_view kBuildConfiguration = "Release";
+#endif
+
+	enum class EditorResult
+	{
+		Exit,																		// Leave the Editor
+		ReturnToHub,																// Show the Project Hub again
+		Failed																		// Something failed to start
+	};
+
+	/*----------------------------------------------------------------------------------------------
+	| --- RunProjectHub: Runs the Hub until a project is chosen; returns its manifest path, or --- |
+	| ---                an empty path if the Hub was closed without choosing. A non-empty     --- |
+	| ---                startupError is shown when the Hub opens                              --- |
+	----------------------------------------------------------------------------------------------*/
+	std::filesystem::path RunProjectHub(const std::string& startupError)
+	{
+		using namespace CaledonEngine;
+
+		EngineConfig engineConfig;
+		engineConfig.logFilePath = "CaledonHub.txt";
+
+		WindowConfig windowConfig;
+		windowConfig.title = "Caledon Project Hub";
+		windowConfig.width = 1000;
+		windowConfig.height = 600;
+		windowConfig.isResizable = true;
+
+		std::filesystem::path chosenManifest;
+		EngineManager engine{ engineConfig };
+
+		if (!engine.RegisterSubsystem(std::make_unique<LoggingSubsystem>()))													return {};
+		if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))											return {};
+		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))														return {};
+		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))													return {};
+		if (!engine.RegisterSubsystem(std::make_unique<CaledonEditor::HubSubsystem>(CaledonEditor::EditorPaths::GetRecentProjectsFile(), startupError, chosenManifest)))	return {};
+
+		if (engine.Initialize())
+		{
+			engine.Run();
+		}
+		engine.Shutdown();
+		return chosenManifest;
+	}
+
+	/*--------------------------------------------------------------------------------------------
+	| --- RunEditor: Builds the Editor's engine for a project and runs it until it is closed --- |
+	--------------------------------------------------------------------------------------------*/
+	EditorResult RunEditor(const std::filesystem::path& manifestPath)
+	{
+		using namespace CaledonEngine;
+
+		Project project;
+		if (!project.Load(manifestPath))
+			return EditorResult::Failed;
+
+		std::vector<std::string> startupWarnings = project.GetWarnings();
+
+		EngineConfig engineConfig;
+		engineConfig.logFilePath = "CaledonEditor.txt";
+
+		WindowConfig windowConfig;
+		windowConfig.title = "Caledon Editor - " + project.GetName();
+		windowConfig.width = 1600;
+		windowConfig.height = 900;
+		windowConfig.isResizable = true;
+
+		auto pPhysics = std::make_unique<Physics2DSubsystem>();
+		pPhysics->SetSettings(project.GetPhysicsSettings());
+
+		auto pScenes = std::make_unique<SceneSubsystem>();
+		pScenes->SetProjectGravity(project.GetPhysicsSettings().gravity);
+
+		// The module is optional, and the Editor never requires it: a module that is missing (not built yet)
+		// or fails to load still opens the project. Its game Components load as MissingComponents, are
+		// written back unchanged on save, and the Editor shows a banner with the ModuleSubsystem's reason
+		std::unique_ptr<ModuleSubsystem> pModule;
+		if (project.HasModule())
+		{
+			pModule = std::make_unique<ModuleSubsystem>(project.ResolveModulePath(kBuildConfiguration).string(), false);
+		}
+
+		bool returnToHub = false;
+		EngineManager engine{ engineConfig };
+
+		if (!engine.RegisterSubsystem(std::make_unique<LoggingSubsystem>()))							return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))					return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))								return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))							return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::move(pPhysics)))												return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<ComponentRegistry>()))							return EditorResult::Failed;
+		if (pModule && !engine.RegisterSubsystem(std::move(pModule)))									return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::move(pScenes)))												return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<CaledonEditor::EditorSubsystem>(std::move(project), CaledonEditor::EditorPaths::GetLayoutFile(), std::move(startupWarnings), returnToHub)))	return EditorResult::Failed;
+
+		if (!engine.Initialize())
+		{
+			engine.Shutdown();
+			return EditorResult::Failed;
+		}
+
+		engine.Run();
+		engine.Shutdown();
+		return returnToHub ? EditorResult::ReturnToHub : EditorResult::Exit;
+	}
+}
 
 /*-----------------------------------------
 | --- Main: Entry point of the Editor --- |
 -----------------------------------------*/
 int main()
 {
-	using namespace CaledonEngine;
+	std::string startupError;
+	for (;;)
+	{
+		const std::filesystem::path manifestPath = RunProjectHub(startupError);
+		if (manifestPath.empty())
+			return 0;
 
-	EngineConfig engineConfig;
-	engineConfig.logFilePath = "CaledonEditor.txt";
+		startupError.clear();
+		switch (RunEditor(manifestPath))
+		{
+		case EditorResult::Exit:
+			return 0;
 
-	WindowConfig windowConfig;
-	windowConfig.title = "Caledon Editor";
-	windowConfig.width = 1600;
-	windowConfig.height = 900;
-	windowConfig.isResizable = true;
+		case EditorResult::ReturnToHub:
+			break;
 
-	EngineManager engine{ engineConfig };
-
-	if (!engine.RegisterSubsystem(std::make_unique<LoggingSubsystem>()))							return -1;
-	if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))					return -1;
-	if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))								return -1;
-	if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))							return -1;
-	if (!engine.RegisterSubsystem(std::make_unique<Physics2DSubsystem>()))							return -1;
-	if (!engine.RegisterSubsystem(std::make_unique<ComponentRegistry>()))							return -1;
-	if (!engine.RegisterSubsystem(std::make_unique<SceneSubsystem>()))								return -1;
-	if (!engine.RegisterSubsystem(std::make_unique<CaledonEditor::EditorSubsystem>()))				return -1;
-
-	if (!engine.Initialize())
-		return -1;
-
-	engine.Run();
-	engine.Shutdown();
-	return 0;
+		case EditorResult::Failed:
+			startupError = "The Editor could not start '" + manifestPath.stem().string() + "'. CaledonEditor.txt has the details.";
+			break;
+		}
+	}
 }

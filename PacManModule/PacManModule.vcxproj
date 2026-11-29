@@ -115,10 +115,18 @@
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <!-- The copies into PacMan\Binaries\$(Configuration)\ are what the Editor loads (PacMan.caledon's "module"
+         is Binaries/{Configuration}/PacManModule.dll). While the Editor has the project open, Windows locks the
+         loaded DLL, so this copy fails and the build reports an error: close the project first. Expected until
+         hot-reload. -->
     <PostBuildEvent>
       <Command>xcopy /y /d "$(TargetDir)$(TargetFileName)" "$(SolutionDir)Build\$(Configuration)\PacMan\"
 
-xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"</Command>
+xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetFileName)" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -141,10 +149,18 @@ xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <!-- The copies into PacMan\Binaries\$(Configuration)\ are what the Editor loads (PacMan.caledon's "module"
+         is Binaries/{Configuration}/PacManModule.dll). While the Editor has the project open, Windows locks the
+         loaded DLL, so this copy fails and the build reports an error: close the project first. Expected until
+         hot-reload. -->
     <PostBuildEvent>
       <Command>xcopy /y /d "$(TargetDir)$(TargetFileName)" "$(SolutionDir)Build\$(Configuration)\PacMan\"
 
-xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"</Command>
+xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetFileName)" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -165,10 +181,18 @@ xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <!-- The copies into PacMan\Binaries\$(Configuration)\ are what the Editor loads (PacMan.caledon's "module"
+         is Binaries/{Configuration}/PacManModule.dll). While the Editor has the project open, Windows locks the
+         loaded DLL, so this copy fails and the build reports an error: close the project first. Expected until
+         hot-reload. -->
     <PostBuildEvent>
       <Command>xcopy /y /d "$(TargetDir)$(TargetFileName)" "$(SolutionDir)Build\$(Configuration)\PacMan\"
 
-xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"</Command>
+xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetFileName)" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -191,10 +215,18 @@ xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <!-- The copies into PacMan\Binaries\$(Configuration)\ are what the Editor loads (PacMan.caledon's "module"
+         is Binaries/{Configuration}/PacManModule.dll). While the Editor has the project open, Windows locks the
+         loaded DLL, so this copy fails and the build reports an error: close the project first. Expected until
+         hot-reload. -->
     <PostBuildEvent>
       <Command>xcopy /y /d "$(TargetDir)$(TargetFileName)" "$(SolutionDir)Build\$(Configuration)\PacMan\"
 
-xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"</Command>
+xcopy /y /d "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)Build\$(Configuration)\PacMan\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetFileName)" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"
+
+xcopy /y /d /i "$(TargetDir)$(TargetName).pdb" "$(SolutionDir)PacMan\Binaries\$(Configuration)\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -24,7 +24,8 @@
 ---------------------------------------------------------------------*/
 Game::Application::Application()
 	: m_pEngineManager{ nullptr }
-{ }
+{
+}
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -48,7 +49,7 @@ bool Game::Application::Initialize()
 	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::RenderingSubsystem>()))					return false;
 	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::Physics2DSubsystem>()))					return false;
 	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::ComponentRegistry>()))						return false;
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::ModuleSubsystem>("PacManModule.dll")))		return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::ModuleSubsystem>("PacManModule.dll", true)))	return false;	// Required: the game can't run without its module
 	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::SceneSubsystem>()))						return false;
 
 	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<Sandbox>()))												return false;

@@ -1,0 +1,13 @@
+[LOG] [Engine] Initialized subsystem 'Logging'
+[DISPLAY] [Window] Opened window 'Caledon Project Hub' (1000x600)
+[LOG] [Engine] Initialized subsystem 'Window'
+[LOG] [Engine] Initialized subsystem 'Input'
+[DISPLAY] [Rendering] Renderer started (SDL)
+[LOG] [Engine] Initialized subsystem 'Rendering'
+[LOG] [Engine] Initialized subsystem 'Hub'
+[DISPLAY] [Hub] Opening 'PacMan'
+[LOG] [Engine] Shutting down subsystem 'Hub'
+[LOG] [Engine] Shutting down subsystem 'Rendering'
+[LOG] [Engine] Shutting down subsystem 'Input'
+[LOG] [Engine] Shutting down subsystem 'Window'
+[LOG] [Engine] Shutting down subsystem 'Logging'

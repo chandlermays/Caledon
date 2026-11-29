@@ -1,0 +1,96 @@
+/*------------------------------
+| File: Project.h
+| Author: Chandler Mays
+------------------------------*/
+#pragma once
+#include "Systems/Physics/Physics2DSettings.h"
+
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+/*---------------------------------------------------------------------------------------------------------
+| Project files (JSON, extension .caledon)
+| ------------------------------------
+| <Root>/
+|     <Name>.caledon                                          <- the manifest below
+|     Assets/Scenes/                                          <- scenes, textures and the rest of the content
+|     Source/                                                 <- optional: the game module's C++ code
+|     Binaries/<Configuration>/                               <- the game module, built per configuration (Debug, Release)
+|     Library/, Build/                                        <- generated (Build/ is for player builds)
+|                                                                New Project's .gitignore leaves out Binaries/, Library/ and Build/
+|
+| {
+|     "formatVersion": 1,
+|     "name": "PacMan",                                       <- for reading only: the file's name is the project's name
+|     "engineVersion": "2.0.0",                               <- the engine that last saved it
+|     "module": "Binaries/{Configuration}/PacManModule.dll",  <- optional: no module = built-in Components only
+|     "scenes": ["Assets/Scenes/Main.scene", ...],            <- in build order; scenes[0] is loaded at startup
+|     "physics": { "gravity": [0, 1500], ... }                <- every Physics2DSettings value (absent = its default)
+| }
+|
+| {Configuration} in the module path is replaced with the running build's configuration, so a Debug
+| Editor never loads a Release module (the two use different C++ runtimes and can't share std:: types).
+|
+| Every path is relative to the project's root folder and written with '/', so a project can be moved,
+| cloned or opened on another machine. A scene's own "physics.gravity" replaces the project's gravity
+| while that scene is current.
+---------------------------------------------------------------------------------------------------------*/
+namespace CaledonEngine
+{
+	/*-----------------------------------------------------------------------------------------------
+	| --- Project: A game project's manifest: its name, its optional game module, its ordered   --- |
+	| ---          scene list and its physics settings. The Editor and the Game both read it at --- |
+	| ---          startup, so the module path and physics settings come from one place         --- |
+	-----------------------------------------------------------------------------------------------*/
+	class Project
+	{
+	private:
+		std::filesystem::path m_manifestPath;																	// The absolute path of the .caledon file
+		std::string m_name;																						// The project's name (also the manifest's file name)
+		std::string m_engineVersion;																			// The engine version that last saved the manifest
+		std::string m_modulePath;																				// The game module, relative to the root (empty = no module)
+		std::vector<std::string> m_scenes;																		// The scenes in build order, relative to the root
+		Physics2DSettings m_physics;																			// The project-wide physics settings
+		std::vector<std::string> m_warnings;																	// The warnings from the last load or save
+
+	public:
+		static constexpr int kFormatVersion = 1;																// The manifest version this class writes (and the newest it reads)
+		static constexpr std::string_view kExtension = ".caledon";												// The manifest's file extension
+		static constexpr std::string_view kScenesFolder = "Assets/Scenes";										// Where New Project puts the starter scene
+		static constexpr std::string_view kStartupSceneName = "Main";											// The starter scene's name
+		static constexpr std::string_view kConfigurationToken = "{Configuration}";								// Replaced in the module path with the build configuration
+
+		Project() = default;																					// Constructor
+
+		static bool IsValidName(std::string_view name);															// Checks that a name can be used as a folder and file name
+		static bool Create(const std::filesystem::path& parentFolder, const std::string& name, Project& outProject, std::string& outError);	// Makes the folders, the manifest, a starter scene and a .gitignore
+
+		bool Load(const std::filesystem::path& manifestPath);													// Reads a manifest; false if it can't be read at all
+		bool Save();																							// Writes the manifest back to its file
+
+		const std::filesystem::path& GetManifestPath() const noexcept;											// Returns the absolute path of the .caledon file
+		std::filesystem::path GetRootDirectory() const;															// Returns the folder that holds the manifest
+		std::filesystem::path Resolve(std::string_view relativePath) const;										// Turns a path relative to the root into an absolute one
+		std::string MakeRelative(const std::filesystem::path& absolutePath) const;								// Turns an absolute path into one relative to the root (with '/')
+
+		const std::string& GetName() const noexcept;															// Returns the project's name
+		const std::string& GetEngineVersion() const noexcept;													// Returns the engine version that last saved the manifest
+
+		bool HasModule() const noexcept;																		// Checks if the project has a game module
+		const std::string& GetModulePath() const noexcept;														// Returns the game module's path, relative to the root
+		void SetModulePath(std::string relativePath);															// Sets the game module's path (empty = no module)
+		std::filesystem::path ResolveModulePath(std::string_view configuration) const;							// Returns the module's absolute path for a configuration (empty if there is no module)
+
+		const std::vector<std::string>& GetScenes() const noexcept;												// Returns the scenes in build order, relative to the root
+		void SetScenes(std::vector<std::string> relativePaths);													// Replaces the scene list
+		bool AddScene(std::string relativePath);																// Adds a scene to the end of the list, unless it is already listed
+		std::filesystem::path GetStartupScenePath() const;														// Returns scenes[0] as an absolute path (empty if there are no scenes)
+
+		const Physics2DSettings& GetPhysicsSettings() const noexcept;											// Returns the project-wide physics settings
+		void SetPhysicsSettings(const Physics2DSettings& settings);												// Sets the project-wide physics settings
+
+		const std::vector<std::string>& GetWarnings() const noexcept;											// Returns the warnings from the last load or save
+	};
+}

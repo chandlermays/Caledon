@@ -14,7 +14,7 @@
 | ------------------------------------
 | {
 |     "formatVersion": 1,
-|     "name": "Sandbox1",
+|     "name": "Sandbox1",                                     <- LoadFromFile names the Scene after the file instead
 |     "physics": { "gravity": [0, 1500] },                    <- optional; absent = the project's gravity
 |     "gameObjects": [                                        <- flat list: parents always before children
 |         {

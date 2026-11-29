@@ -20,8 +20,12 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Editor\EditorGUI.cpp" />
+    <ClCompile Include="Editor\EditorPaths.cpp" />
     <ClCompile Include="Editor\EditorSubsystem.cpp" />
+    <ClCompile Include="Editor\FileDialog.cpp" />
+    <ClCompile Include="Editor\HubSubsystem.cpp" />
     <ClCompile Include="Editor\Main.cpp" />
+    <ClCompile Include="Editor\RecentProjects.cpp" />
     <ClCompile Include="ThirdParty\imgui.cpp" />
     <ClCompile Include="ThirdParty\imgui_demo.cpp" />
     <ClCompile Include="ThirdParty\imgui_draw.cpp" />
@@ -32,7 +36,11 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Editor\EditorGUI.h" />
+    <ClInclude Include="Editor\EditorPaths.h" />
     <ClInclude Include="Editor\EditorSubsystem.h" />
+    <ClInclude Include="Editor\FileDialog.h" />
+    <ClInclude Include="Editor\HubSubsystem.h" />
+    <ClInclude Include="Editor\RecentProjects.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
@@ -109,7 +117,7 @@
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;$(SolutionDir)CaledonEngine\lib\nlohmann_json\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -149,7 +157,7 @@ xcopy "$(SolutionDir)CaledonEngine\lib\SDL_TTF\lib\$(Platform)\libfreetype-6.dll
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;$(SolutionDir)CaledonEngine\lib\nlohmann_json\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -187,7 +195,7 @@ xcopy "$(SolutionDir)CaledonEngine\lib\SDL_TTF\lib\$(Platform)\libfreetype-6.dll
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;$(SolutionDir)CaledonEngine\lib\nlohmann_json\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -227,7 +235,7 @@ xcopy "$(SolutionDir)CaledonEngine\lib\SDL_TTF\lib\$(Platform)\libfreetype-6.dll
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)CaledonEditor\;$(SolutionDir)CaledonEditor\lib\;$(SolutionDir)CaledonEditor\lib\ImGUI;$(SolutionDir)CaledonEngine\;$(SolutionDir)CaledonEngine\lib\SDL\include;$(SolutionDir)CaledonEngine\lib\nlohmann_json\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>

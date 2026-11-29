@@ -22,7 +22,9 @@ CaledonEngine::SceneSubsystem::SceneSubsystem()
 	: m_pCurrentScene{ nullptr }
 	, m_pContext{ nullptr }
 	, m_pPhysics2D{ nullptr }
-{ }
+	, m_projectGravity{}
+{
+}
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -48,11 +50,19 @@ bool CaledonEngine::SceneSubsystem::Initialize(EngineContext& context)
 	m_pContext = &context;
 	m_pPhysics2D = context.Get<Physics2DSubsystem>();
 
+	// Without a project, the gravity the physics settings had at startup is the project's gravity
+	if (!m_projectGravity && m_pPhysics2D)
+	{
+		m_projectGravity = m_pPhysics2D->Settings().gravity;
+	}
+
 	for (const auto& pScene : m_pScenes)
 	{
 		if (!InitializeScene(*pScene))
 			return false;
 	}
+
+	ApplyCurrentSceneGravity();
 	return true;
 }
 
@@ -107,12 +117,18 @@ bool CaledonEngine::SceneSubsystem::AddScene(std::unique_ptr<Scene> pScene)
 	if (m_pContext != nullptr && !InitializeScene(*pScene))
 		return false;
 
-	if (m_pCurrentScene == nullptr)
+	const bool becomesCurrent = (m_pCurrentScene == nullptr);
+	if (becomesCurrent)
 	{
 		m_pCurrentScene = pScene.get();
 	}
 
 	m_pScenes.emplace_back(std::move(pScene));
+
+	if (becomesCurrent)
+	{
+		ApplyCurrentSceneGravity();
+	}
 	return true;
 }
 
@@ -149,6 +165,7 @@ void CaledonEngine::SceneSubsystem::SetCurrentScene(Scene* pScene)
 	if (GetSceneIndex(pScene) != -1)
 	{
 		m_pCurrentScene = pScene;
+		ApplyCurrentSceneGravity();
 	}
 }
 
@@ -167,6 +184,39 @@ int CaledonEngine::SceneSubsystem::GetSceneIndex(Scene* pScene) const
 	}
 
 	return -1;
+}
+
+/*--------------------------------------------------------------------------------------------
+| --- SetProjectGravity: Sets the gravity of Scenes without their own, and re-applies it --- |
+--------------------------------------------------------------------------------------------*/
+void CaledonEngine::SceneSubsystem::SetProjectGravity(const Vector2f& gravity)
+{
+	m_projectGravity = gravity;
+	ApplyCurrentSceneGravity();
+}
+
+/*----------------------------------------------------------------------------
+| --- GetProjectGravity: Returns the gravity of Scenes without their own --- |
+----------------------------------------------------------------------------*/
+CaledonEngine::Vector2f CaledonEngine::SceneSubsystem::GetProjectGravity() const
+{
+	if (m_projectGravity)
+		return *m_projectGravity;
+
+	return m_pPhysics2D ? m_pPhysics2D->Settings().gravity : Vector2f{};
+}
+
+/*-------------------------------------------------------------------------------------------------------
+| --- ApplyCurrentSceneGravity: Applies the current Scene's gravity override, or the project's when --- |
+| ---                           it has none (call again after changing the override)                --- |
+-------------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SceneSubsystem::ApplyCurrentSceneGravity()
+{
+	if (m_pPhysics2D == nullptr || m_pCurrentScene == nullptr)
+		return;
+
+	const std::optional<Vector2f>& sceneGravity = m_pCurrentScene->GetGravityOverride();
+	m_pPhysics2D->SetGravity(sceneGravity ? *sceneGravity : GetProjectGravity());
 }
 
 

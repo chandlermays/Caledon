@@ -5,8 +5,10 @@
 #pragma once
 #include "Systems/Engine/ISubsystem.h"
 #include "Systems/Engine/IUpdatable.h"
+#include "Utilities/Math/Vector2.h"
 
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -30,6 +32,9 @@ namespace CaledonEngine
 	| ---                 The first Scene added becomes current. Only an owned Scene can be   --- |
 	| ---                 made current, and removing the current Scene leaves none current    --- |
 	| ---                 (there is no automatic fallback to another Scene)                   --- |
+	| ---                                                                                     --- |
+	| ---                 Whenever a Scene becomes current, its gravity override (or else the --- |
+	| ---                 project's gravity) is applied to the Physics2DSubsystem             --- |
 	---------------------------------------------------------------------------------------------*/
 	class SceneSubsystem final : public ISubsystem, public IUpdatable
 	{
@@ -38,6 +43,7 @@ namespace CaledonEngine
 		Scene* m_pCurrentScene;														// Non-owning pointer to the Scene updated each frame
 		EngineContext* m_pContext;													// Non-owning pointer to the EngineContext, set in Initialize
 		Physics2DSubsystem* m_pPhysics2D;											// Non-owning pointer to the 2D Physics Subsystem (may be nullptr)
+		std::optional<Vector2f> m_projectGravity;									// The gravity of Scenes without their own (unset = the physics settings' gravity at Initialize)
 
 		bool InitializeScene(Scene& scene);											// Assigns 2D physics and initializes a Scene
 
@@ -64,5 +70,9 @@ namespace CaledonEngine
 		Scene* GetCurrentScene() const;												// Returns the current Scene
 		void SetCurrentScene(Scene* pScene);										// Sets the current Scene if it's owned
 		int GetSceneIndex(Scene* pScene) const;										// Returns the Scene's index, or -1 if not found
+
+		void SetProjectGravity(const Vector2f& gravity);							// Sets the gravity of Scenes without their own, and re-applies it
+		Vector2f GetProjectGravity() const;											// Returns the gravity of Scenes without their own
+		void ApplyCurrentSceneGravity();											// Applies the current Scene's gravity (call again after changing its override)
 	};
 }

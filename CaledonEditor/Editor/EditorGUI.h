@@ -3,6 +3,8 @@
 | Author: Chandler Mays
 ------------------------------*/
 #pragma once
+#include <filesystem>
+#include <string>
 
 namespace CaledonEditor
 {
@@ -14,6 +16,7 @@ namespace CaledonEditor
 	{
 	private:
 		void* m_pNativeRenderer;													// The SDL_Renderer ImGui draws with (kept as void* so SDL stays out of this header)
+		std::string m_layoutFile;													// The UTF-8 path ImGui saves the panel layout to (ImGui keeps only the pointer)
 		bool m_isInitialized;														// Flag to indicate ImGui and its backends are ready
 
 	public:
@@ -24,7 +27,7 @@ namespace CaledonEditor
 		EditorGUI(EditorGUI&&) = delete;											// Prevent move-construction
 		EditorGUI& operator=(EditorGUI&&) = delete;									// Prevent move-assignment
 
-		bool Initialize(void* pNativeWindow, void* pNativeRenderer);				// Creates the ImGui context and starts the SDL3 backends
+		bool Initialize(void* pNativeWindow, void* pNativeRenderer, const std::filesystem::path& layoutFile = {});	// Creates the ImGui context and starts the SDL3 backends (no layout file = the layout isn't saved)
 		void Shutdown() noexcept;													// Stops the backends and destroys the ImGui context
 
 		void ProcessEvent(const void* pEvent);										// Passes an SDL_Event to ImGui

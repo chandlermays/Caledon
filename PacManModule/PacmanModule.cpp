@@ -51,6 +51,14 @@ namespace
 	}
 }
 
+/*---------------------------------------------------------------------------------------------------
+| --- CaledonModule_GetVersion: Reports the module interface version this module was built with --- |
+---------------------------------------------------------------------------------------------------*/
+CALEDON_MODULE_API std::uint32_t CaledonModule_GetVersion()
+{
+	return CaledonEngine::ModuleInterface::kVersion;
+}
+
 /*--------------------------------------------------------------------------------------------------
 | --- CaledonModule_Register: Registers the game's Components and InputActions with the engine --- |
 --------------------------------------------------------------------------------------------------*/

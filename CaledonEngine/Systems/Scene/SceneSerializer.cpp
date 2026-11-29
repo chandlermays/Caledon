@@ -12,27 +12,20 @@
 #include "Systems/Scene/MissingComponent.h"
 #include "Systems/Scene/Scene.h"
 #include "Systems/Scene/Transform.h"
-
-#include <nlohmann/json.hpp>
+#include "Systems/Serialization/JsonFile.h"
 
 #include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <optional>
-#include <sstream>
 #include <unordered_map>
 #include <unordered_set>
 
 namespace
 {
 	using namespace CaledonEngine;
-
-	// Keys stay in the order they are written, and floats are stored as float, so a value like 0.37f is
-	// written as 0.37 (not 0.3700000047683716) and a saved scene reloads to exactly the same values
-	using Json = nlohmann::basic_json<nlohmann::ordered_map, std::vector, std::string, bool, std::int64_t, std::uint64_t, float>;
 
 	constexpr std::string_view kCategory = "SceneSerializer";
 
@@ -165,74 +158,6 @@ namespace
 		return std::nullopt;
 	}
 
-	/*---------------------------------------------------------------------------------------------------
-	| --- WriteJson: Writes JSON with tabs, one key per line, and short arrays (vectors, colors) on --- |
-	| ---            one line, so scene files read well and change line by line in Git diffs        --- |
-	---------------------------------------------------------------------------------------------------*/
-	void WriteJson(const Json& value, int depth, std::string& out)
-	{
-		const auto indent = [&out](int count) { out.append(static_cast<std::size_t>(count), '\t'); };
-
-		if (value.is_object())
-		{
-			if (value.empty())
-			{
-				out += "{}";
-				return;
-			}
-
-			out += "{\n";
-			bool isFirst = true;
-			for (const auto& [key, item] : value.items())
-			{
-				if (!isFirst)
-					out += ",\n";
-				isFirst = false;
-
-				indent(depth + 1);
-				out += Json(key).dump();
-				out += ": ";
-				WriteJson(item, depth + 1, out);
-			}
-			out += "\n";
-			indent(depth);
-			out += "}";
-			return;
-		}
-
-		if (value.is_array())
-		{
-			const bool isFlat = std::none_of(value.begin(), value.end(), [](const Json& item) { return item.is_structured(); });
-			if (value.empty() || isFlat)
-			{
-				out += "[";
-				for (std::size_t i = 0; i < value.size(); ++i)
-				{
-					if (i > 0)
-						out += ", ";
-					out += value[i].dump();
-				}
-				out += "]";
-				return;
-			}
-
-			out += "[\n";
-			for (std::size_t i = 0; i < value.size(); ++i)
-			{
-				if (i > 0)
-					out += ",\n";
-				indent(depth + 1);
-				WriteJson(value[i], depth + 1, out);
-			}
-			out += "\n";
-			indent(depth);
-			out += "]";
-			return;
-		}
-
-		out += value.dump();
-	}
-
 	/*--------------------------------------------------------------------------------------
 	| --- PropertiesToJson: Writes every saved (non-transient) property of a Component --- |
 	--------------------------------------------------------------------------------------*/
@@ -260,7 +185,8 @@ CaledonEngine::SceneSerializer::SceneSerializer(const ComponentRegistry& registr
 	: m_registry{ registry }
 	, m_pLogging{ pLogging }
 	, m_warnings{}
-{ }
+{
+}
 
 /*-----------------------------------------------------------------------------------------------------
 | --- SaveToString: Writes the Scene as JSON text. Parents are written before their children, and --- |
@@ -345,8 +271,7 @@ bool CaledonEngine::SceneSerializer::SaveToString(const Scene& scene, std::strin
 	}
 
 	root["gameObjects"] = std::move(gameObjects);
-	outText.clear();
-	WriteJson(root, 0, outText);
+	outText = JsonFile::Write(root);
 	return true;
 }
 
@@ -361,30 +286,10 @@ bool CaledonEngine::SceneSerializer::SaveToFile(Scene& scene, const std::filesys
 	if (!SaveToString(scene, text))
 		return false;
 
-	std::filesystem::path temporaryPath = path;
-	temporaryPath += ".tmp";
-
+	std::string error;
+	if (!JsonFile::WriteTextAtomically(path, text, error))
 	{
-		std::ofstream file{ temporaryPath, std::ios::binary | std::ios::trunc };
-		if (!file)
-		{
-			Warn("Could not open '" + temporaryPath.string() + "' for writing");
-			return false;
-		}
-		file << text << '\n';
-		if (!file)
-		{
-			Warn("Could not write '" + temporaryPath.string() + "'");
-			return false;
-		}
-	}
-
-	std::error_code error;
-	std::filesystem::rename(temporaryPath, path, error);
-	if (error)
-	{
-		Warn("Could not replace '" + path.string() + "': " + error.message());
-		std::filesystem::remove(temporaryPath, error);
+		Warn(error);
 		return false;
 	}
 
@@ -652,20 +557,21 @@ std::unique_ptr<CaledonEngine::Scene> CaledonEngine::SceneSerializer::LoadFromSt
 ----------------------------------------------------------------------------------------------------*/
 std::unique_ptr<CaledonEngine::Scene> CaledonEngine::SceneSerializer::LoadFromFile(const std::filesystem::path& path)
 {
-	std::ifstream file{ path, std::ios::binary };
-	if (!file)
+	std::string text;
+	std::string error;
+	if (!JsonFile::ReadText(path, text, error))
 	{
 		m_warnings.clear();
-		Warn("Could not open '" + path.string() + "'");
+		Warn(error);
 		return nullptr;
 	}
 
-	std::stringstream buffer;
-	buffer << file.rdbuf();
-
-	std::unique_ptr<Scene> pScene = LoadFromString(buffer.str());
+	// The file's name is the Scene's name, so renaming the file in the Project panel renames the Scene;
+	// the "name" key only names Scenes that never had a file (Play/Stop snapshots)
+	std::unique_ptr<Scene> pScene = LoadFromString(text);
 	if (pScene)
 	{
+		pScene->SetName(path.stem().string());
 		pScene->SetFilePath(path.string());
 		pScene->MarkClean();
 	}

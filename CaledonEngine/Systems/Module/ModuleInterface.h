@@ -27,6 +27,7 @@ namespace CaledonEngine
 	{
 		inline constexpr std::uint32_t kVersion = 2;												// Version of the Host layout; bumped when it changes (2: RegisterComponent takes a describe callback)
 
+		inline constexpr const char* kGetVersionFunctionName = "CaledonModule_GetVersion";			// Name of the function a module exports to report the kVersion it was built with
 		inline constexpr const char* kRegisterFunctionName = "CaledonModule_Register";				// Name of the function a module exports to register
 		inline constexpr const char* kUnregisterFunctionName = "CaledonModule_Unregister";			// Name of the function a module exports to unregister
 
@@ -43,6 +44,7 @@ namespace CaledonEngine
 			void (*SetInputActions)(void* user, InputActions* pActions);							// Hands the module's InputActions to the engine
 		};
 
+		using GetVersionFunc = std::uint32_t(*)();													// Signature of a module's version function (checked before Register is called)
 		using RegisterFunc = bool (*)(const Host*);													// Signature of a module's register function
 		using UnregisterFunc = void (*)(const Host*);												// Signature of a module's unregister function
 	}

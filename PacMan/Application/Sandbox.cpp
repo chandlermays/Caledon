@@ -152,7 +152,7 @@ bool Game::Sandbox::Initialize(CaledonEngine::EngineContext& context)
 
 	// The world is measured in pixels (y points down) and the defaults are tuned for meters, so rescale the settings that depend on units
 	Physics2DSettings settings = pPhysics->Settings();
-	settings.gravity = { 0.0f, 0.0f };								// Each Sandbox sets its own gravity when it loads
+	settings.gravity = { 0.0f, 0.0f };								// Each Sandbox scene has its own gravity override, applied when it becomes current
 	settings.maxTranslationSpeed = 10000.0f;						// Default is 100 units per second, which would cap the player at 100 pixels per second
 	settings.maxLinearCorrection = 10.0f;							// Largest overlap fixed in a single step, in pixels
 	settings.maxRotationSpeed = 3000.0f;							// Default is 360 degrees per second, which would stop a radius 50 Player from keeping up with its ground speed (rolling needs v / r)
@@ -217,7 +217,6 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 
 	SceneSubsystem* pScenes = m_pContext->Get<SceneSubsystem>();
 	ComponentRegistry* pRegistry = m_pContext->Get<ComponentRegistry>();
-	Physics2DSubsystem* pPhysics = m_pContext->Get<Physics2DSubsystem>();
 	const Window& window = *m_pContext->Get<WindowSubsystem>()->GetWindow();
 
 	const float width = static_cast<float>(window.GetWidth());
@@ -241,7 +240,7 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 	case 1:
 	{
 		// Sandbox 1: top-down, no gravity. The Player is moved with the input and collides with two walls
-		pPhysics->SetGravity({ 0.0f, 0.0f });
+		pScene->SetGravityOverride({ 0.0f, 0.0f });
 		pScene->SetName("Sandbox1");
 
 		auto pPlayer = MakePlayer({ width / 2.0f, height / 2.0f }, 0.0f);
@@ -266,7 +265,7 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 	case 2:
 	{
 		// Sandbox 2: gravity (y points down on screen) pulls the Player down onto the Floor. There is no input, so nothing overrides the fall
-		pPhysics->SetGravity({ 0.0f, 1500.0f });
+		pScene->SetGravityOverride({ 0.0f, 1500.0f });
 		pScene->SetName("Sandbox2");
 
 		pScene->AddGameObject(MakePlayer({ width / 2.0f, 100.0f }, 1.0f));
@@ -276,7 +275,7 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 	case 3:
 	{
 		// Sandbox 3: the same as Sandbox 2, but the Player and the Floor are bouncy (0.8), so the Player loses 20% of its speed on each bounce until it settles
-		pPhysics->SetGravity({ 0.0f, 1500.0f });
+		pScene->SetGravityOverride({ 0.0f, 1500.0f });
 		pScene->SetName("Sandbox3");
 
 		pScene->AddGameObject(MakePlayer({ width / 2.0f, 100.0f }, 1.0f, 0.8f));
@@ -286,7 +285,7 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 	case 4:
 	{
 		// Sandbox 4: gravity pulls the Player onto a slanted Ramp. It rolls down (no bounce), drops onto the Floor and keeps rolling until it meets a wall
-		pPhysics->SetGravity({ 0.0f, 1500.0f });
+		pScene->SetGravityOverride({ 0.0f, 1500.0f });
 		pScene->SetName("Sandbox4");
 
 		auto pPlayer = MakePlayer({ width / 2.0f, 100.0f }, 1.0f, 0.0f, false);	// Rotation is free, so friction at the contact spins it
@@ -314,7 +313,7 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 	case 5:
 	{
 		// Sandbox 5: The Stack. A pyramid of boxes rests on the Floor until a heavy ball rolls in and knocks it down
-		pPhysics->SetGravity({ 0.0f, 1500.0f });
+		pScene->SetGravityOverride({ 0.0f, 1500.0f });
 		pScene->SetName("Sandbox5");
 
 		constexpr int kRows = 5;
@@ -355,13 +354,11 @@ bool Game::Sandbox::LoadSandbox(int sandbox)
 	case 6:
 	{
 		// Sandbox 6: a scene loaded from a file instead of built in code
-		pPhysics->SetGravity({ 0.0f, 1500.0f });		// Scene gravity overrides aren't applied until Stage 5e
-
 		SceneSerializer serializer{ *pRegistry, m_pContext->Get<LoggingSubsystem>() };
-		pScene = serializer.LoadFromFile("test_scene.scene");
+		pScene = serializer.LoadFromFile("Assets/Scenes/TestScene.scene");
 		if (!pScene)
 		{
-			CE_LOG(*m_pContext, LogLevel::Error, "SceneSandbox", "test_scene.scene could not be loaded (see the warnings above)");
+			CE_LOG(*m_pContext, LogLevel::Error, "SceneSandbox", "TestScene.scene could not be loaded (see the warnings above)");
 			return false;
 		}
 		break;

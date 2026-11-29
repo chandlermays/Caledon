@@ -17,6 +17,7 @@
 -------------------------------------------------------------------*/
 CaledonEditor::EditorGUI::EditorGUI()
 	: m_pNativeRenderer{ nullptr }
+	, m_layoutFile{}
 	, m_isInitialized{ false }
 {
 }
@@ -29,10 +30,11 @@ CaledonEditor::EditorGUI::~EditorGUI()
 	Shutdown();
 }
 
-/*----------------------------------------------------------------------------
-| --- Initialize: Creates the ImGui context and starts the SDL3 backends --- |
-----------------------------------------------------------------------------*/
-bool CaledonEditor::EditorGUI::Initialize(void* pNativeWindow, void* pNativeRenderer)
+/*--------------------------------------------------------------------------------------------------
+| --- Initialize: Creates the ImGui context and starts the SDL3 backends. The panel layout is  --- |
+| ---             saved to layoutFile, or not at all if it is empty (the Project Hub has none) --- |
+--------------------------------------------------------------------------------------------------*/
+bool CaledonEditor::EditorGUI::Initialize(void* pNativeWindow, void* pNativeRenderer, const std::filesystem::path& layoutFile)
 {
 	if (m_isInitialized)
 		return true;
@@ -48,6 +50,11 @@ bool CaledonEditor::EditorGUI::Initialize(void* pNativeWindow, void* pNativeRend
 	ImGuiIO& io = ImGui::GetIO();
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;						// Multi-viewports (panels dragged outside the window) are not supported by the SDL_Renderer backend
+
+	// ImGui opens the file itself and expects UTF-8 (it converts to wide characters on Windows), and only keeps the pointer
+	const std::u8string layoutText = layoutFile.u8string();
+	m_layoutFile.assign(layoutText.begin(), layoutText.end());
+	io.IniFilename = m_layoutFile.empty() ? nullptr : m_layoutFile.c_str();
 
 	ImGui::StyleColorsDark();
 
