@@ -4,6 +4,7 @@
 ------------------------------*/
 #include "SceneSerializer.h"
 
+#include "Systems/Assets/AssetPath.h"
 #include "Systems/Engine/LoggingSubsystem.h"
 #include "Systems/Module/ComponentRegistry.h"
 #include "Systems/Reflection/ComponentTypeDescriptor.h"
@@ -20,6 +21,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <optional>
+#include <system_error>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -64,6 +66,7 @@ namespace
 		case PropertyType::Int:			return std::get<int>(value);
 		case PropertyType::Float:		return std::get<float>(value);
 		case PropertyType::String:		return std::get<std::string>(value);
+		case PropertyType::AssetPath:	return std::get<std::string>(value);
 		case PropertyType::Vector2:
 		{
 			const Vector2f& vector = std::get<Vector2f>(value);
@@ -115,6 +118,12 @@ namespace
 			if (value.is_string())
 				return PropertyValue{ value.get<std::string>() };
 			outReason = "expected a string";
+			return std::nullopt;
+
+		case PropertyType::AssetPath:
+			if (value.is_string())
+				return PropertyValue{ value.get<std::string>() };
+			outReason = "expected a project path such as \"Assets/Ball.png\"";
 			return std::nullopt;
 
 		case PropertyType::Vector2:
@@ -184,8 +193,17 @@ namespace
 CaledonEngine::SceneSerializer::SceneSerializer(const ComponentRegistry& registry, LoggingSubsystem* pLogging)
 	: m_registry{ registry }
 	, m_pLogging{ pLogging }
+	, m_assetRoot{}
 	, m_warnings{}
+{ }
+
+/*--------------------------------------------------------------------------------------------------
+| --- SetAssetRoot: Sets the project root AssetPaths are checked against when loading (empty = --- |
+| ---               not checked), so a reference to a missing file is reported                 --- |
+--------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SceneSerializer::SetAssetRoot(const std::filesystem::path& projectRoot)
 {
+	m_assetRoot = projectRoot;
 }
 
 /*-----------------------------------------------------------------------------------------------------
@@ -479,6 +497,18 @@ std::unique_ptr<CaledonEngine::Scene> CaledonEngine::SceneSerializer::LoadFromSt
 					if (!property.Set(*pComponent, *parsed))
 					{
 						Warn(label + ": " + typeName + "." + property.name + " = " + value.dump() + " was rejected by the component");
+						continue;
+					}
+
+					// A missing file keeps its path, so the reference reconnects when the file comes back
+					if (property.type == PropertyType::AssetPath && !m_assetRoot.empty())
+					{
+						const AssetPath assetPath{ std::get<std::string>(*parsed) };
+						std::error_code error;
+						if (!assetPath.IsEmpty() && !std::filesystem::exists(m_assetRoot / JsonFile::PathFromText(assetPath.GetString()), error))
+						{
+							Warn(label + ": " + typeName + "." + property.name + " refers to '" + assetPath.GetString() + "', which was not found (the path is kept)");
+						}
 					}
 				}
 

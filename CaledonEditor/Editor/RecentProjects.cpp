@@ -63,8 +63,7 @@ CaledonEditor::RecentProjects::RecentProjects(std::filesystem::path file)
 	: m_file{ std::move(file) }
 	, m_entries{}
 	, m_lastCreateFolder{}
-{
-}
+{ }
 
 /*--------------------------------------------------------------------------
 | --- Load: Reads the list (a missing or broken file is an empty list) --- |

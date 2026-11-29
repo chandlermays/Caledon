@@ -13,6 +13,7 @@ CaledonEngine::EngineContext::EngineContext(const EngineConfig& config)
 	: m_config{ config }
 	, m_published{ }
 	, m_quitRequested{ false }
+	, m_simulationState{ config.simulationState.value_or(SimulationState::Edit) }
 { }
 
 /*----------------------------------------------------------------------------------------
@@ -51,6 +52,32 @@ void CaledonEngine::EngineContext::RequestQuit() noexcept
 bool CaledonEngine::EngineContext::IsQuitRequested() const noexcept
 {
 	return m_quitRequested.load();
+}
+
+/*---------------------------------------------------------------------------------
+| --- GetSimulationState: Returns whether the game is in Edit, Play or Paused --- |
+---------------------------------------------------------------------------------*/
+CaledonEngine::SimulationState CaledonEngine::EngineContext::GetSimulationState() const noexcept
+{
+	return m_simulationState;
+}
+
+/*----------------------------------------------------------------------------------------------------
+| --- SetSimulationState: Switches state. The EngineManager sees the change at the start of the  --- |
+| ---                     next frame and, on entering Play, clears the fixed timestep's backlog, --- |
+| ---                     so time spent in Edit or Paused isn't simulated in one burst           --- |
+----------------------------------------------------------------------------------------------------*/
+void CaledonEngine::EngineContext::SetSimulationState(SimulationState state) noexcept
+{
+	m_simulationState = state;
+}
+
+/*--------------------------------------------------------------------------------------
+| --- IsSimulating: Checks if the state is Play (physics steps, the Scene updates) --- |
+--------------------------------------------------------------------------------------*/
+bool CaledonEngine::EngineContext::IsSimulating() const noexcept
+{
+	return m_simulationState == SimulationState::Play;
 }
 
 /*----------------------------------------------------------------------

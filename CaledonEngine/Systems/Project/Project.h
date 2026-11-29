@@ -3,6 +3,7 @@
 | Author: Chandler Mays
 ------------------------------*/
 #pragma once
+#include "Systems/Assets/AssetPath.h"
 #include "Systems/Physics/Physics2DSettings.h"
 
 #include <filesystem>
@@ -51,7 +52,7 @@ namespace CaledonEngine
 		std::string m_name;																						// The project's name (also the manifest's file name)
 		std::string m_engineVersion;																			// The engine version that last saved the manifest
 		std::string m_modulePath;																				// The game module, relative to the root (empty = no module)
-		std::vector<std::string> m_scenes;																		// The scenes in build order, relative to the root
+		std::vector<AssetPath> m_scenes;																		// The scenes in build order
 		Physics2DSettings m_physics;																			// The project-wide physics settings
 		std::vector<std::string> m_warnings;																	// The warnings from the last load or save
 
@@ -65,7 +66,9 @@ namespace CaledonEngine
 		Project() = default;																					// Constructor
 
 		static bool IsValidName(std::string_view name);															// Checks that a name can be used as a folder and file name
-		static bool Create(const std::filesystem::path& parentFolder, const std::string& name, Project& outProject, std::string& outError);	// Makes the folders, the manifest, a starter scene and a .gitignore
+
+		static bool Create(const std::filesystem::path& parentFolder, const std::string& name,
+			Project& outProject, std::string& outError);														// Makes the folders, the manifest, a starter scene and a .gitignore
 
 		bool Load(const std::filesystem::path& manifestPath);													// Reads a manifest; false if it can't be read at all
 		bool Save();																							// Writes the manifest back to its file
@@ -73,7 +76,8 @@ namespace CaledonEngine
 		const std::filesystem::path& GetManifestPath() const noexcept;											// Returns the absolute path of the .caledon file
 		std::filesystem::path GetRootDirectory() const;															// Returns the folder that holds the manifest
 		std::filesystem::path Resolve(std::string_view relativePath) const;										// Turns a path relative to the root into an absolute one
-		std::string MakeRelative(const std::filesystem::path& absolutePath) const;								// Turns an absolute path into one relative to the root (with '/')
+		std::filesystem::path Resolve(const AssetPath& assetPath) const;										// Turns an AssetPath into an absolute path
+		AssetPath MakeAssetPath(const std::filesystem::path& absolutePath) const;								// Turns an absolute path inside the project into an AssetPath (empty if it is outside)
 
 		const std::string& GetName() const noexcept;															// Returns the project's name
 		const std::string& GetEngineVersion() const noexcept;													// Returns the engine version that last saved the manifest
@@ -83,9 +87,15 @@ namespace CaledonEngine
 		void SetModulePath(std::string relativePath);															// Sets the game module's path (empty = no module)
 		std::filesystem::path ResolveModulePath(std::string_view configuration) const;							// Returns the module's absolute path for a configuration (empty if there is no module)
 
-		const std::vector<std::string>& GetScenes() const noexcept;												// Returns the scenes in build order, relative to the root
-		void SetScenes(std::vector<std::string> relativePaths);													// Replaces the scene list
-		bool AddScene(std::string relativePath);																// Adds a scene to the end of the list, unless it is already listed
+		const std::vector<AssetPath>& GetScenes() const noexcept;												// Returns the scenes in build order
+		void SetScenes(std::vector<AssetPath> scenes);															// Replaces the scene list
+		bool AddScene(const AssetPath& scene);																	// Adds a scene to the end of the list, unless it is invalid or already listed
+		bool RemoveScene(const AssetPath& scene);																// Takes a scene off the list (its file is left alone)
+		std::size_t RemoveScenesUnder(const AssetPath& fileOrFolder);											// Takes off every scene that is the path or inside it (for deletes); returns how many
+		std::size_t RebaseScenes(const AssetPath& from, const AssetPath& to);									// Updates every scene that is 'from' or inside it (for renames and moves); returns how many
+		bool SetStartupScene(const AssetPath& scene);															// Moves a scene to scenes[0], adding it if needed
+		int FindScene(const AssetPath& scene) const;															// Returns the scene's index in the list, or -1
+		AssetPath GetStartupScene() const;																		// Returns scenes[0] (empty if there are no scenes)
 		std::filesystem::path GetStartupScenePath() const;														// Returns scenes[0] as an absolute path (empty if there are no scenes)
 
 		const Physics2DSettings& GetPhysicsSettings() const noexcept;											// Returns the project-wide physics settings

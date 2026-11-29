@@ -24,6 +24,7 @@
     <ClInclude Include="API\SDL\SDLRenderer.h" />
     <ClInclude Include="API\SDL\SDLTexture.h" />
     <ClInclude Include="API\SDL\SDLWindow.h" />
+    <ClInclude Include="Systems\Assets\AssetPath.h" />
     <ClInclude Include="Systems\Engine\EngineConfig.h" />
     <ClInclude Include="Systems\Engine\EngineContext.h" />
     <ClInclude Include="Systems\Engine\EngineManager.h" />
@@ -34,6 +35,7 @@
     <ClInclude Include="Systems\Engine\ISubsystem.h" />
     <ClInclude Include="Systems\Engine\IUpdatable.h" />
     <ClInclude Include="Systems\Engine\LoggingSubsystem.h" />
+    <ClInclude Include="Systems\Engine\SimulationState.h" />
     <ClInclude Include="Systems\Input\Input.h" />
     <ClInclude Include="Systems\Input\InputAction.h" />
     <ClInclude Include="Systems\Input\InputActionMap.h" />
@@ -128,6 +130,7 @@
     <ClCompile Include="API\SDL\SDLRenderer.cpp" />
     <ClCompile Include="API\SDL\SDLTexture.cpp" />
     <ClCompile Include="API\SDL\SDLWindow.cpp" />
+    <ClCompile Include="Systems\Assets\AssetPath.cpp" />
     <ClCompile Include="Systems\Engine\EngineContext.cpp" />
     <ClCompile Include="Systems\Engine\EngineManager.cpp" />
     <ClCompile Include="Systems\Engine\LoggingSubsystem.cpp" />

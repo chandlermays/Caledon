@@ -4,6 +4,8 @@
 ------------------------------*/
 #include "ComponentTypeDescriptor.h"
 
+#include "Systems/Assets/AssetPath.h"
+
 #include <algorithm>
 #include <cctype>
 
@@ -24,6 +26,7 @@ namespace
 		case PropertyType::Vector2:		return 3;
 		case PropertyType::Color:		return 4;
 		case PropertyType::String:		return 5;
+		case PropertyType::AssetPath:	return 5;
 		}
 		return std::variant_npos;
 	}
@@ -45,7 +48,9 @@ CaledonEngine::PropertyValue CaledonEngine::PropertyDescriptor::Get(const Compon
 
 /*---------------------------------------------------------------------------------------------------
 | --- Set: Writes the value through the Component's setter. Refuses (returns false) a read-only --- |
-| ---      property, a value of the wrong kind, or an int that isn't one of an enum's options   --- |
+| ---      property, a value of the wrong kind, an int that isn't one of an enum's options, or  --- |
+| ---      an AssetPath outside the project. AssetPaths are normalized ('/', no "." parts) and  --- |
+| ---      an empty one means "none"                                                            --- |
 ---------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::PropertyDescriptor::Set(Component& component, const PropertyValue& value) const
 {
@@ -59,6 +64,16 @@ bool CaledonEngine::PropertyDescriptor::Set(Component& component, const Property
 		const bool isAllowed = std::any_of(options.begin(), options.end(), [enumValue](const EnumOption& option) { return option.value == enumValue; });
 		if (!isAllowed)
 			return false;
+	}
+
+	if (type == PropertyType::AssetPath)
+	{
+		const AssetPath path{ std::get<std::string>(value) };
+		if (!path.IsEmpty() && !path.IsValid())
+			return false;
+
+		setter(component, PropertyValue{ path.GetString() });
+		return true;
 	}
 
 	setter(component, value);
@@ -154,4 +169,20 @@ const CaledonEngine::PropertyDescriptor* CaledonEngine::ComponentTypeDescriptor:
 bool CaledonEngine::ComponentTypeDescriptor::CanBeAdded() const noexcept
 {
 	return create != nullptr;
+}
+
+/*----------------------------------------------------------------------------------------------------
+| --- Asset: Makes a std::string property an AssetPath that accepts these extensions (with the   --- |
+| ---        dot, e.g. ".png"; empty = any file). The Inspector shows it as a file field and the --- |
+| ---        Project panel's renames and moves update it                                         --- |
+----------------------------------------------------------------------------------------------------*/
+CaledonEngine::PropertyBuilder& CaledonEngine::PropertyBuilder::Asset(std::vector<std::string> extensions)
+{
+	PropertyDescriptor& property = m_pDescriptor->properties[m_index];
+	if (property.type == PropertyType::String)
+	{
+		property.type = PropertyType::AssetPath;
+		property.metadata.assetExtensions = std::move(extensions);
+	}
+	return *this;
 }

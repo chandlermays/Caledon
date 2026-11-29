@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <fstream>
+#include <optional>
 #include <system_error>
 
 namespace
@@ -276,7 +277,7 @@ bool CaledonEngine::Project::Create(const std::filesystem::path& parentFolder, c
 	project.m_manifestPath = root / JsonFile::PathFromText(name + std::string{ kExtension });
 	project.m_name = name;
 	project.m_engineVersion = std::string{ kEngineVersion };
-	project.m_scenes.push_back(std::string{ kScenesFolder } + "/" + sceneFile);
+	project.m_scenes.push_back(AssetPath{ kScenesFolder } / sceneFile);
 
 	if (!project.Save())
 	{
@@ -358,10 +359,11 @@ bool CaledonEngine::Project::Load(const std::filesystem::path& manifestPath)
 		{
 			for (const Json& scene : scenes)
 			{
-				if (scene.is_string())
-					AddScene(scene.get<std::string>());
-				else
-					m_warnings.push_back("An entry in \"scenes\" is not a path, so it was skipped");
+				const AssetPath path = scene.is_string() ? AssetPath{ scene.get<std::string>() } : AssetPath{};
+				if (!path.IsValid())
+					m_warnings.push_back("An entry in \"scenes\" is not a path inside the project, so it was skipped");
+				else if (!AddScene(path))
+					m_warnings.push_back("'" + path.GetString() + "' is listed in \"scenes\" twice; the second was skipped");
 			}
 		}
 		else
@@ -400,7 +402,12 @@ bool CaledonEngine::Project::Save()
 	{
 		root["module"] = m_modulePath;
 	}
-	root["scenes"] = m_scenes;
+	Json scenes = Json::array();
+	for (const AssetPath& scene : m_scenes)
+	{
+		scenes.push_back(scene.GetString());
+	}
+	root["scenes"] = std::move(scenes);
 	root["physics"] = PhysicsToJson(m_physics);
 
 	std::string error;
@@ -436,12 +443,22 @@ std::filesystem::path CaledonEngine::Project::Resolve(std::string_view relativeP
 	return (GetRootDirectory() / JsonFile::PathFromText(std::string{ relativePath })).lexically_normal();
 }
 
-/*---------------------------------------------------------------------------------------
-| --- MakeRelative: Turns an absolute path into one relative to the root (with '/') --- |
----------------------------------------------------------------------------------------*/
-std::string CaledonEngine::Project::MakeRelative(const std::filesystem::path& absolutePath) const
+/*-----------------------------------------------------------
+| --- Resolve: Turns an AssetPath into an absolute path --- |
+-----------------------------------------------------------*/
+std::filesystem::path CaledonEngine::Project::Resolve(const AssetPath& assetPath) const
 {
-	return JsonFile::PathToText(absolutePath.lexically_normal().lexically_relative(GetRootDirectory()));
+	return Resolve(std::string_view{ assetPath.GetString() });
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- MakeAssetPath: Turns an absolute path inside the project into an AssetPath (empty if it --- |
+| ---                is outside the project folder)                                           --- |
+-------------------------------------------------------------------------------------------------*/
+CaledonEngine::AssetPath CaledonEngine::Project::MakeAssetPath(const std::filesystem::path& absolutePath) const
+{
+	const AssetPath path{ JsonFile::PathToText(absolutePath.lexically_normal().lexically_relative(GetRootDirectory())) };
+	return path.IsValid() ? path : AssetPath{};
 }
 
 /*---------------------------------------------
@@ -501,10 +518,10 @@ std::filesystem::path CaledonEngine::Project::ResolveModulePath(std::string_view
 	return Resolve(path);
 }
 
-/*----------------------------------------------------------------------------
-| --- GetScenes: Returns the scenes in build order, relative to the root --- |
-----------------------------------------------------------------------------*/
-const std::vector<std::string>& CaledonEngine::Project::GetScenes() const noexcept
+/*------------------------------------------------------
+| --- GetScenes: Returns the scenes in build order --- |
+------------------------------------------------------*/
+const std::vector<CaledonEngine::AssetPath>& CaledonEngine::Project::GetScenes() const noexcept
 {
 	return m_scenes;
 }
@@ -512,26 +529,98 @@ const std::vector<std::string>& CaledonEngine::Project::GetScenes() const noexce
 /*--------------------------------------------
 | --- SetScenes: Replaces the scene list --- |
 --------------------------------------------*/
-void CaledonEngine::Project::SetScenes(std::vector<std::string> relativePaths)
+void CaledonEngine::Project::SetScenes(std::vector<AssetPath> scenes)
 {
 	m_scenes.clear();
-	for (std::string& path : relativePaths)
+	for (const AssetPath& scene : scenes)
 	{
-		AddScene(std::move(path));
+		AddScene(scene);
 	}
 }
 
-/*------------------------------------------------------------------------------------
-| --- AddScene: Adds a scene to the end of the list, unless it is already listed --- |
-------------------------------------------------------------------------------------*/
-bool CaledonEngine::Project::AddScene(std::string relativePath)
+/*-----------------------------------------------------------------------------------------------
+| --- AddScene: Adds a scene to the end of the list, unless it is invalid or already listed --- |
+-----------------------------------------------------------------------------------------------*/
+bool CaledonEngine::Project::AddScene(const AssetPath& scene)
 {
-	relativePath = JsonFile::PathToText(JsonFile::PathFromText(relativePath).lexically_normal());
-	if (relativePath.empty() || std::find(m_scenes.begin(), m_scenes.end(), relativePath) != m_scenes.end())
+	if (!scene.IsValid() || FindScene(scene) != -1)
 		return false;
 
-	m_scenes.push_back(std::move(relativePath));
+	m_scenes.push_back(scene);
 	return true;
+}
+
+/*--------------------------------------------------------------------------
+| --- RemoveScene: Takes a scene off the list (its file is left alone) --- |
+--------------------------------------------------------------------------*/
+bool CaledonEngine::Project::RemoveScene(const AssetPath& scene)
+{
+	const int index = FindScene(scene);
+	if (index == -1)
+		return false;
+
+	m_scenes.erase(m_scenes.begin() + index);
+	return true;
+}
+
+/*------------------------------------------------------------------------------------------------
+| --- RemoveScenesUnder: Takes off every scene that is the path or inside it (a deleted file --- |
+| ---                    or folder); returns how many were taken off                         --- |
+------------------------------------------------------------------------------------------------*/
+std::size_t CaledonEngine::Project::RemoveScenesUnder(const AssetPath& fileOrFolder)
+{
+	const std::size_t before = m_scenes.size();
+	m_scenes.erase(std::remove_if(m_scenes.begin(), m_scenes.end(),
+		[&fileOrFolder](const AssetPath& scene) { return scene.IsSameOrUnder(fileOrFolder); }), m_scenes.end());
+	return before - m_scenes.size();
+}
+
+/*------------------------------------------------------------------------------------------------
+| --- RebaseScenes: Updates every scene that is 'from' or inside it (a renamed or moved file --- |
+| ---               or folder), keeping the list's order; returns how many changed           --- |
+------------------------------------------------------------------------------------------------*/
+std::size_t CaledonEngine::Project::RebaseScenes(const AssetPath& from, const AssetPath& to)
+{
+	std::size_t count = 0;
+	for (AssetPath& scene : m_scenes)
+	{
+		if (std::optional<AssetPath> rebased = scene.Rebase(from, to))
+		{
+			scene = std::move(*rebased);
+			++count;
+		}
+	}
+	return count;
+}
+
+/*--------------------------------------------------------------------------
+| --- SetStartupScene: Moves a scene to scenes[0], adding it if needed --- |
+--------------------------------------------------------------------------*/
+bool CaledonEngine::Project::SetStartupScene(const AssetPath& scene)
+{
+	if (!scene.IsValid())
+		return false;
+
+	RemoveScene(scene);
+	m_scenes.insert(m_scenes.begin(), scene);
+	return true;
+}
+
+/*-----------------------------------------------------------------
+| --- FindScene: Returns the scene's index in the list, or -1 --- |
+-----------------------------------------------------------------*/
+int CaledonEngine::Project::FindScene(const AssetPath& scene) const
+{
+	const auto it = std::find(m_scenes.begin(), m_scenes.end(), scene);
+	return (it == m_scenes.end()) ? -1 : static_cast<int>(it - m_scenes.begin());
+}
+
+/*---------------------------------------------------------------------------
+| --- GetStartupScene: Returns scenes[0] (empty if there are no scenes) --- |
+---------------------------------------------------------------------------*/
+CaledonEngine::AssetPath CaledonEngine::Project::GetStartupScene() const
+{
+	return m_scenes.empty() ? AssetPath{} : m_scenes.front();
 }
 
 /*----------------------------------------------------------------------------------------------

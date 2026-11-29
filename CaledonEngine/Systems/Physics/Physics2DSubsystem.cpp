@@ -4,6 +4,8 @@
 ------------------------------*/
 #include "Physics2DSubsystem.h"
 
+#include "Systems/Engine/EngineContext.h"
+
 namespace
 {
 	/*-----------------------------------------------------------------------------
@@ -24,8 +26,8 @@ namespace
 CaledonEngine::Physics2DSubsystem::Physics2DSubsystem()
 	: m_settings{ }
 	, m_defaultScene{ m_settings }
-{
-}
+	, m_pContext{ nullptr }
+{ }
 
 /*-------------------------------------------------
 | --- Name: Returns the name of the subsystem --- |
@@ -40,7 +42,7 @@ std::string_view CaledonEngine::Physics2DSubsystem::Name() const noexcept
 -------------------------------------------------------------*/
 bool CaledonEngine::Physics2DSubsystem::Initialize(EngineContext& context)
 {
-	//...
+	m_pContext = &context;
 	return true;
 }
 
@@ -50,6 +52,7 @@ bool CaledonEngine::Physics2DSubsystem::Initialize(EngineContext& context)
 void CaledonEngine::Physics2DSubsystem::Shutdown() noexcept
 {
 	m_defaultScene.Invalidate();
+	m_pContext = nullptr;
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------
@@ -57,7 +60,9 @@ void CaledonEngine::Physics2DSubsystem::Shutdown() noexcept
 -----------------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::Physics2DSubsystem::Update(float deltaTime)
 {
-	if (m_settings.simulationMode == SimulationMode2D::Update)
+	// FixedUpdate is only called in Play; Update runs in every state, so it checks for itself
+	const bool isSimulating = (m_pContext != nullptr && m_pContext->IsSimulating());
+	if (isSimulating && m_settings.simulationMode == SimulationMode2D::Update)
 	{
 		// Step the simulation once per frame when the simulation mode is == Update
 		m_defaultScene.Simulate(deltaTime, m_settings.simulationLayers);

@@ -21,11 +21,11 @@ namespace CaledonEngine
 	--------------------------------------------------------------------------------------------------*/
 	namespace JsonFile
 	{
-		std::string Write(const Json& value);																	// Writes JSON with tabs, one key per line, and flat arrays on one line
-		bool ReadText(const std::filesystem::path& path, std::string& outText, std::string& outError);			// Reads a whole file as text
-		bool WriteTextAtomically(const std::filesystem::path& path, const std::string& text, std::string& outError);	// Writes a temporary file, then renames it over the old one
+		std::string Write(const Json& value);																				// Writes JSON with tabs, one key per line, and flat arrays on one line
+		bool ReadText(const std::filesystem::path& path, std::string& outText, std::string& outError);						// Reads a whole file as text
+		bool WriteTextAtomically(const std::filesystem::path& path, const std::string& text, std::string& outError);		// Writes a temporary file, then renames it over the old one
 
-		std::string PathToText(const std::filesystem::path& path);												// Writes a path as UTF-8 text with '/' separators (JSON strings are UTF-8)
-		std::filesystem::path PathFromText(const std::string& text);											// Reads a path written by PathToText
+		std::string PathToText(const std::filesystem::path& path);															// Writes a path as UTF-8 text with '/' separators (JSON strings are UTF-8)
+		std::filesystem::path PathFromText(const std::string& text);														// Reads a path written by PathToText
 	}
 }

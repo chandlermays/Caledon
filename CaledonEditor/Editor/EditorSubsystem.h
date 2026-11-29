@@ -4,12 +4,17 @@
 ------------------------------*/
 #pragma once
 #include "Editor/EditorGUI.h"
+#include "Editor/ProjectPanel.h"
+#include "Editor/SceneDocument.h"
 
 #include "CaledonEngine/Systems/Engine/IRenderable.h"
 #include "CaledonEngine/Systems/Engine/ISubsystem.h"
 #include "CaledonEngine/Systems/Project/Project.h"
 
+#include <cstddef>
 #include <filesystem>
+#include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,6 +24,7 @@ namespace CaledonEngine
 	class EngineContext;
 	class InputSubsystem;
 	class ModuleSubsystem;
+	class Window;
 }
 
 namespace CaledonEditor
@@ -31,42 +37,78 @@ namespace CaledonEditor
 	| ---                  It is registered last, after the Module and Scene subsystems, so it    --- |
 	| ---                  loads the project's startup scene with every Component type known,     --- |
 	| ---                  and it shuts down first                                                --- |
+	| ---                                                                                         --- |
+	| ---                  Anything that would replace or abandon the open scene (opening another --- |
+	| ---                  one, New Scene, Close Project, quitting, including the window's close  --- |
+	| ---                  button) goes through ConfirmDiscardChanges first                       --- |
 	-------------------------------------------------------------------------------------------------*/
 	class EditorSubsystem final : public CaledonEngine::ISubsystem, public CaledonEngine::IRenderable
 	{
 	private:
-		CaledonEngine::EngineContext* m_pContext;									// The context used to reach the other subsystems
-		CaledonEngine::InputSubsystem* m_pInput;									// The InputSubsystem that forwards SDL events to ImGui
-		CaledonEngine::ModuleSubsystem* m_pModule;									// The project's game module (nullptr if it has none)
-		EditorGUI m_gui;															// The ImGui context and its SDL3 backends
-		CaledonEngine::Project m_project;											// The open project
-		std::filesystem::path m_layoutFile;											// Where ImGui saves the panel layout
-		std::vector<std::string> m_startupWarnings;									// Problems main() found while setting up, logged in Initialize
-		bool& m_returnToHub;														// Set by File > Close Project, so main() shows the Project Hub again
-		bool m_showImGuiDemo;														// Flag to show the ImGui demo window (View menu)
-		bool m_isModuleBannerDismissed;												// Flag set when the module failure banner is closed
+		static constexpr std::size_t kNameCapacity = 129;										// The Save As name field (128 characters)
 
-		bool LoadStartupScene();													// Loads the project's scenes[0] into the SceneSubsystem
-		void DrawMainMenuBar();														// Draws the File and View menus along the top of the window
-		void DrawModuleBanner();													// Draws a bar under the menus when the game module is Missing or Failed
+		CaledonEngine::EngineContext* m_pContext;												// The context used to reach the other subsystems
+		CaledonEngine::InputSubsystem* m_pInput;												// The InputSubsystem that forwards SDL events to ImGui
+		CaledonEngine::ModuleSubsystem* m_pModule;												// The project's game module (nullptr if it has none)
+		CaledonEngine::Window* m_pWindow;														// The window whose title shows the project, scene and "*" for unsaved changes
+		EditorGUI m_gui;																		// The ImGui context and its SDL3 backends
+		CaledonEngine::Project m_project;														// The open project
+		std::filesystem::path m_layoutFile;														// Where ImGui saves the panel layout
+		std::vector<std::string> m_startupWarnings;												// Problems main() found while setting up, logged in Initialize
+		bool& m_returnToHub;																	// Set by File > Close Project, so main() shows the Project Hub again
+		std::unique_ptr<SceneDocument> m_pDocument;												// The open scene and its file
+		std::unique_ptr<ProjectPanel> m_pProjectPanel;											// The Project panel (Assets/)
+		std::string m_windowTitle;																// The title last given to the window
+		bool m_showProjectPanel;																// Flag to show the Project panel (View menu)
+		bool m_showImGuiDemo;																	// Flag to show the ImGui demo window (View menu)
+		bool m_isModuleBannerDismissed;															// Flag set when the module failure banner is closed
+
+		std::function<void()> m_pendingAction;													// What runs once the "unsaved changes" prompt is answered
+		std::function<void()> m_afterSaveAsAction;												// What runs once Save As succeeds (an untitled scene saved from the prompt)
+		char m_saveAsName[kNameCapacity];														// The name typed in Save As
+		std::string m_saveAsError;																// Why Save As failed
+		std::string m_errorMessage;																// The message the error popup shows
+		bool m_requestDiscardPopup;																// Opens the "unsaved changes" prompt on the next frame
+		bool m_requestSaveAsPopup;																// Opens Save As on the next frame
+		bool m_requestErrorPopup;																// Opens the error popup on the next frame
+
+		bool LoadStartupScene();																// Opens the project's scenes[0] (or an untitled scene)
+		void ConfirmDiscardChanges(std::function<void()> action);								// Runs the action now, or after Save / Don't Save if the scene has unsaved changes
+		void RequestOpenScene(const CaledonEngine::AssetPath& path);							// Opens a scene, asking about unsaved changes first
+		void RequestNewScene();																	// Opens an untitled scene, asking about unsaved changes first
+		void RequestCloseProject();																// Returns to the Project Hub, asking about unsaved changes first
+		void RequestExit();																		// Quits the Editor, asking about unsaved changes first
+		bool SaveScene();																		// Saves the open scene (an untitled one opens Save As); false if it isn't saved yet
+		void BeginSaveAs(std::function<void()> afterSave);										// Opens Save As, running afterSave once it succeeds
+		void ShowError(std::string message);													// Shows a message in the error popup (and logs it)
+		void UpdateWindowTitle();																// Sets "Caledon Editor - <Project> - <Scene>*" when it changes
+		void HandleShortcuts();																	// Ctrl+S, Ctrl+Shift+S and Ctrl+N
+
+		void DrawMainMenuBar();																	// Draws the File and View menus along the top of the window
+		void DrawModuleBanner();																// Draws a bar under the menus when the game module is Missing or Failed
+		void DrawDiscardPopup();																// Draws the Save / Don't Save / Cancel prompt
+		void DrawSaveAsPopup();																	// Draws Save As (a name, saved into the Project panel's folder)
+		void DrawErrorPopup();																	// Draws the error popup
 
 	public:
-		static constexpr std::string_view kName = "Editor";							// Unique name used for registration and lookup
+		static constexpr std::string_view kName = "Editor";										// Unique name used for registration and lookup
 
-		EditorSubsystem(CaledonEngine::Project project, std::filesystem::path layoutFile, std::vector<std::string> startupWarnings, bool& outReturnToHub);	// Constructor
-		~EditorSubsystem() override;												// Destructor
-		EditorSubsystem(const EditorSubsystem&) = delete;							// Prevent copy-construction
-		EditorSubsystem& operator=(const EditorSubsystem&) = delete;				// Prevent copy-assignment
-		EditorSubsystem(EditorSubsystem&&) = delete;								// Prevent move-construction
-		EditorSubsystem& operator=(EditorSubsystem&&) = delete;						// Prevent move-assignment
+		EditorSubsystem(CaledonEngine::Project project, std::filesystem::path layoutFile,
+			std::vector<std::string> startupWarnings, bool& outReturnToHub);					// Constructor
+		~EditorSubsystem() override;															// Destructor
+		EditorSubsystem(const EditorSubsystem&) = delete;										// Prevent copy-construction
+		EditorSubsystem& operator=(const EditorSubsystem&) = delete;							// Prevent copy-assignment
+		EditorSubsystem(EditorSubsystem&&) = delete;											// Prevent move-construction
+		EditorSubsystem& operator=(EditorSubsystem&&) = delete;									// Prevent move-assignment
 
-		std::string_view Name() const noexcept override;							// Returns the Subsystem's name
-		bool Initialize(CaledonEngine::EngineContext& context) override;			// Starts ImGui on the engine's window and renderer
-		void Shutdown() noexcept override;											// Stops forwarding events and shuts ImGui down
+		std::string_view Name() const noexcept override;										// Returns the Subsystem's name
+		bool Initialize(CaledonEngine::EngineContext& context) override;						// Starts ImGui on the engine's window and renderer
+		void Shutdown() noexcept override;														// Stops forwarding events and shuts ImGui down
 
-		void BeginFrame() override;													// Starts the Editor's ImGui frame
-		void Render() override;														// Draws the Editor's windows and hands them to the renderer
+		void BeginFrame() override;																// Starts the Editor's ImGui frame
+		void Render() override;																	// Draws the Editor's windows and hands them to the renderer
 
-		const CaledonEngine::Project& GetProject() const noexcept;					// Returns the open project
+		const CaledonEngine::Project& GetProject() const noexcept;								// Returns the open project
+		void MarkSceneDirty();																	// Records an unsaved change to the open scene (every Editor edit goes through here)
 	};
 }

@@ -24,8 +24,7 @@
 ---------------------------------------------------------------------*/
 Game::Application::Application()
 	: m_pEngineManager{ nullptr }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -40,19 +39,22 @@ Game::Application::~Application()
 --------------------------------------------------------------------------------*/
 bool Game::Application::Initialize()
 {
-	m_pEngineManager = std::make_unique<CaledonEngine::EngineManager>();
+	// The game starts playing (the Editor starts in Edit)
+	CaledonEngine::EngineConfig config;
+	config.simulationState = CaledonEngine::SimulationState::Play;
+	m_pEngineManager = std::make_unique<CaledonEngine::EngineManager>(config);
 
 	// Registration order IS initialization order (shutdown runs in reverse).
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::LoggingSubsystem>()))						return false;
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::WindowSubsystem>()))						return false;
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::InputSubsystem>()))						return false;
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::RenderingSubsystem>()))					return false;
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::Physics2DSubsystem>()))					return false;
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::ComponentRegistry>()))						return false;
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::ModuleSubsystem>("PacManModule.dll", true)))	return false;	// Required: the game can't run without its module
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::SceneSubsystem>()))						return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::LoggingSubsystem>()))								return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::WindowSubsystem>()))								return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::InputSubsystem>()))								return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::RenderingSubsystem>()))							return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::Physics2DSubsystem>()))							return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::ComponentRegistry>()))								return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::ModuleSubsystem>("PacManModule.dll", true)))		return false;	// Required: the game can't run without its module
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<CaledonEngine::SceneSubsystem>()))								return false;
 
-	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<Sandbox>()))												return false;
+	if (!m_pEngineManager->RegisterSubsystem(std::make_unique<Sandbox>()))														return false;
 
 	if (!m_pEngineManager->Initialize())
 	{

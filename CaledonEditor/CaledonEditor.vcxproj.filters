@@ -55,6 +55,15 @@
     <ClCompile Include="Editor\RecentProjects.cpp">
       <Filter>Source Files\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="Editor\FileOperations.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\ProjectPanel.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\SceneDocument.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Editor\EditorGUI.h">
@@ -73,6 +82,15 @@
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Editor\RecentProjects.h">
+      <Filter>Source Files\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="Editor\FileOperations.h">
+      <Filter>Source Files\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="Editor\ProjectPanel.h">
+      <Filter>Source Files\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="Editor\SceneDocument.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
   </ItemGroup>

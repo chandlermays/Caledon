@@ -23,9 +23,12 @@
     <ClCompile Include="Editor\EditorPaths.cpp" />
     <ClCompile Include="Editor\EditorSubsystem.cpp" />
     <ClCompile Include="Editor\FileDialog.cpp" />
+    <ClCompile Include="Editor\FileOperations.cpp" />
     <ClCompile Include="Editor\HubSubsystem.cpp" />
     <ClCompile Include="Editor\Main.cpp" />
+    <ClCompile Include="Editor\ProjectPanel.cpp" />
     <ClCompile Include="Editor\RecentProjects.cpp" />
+    <ClCompile Include="Editor\SceneDocument.cpp" />
     <ClCompile Include="ThirdParty\imgui.cpp" />
     <ClCompile Include="ThirdParty\imgui_demo.cpp" />
     <ClCompile Include="ThirdParty\imgui_draw.cpp" />
@@ -39,8 +42,11 @@
     <ClInclude Include="Editor\EditorPaths.h" />
     <ClInclude Include="Editor\EditorSubsystem.h" />
     <ClInclude Include="Editor\FileDialog.h" />
+    <ClInclude Include="Editor\FileOperations.h" />
     <ClInclude Include="Editor\HubSubsystem.h" />
+    <ClInclude Include="Editor\ProjectPanel.h" />
     <ClInclude Include="Editor\RecentProjects.h" />
+    <ClInclude Include="Editor\SceneDocument.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

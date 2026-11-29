@@ -50,18 +50,19 @@ namespace CaledonEngine
 		Vector2,
 		Color,
 		String,
-		Enum																	// Stored as an int; the names come from PropertyMetadata::enumOptions
+		Enum,												// Stored as an int; the names come from PropertyMetadata::enumOptions
+		AssetPath											// Stored as a std::string: a project file ("Assets/Ball.png"); the allowed extensions come from PropertyMetadata::assetExtensions
 	};
 
-	using PropertyValue = std::variant<bool, int, float, Vector2f, Color, std::string>;		// Enum values use the int alternative
+	using PropertyValue = std::variant<bool, int, float, Vector2f, Color, std::string>;		// Enum values use the int alternative, AssetPath values the std::string one
 
 	/*---------------------------------------------------------
 	| --- EnumOption: One named value of an Enum property --- |
 	---------------------------------------------------------*/
 	struct EnumOption
 	{
-		std::string name;														// The name shown in the Inspector and saved in scenes
-		int value;																// The enum's underlying value
+		std::string name;									// The name shown in the Inspector and saved in scenes
+		int value;											// The enum's underlying value
 	};
 
 	/*----------------------------------------------------------------------------------------------
@@ -78,6 +79,7 @@ namespace CaledonEngine
 		bool isTransient = false;												// Shown in the Inspector but never saved in scenes (runtime information)
 		std::string tooltip;													// Shown when hovering the property in the Inspector
 		std::vector<EnumOption> enumOptions;									// The named values of an Enum property
+		std::vector<std::string> assetExtensions;								// The file types an AssetPath property accepts (".png"); empty = any file
 	};
 
 	/*--------------------------------------------------------------------------------------------
@@ -149,14 +151,15 @@ namespace CaledonEngine
 	public:
 		PropertyBuilder(ComponentTypeDescriptor& descriptor, std::size_t index) : m_pDescriptor{ &descriptor }, m_index{ index } {}
 
-		PropertyBuilder& Min(float min) { Metadata().min = min; return *this; }								// Sets the smallest value the widget allows
-		PropertyBuilder& Max(float max) { Metadata().max = max; return *this; }								// Sets the largest value the widget allows
-		PropertyBuilder& Range(float min, float max) { Metadata().min = min; Metadata().max = max; return *this; }		// Sets both limits
-		PropertyBuilder& Step(float step) { Metadata().step = step; return *this; }							// Sets how much one drag step changes the value
-		PropertyBuilder& ReadOnly() { Metadata().isReadOnly = true; return *this; }						// Shows the value without letting it be edited
-		PropertyBuilder& Hidden() { Metadata().isHidden = true; return *this; }						// Saves the value without showing it
-		PropertyBuilder& Transient() { Metadata().isTransient = true; return *this; }					// Shows the value without saving it
+		PropertyBuilder& Min(float min) { Metadata().min = min; return *this; }												// Sets the smallest value the widget allows
+		PropertyBuilder& Max(float max) { Metadata().max = max; return *this; }												// Sets the largest value the widget allows
+		PropertyBuilder& Range(float min, float max) { Metadata().min = min; Metadata().max = max; return *this; }			// Sets both limits
+		PropertyBuilder& Step(float step) { Metadata().step = step; return *this; }											// Sets how much one drag step changes the value
+		PropertyBuilder& ReadOnly() { Metadata().isReadOnly = true; return *this; }											// Shows the value without letting it be edited
+		PropertyBuilder& Hidden() { Metadata().isHidden = true; return *this; }												// Saves the value without showing it
+		PropertyBuilder& Transient() { Metadata().isTransient = true; return *this; }										// Shows the value without saving it
 		PropertyBuilder& Tooltip(std::string tooltip) { Metadata().tooltip = std::move(tooltip); return *this; }			// Sets the hover text
+		PropertyBuilder& Asset(std::vector<std::string> extensions = {});													// Makes a std::string property an AssetPath that accepts these extensions (".png"; empty = any)
 	};
 
 	/*-----------------------------------------------------------------------------------------------------

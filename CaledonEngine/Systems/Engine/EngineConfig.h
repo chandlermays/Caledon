@@ -1,5 +1,8 @@
 #pragma once
+#include "SimulationState.h"
+
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace CaledonEngine
@@ -26,5 +29,7 @@ namespace CaledonEngine
 		std::uint32_t maxFixedStepsPerFrame = 5;						// Cap on catch-up steps in one frame; any backlog beyond it is discarded
 
 		std::string logFilePath = "CaledonEngine.txt";					// Debug log file
+
+		std::optional<SimulationState> simulationState;					// The starting simulation state; every host must set it (Initialize fails otherwise)
 	};
 }

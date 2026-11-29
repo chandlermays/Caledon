@@ -23,8 +23,7 @@ CaledonEngine::SceneSubsystem::SceneSubsystem()
 	, m_pContext{ nullptr }
 	, m_pPhysics2D{ nullptr }
 	, m_projectGravity{}
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -81,13 +80,14 @@ void CaledonEngine::SceneSubsystem::Shutdown() noexcept
 -----------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::Update(float deltaTime)
 {
-	if (m_pCurrentScene != nullptr && m_pCurrentScene->IsActive())
+	// Only Play updates the Scene's Components; in Edit and Paused nothing moves, so a save keeps the authored values
+	const bool isSimulating = (m_pContext != nullptr && m_pContext->IsSimulating());
+	if (isSimulating && m_pCurrentScene != nullptr && m_pCurrentScene->IsActive())
 	{
 		m_pCurrentScene->Update(deltaTime);
 	}
 
-	// Flush runs even when the Scene isn't updated (Stage 5h's Edit/Paused modes gate only the Update),
-	// so the Editor's deletions still go through
+	// Flush runs in every state, so the Editor's additions and deletions still go through
 	for (const auto& pScene : m_pScenes)
 	{
 		if (pScene)

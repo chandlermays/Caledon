@@ -83,6 +83,9 @@
     <Filter Include="Source Files\Systems\Serialization">
       <UniqueIdentifier>{e2036123-120a-4d5a-b5a3-b8eda6b81ecb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Systems\Assets">
+      <UniqueIdentifier>{68e30ff2-4cd3-4770-8463-4d264a00c747}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Systems\Engine\EngineManager.h">
@@ -391,6 +394,12 @@
     <ClInclude Include="Systems\Serialization\JsonFile.h">
       <Filter>Source Files\Systems\Serialization</Filter>
     </ClInclude>
+    <ClInclude Include="Systems\Assets\AssetPath.h">
+      <Filter>Source Files\Systems\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\Engine\SimulationState.h">
+      <Filter>Source Files\Systems\Engine</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Systems\Engine\EngineManager.cpp">
@@ -578,6 +587,9 @@
     </ClCompile>
     <ClCompile Include="Systems\Serialization\JsonFile.cpp">
       <Filter>Source Files\Systems\Serialization</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\Assets\AssetPath.cpp">
+      <Filter>Source Files\Systems\Assets</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

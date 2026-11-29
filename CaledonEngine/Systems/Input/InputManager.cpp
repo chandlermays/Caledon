@@ -9,6 +9,7 @@
 #include "Systems/Engine/LoggingSubsystem.h"
 
 #include <format>
+#include <utility>
 
 /*-----------------------------------
 | --- Public Method Definitions --- |
@@ -20,6 +21,7 @@ CaledonEngine::InputSubsystem::InputSubsystem()
 	: m_pInputAPI{ nullptr }
 	, m_pInputActions{ nullptr }
 	, m_pContext{ nullptr }
+	, m_quitHandler{}
 { }
 
 /*--------------------------------------------
@@ -58,19 +60,36 @@ void CaledonEngine::InputSubsystem::Shutdown() noexcept
 		m_pInputAPI.reset();
 	}
 
+	m_quitHandler = nullptr;
 	m_pContext = nullptr;
 }
 
-/*-------------------------------------------------------------------------------
-| --- Update: Processes events and requests a quit when the OS asks for one --- |
--------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------
+| --- Update: Processes events. When the OS asks to quit, the quit handler decides (the Editor --- |
+| ---         asks about unsaved changes first); without one the engine is asked to stop       --- |
+--------------------------------------------------------------------------------------------------*/
 void CaledonEngine::InputSubsystem::Update([[maybe_unused]] float deltaTime)
 {
-	if (ProcessEvents() && m_pContext)
+	if (!ProcessEvents() || !m_pContext)
+		return;
+
+	if (m_quitHandler)
 	{
-		CE_LOG(*m_pContext, LogLevel::Log, "Input", "Quit event received (window closed or OS quit signal): requesting engine shutdown");
-		m_pContext->RequestQuit();
+		CE_LOG(*m_pContext, LogLevel::Log, "Input", "Quit event received: passed to the quit handler");
+		m_quitHandler();
+		return;
 	}
+
+	CE_LOG(*m_pContext, LogLevel::Log, "Input", "Quit event received (window closed or OS quit signal): requesting engine shutdown");
+	m_pContext->RequestQuit();
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- SetQuitHandler: Handles OS quit requests instead of quitting at once (nullptr restores) --- |
+-------------------------------------------------------------------------------------------------*/
+void CaledonEngine::InputSubsystem::SetQuitHandler(std::function<void()> handler)
+{
+	m_quitHandler = std::move(handler);
 }
 
 /*-------------------------------------------------------------------------------------------

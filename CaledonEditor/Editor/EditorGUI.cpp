@@ -19,8 +19,8 @@ CaledonEditor::EditorGUI::EditorGUI()
 	: m_pNativeRenderer{ nullptr }
 	, m_layoutFile{}
 	, m_isInitialized{ false }
-{
-}
+	, m_wasFocusGained{ false }
+{ }
 
 /*---------------------------------------------------------------------------
 | --- Destructor: Shuts ImGui down if Shutdown() was not already called --- |
@@ -104,7 +104,13 @@ void CaledonEditor::EditorGUI::ProcessEvent(const void* pEvent)
 	if (!m_isInitialized || !pEvent)
 		return;
 
-	ImGui_ImplSDL3_ProcessEvent(static_cast<const SDL_Event*>(pEvent));
+	const SDL_Event* pSDLEvent = static_cast<const SDL_Event*>(pEvent);
+	if (pSDLEvent->type == SDL_EVENT_WINDOW_FOCUS_GAINED)
+	{
+		m_wasFocusGained = true;
+	}
+
+	ImGui_ImplSDL3_ProcessEvent(pSDLEvent);
 }
 
 /*----------------------------------------------
@@ -169,4 +175,15 @@ bool CaledonEditor::EditorGUI::WantsMouse() const
 bool CaledonEditor::EditorGUI::IsInitialized() const noexcept
 {
 	return m_isInitialized;
+}
+
+/*---------------------------------------------------------------------------------------------
+| --- ConsumeFocusGained: Returns true once after the window regains focus, so the Editor --- |
+| ---                     can rescan files changed in another program                     --- |
+---------------------------------------------------------------------------------------------*/
+bool CaledonEditor::EditorGUI::ConsumeFocusGained() noexcept
+{
+	const bool wasFocusGained = m_wasFocusGained;
+	m_wasFocusGained = false;
+	return wasFocusGained;
 }

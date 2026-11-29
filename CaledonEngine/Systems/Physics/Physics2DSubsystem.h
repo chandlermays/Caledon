@@ -34,6 +34,7 @@ namespace CaledonEngine
 	private:
 		Physics2DSettings m_settings;																								// Declared before m_defaultScene: the scene holds a pointer to it
 		PhysicsScene2D m_defaultScene;																								// The PhysicsScene2D automatically created when Caledon starts
+		EngineContext* m_pContext;																									// Non-owning pointer to the EngineContext (for the simulation state), set in Initialize
 
 	public:
 		static constexpr int AllLayers = Physics2DConstants::kAllLayers;															// Layer mask constant that includes all layers
@@ -60,10 +61,10 @@ namespace CaledonEngine
 		--------------------------------------------------------------------------------------------------------------------*/
 		// (NOT YET) PhysicsJobOptions2D jobOptions: will live in Physics2DSettings once the job system exists
 
-		const Physics2DSettings& Settings() const noexcept { return m_settings; }						// Returns the physics settings for the Physics2DSubsystem and its default PhysicsScene2D (read-only)
+		const Physics2DSettings& Settings() const noexcept { return m_settings; }													// Returns the physics settings for the Physics2DSubsystem and its default PhysicsScene2D (read-only)
 		void SetSettings(const Physics2DSettings& settings);																		// Sets the physics settings for the Physics2DSubsystem and its default PhysicsScene2D (write access)
-		PhysicsScene2D& GetDefaultPhysicsScene() noexcept { return m_defaultScene; }					// Returns a reference to the default PhysicsScene2D automatically created when Caledon starts (read/write)
-		const PhysicsScene2D& GetDefaultPhysicsScene() const noexcept { return m_defaultScene; }					// Returns a const reference to the default PhysicsScene2D automatically created when Caledon starts (read-only)
+		PhysicsScene2D& GetDefaultPhysicsScene() noexcept { return m_defaultScene; }												// Returns a reference to the default PhysicsScene2D automatically created when Caledon starts (read/write)
+		const PhysicsScene2D& GetDefaultPhysicsScene() const noexcept { return m_defaultScene; }									// Returns a const reference to the default PhysicsScene2D automatically created when Caledon starts (read-only)
 
 		void SetGravity(const Vector2f& gravity);																					// Sets the global gravity vector for the 2D physics simulation
 		void SetPositionIterations(int iterations);																					// Sets the number of iterations of the physics solver when considering objects' positions

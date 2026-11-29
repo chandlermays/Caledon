@@ -112,7 +112,8 @@ namespace
 		builder.Property<int>("Layer", &SpriteComponent::GetLayer, &SpriteComponent::SetLayer)
 			.Tooltip("Draw order: higher layers are drawn on top");
 		builder.Property<std::string>("Texture", &SpriteComponent::GetTexturePath, &SpriteComponent::SetTexturePath)
-			.Tooltip("Stored with the scene; textures are loaded once assets arrive (a later milestone)");
+			.Asset({ ".png", ".jpg", ".jpeg", ".bmp" })
+			.Tooltip("A project file such as Assets/Textures/Ball.png; textures are loaded once assets arrive (a later milestone)");
 		return descriptor;
 	}
 

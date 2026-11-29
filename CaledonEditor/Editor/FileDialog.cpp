@@ -33,8 +33,7 @@ struct CaledonEditor::FileDialog::SharedState
 --------------------------------------------------------------------*/
 CaledonEditor::FileDialog::FileDialog()
 	: m_pState{ std::make_shared<SharedState>() }
-{
-}
+{ }
 
 /*------------------------------------------------------------------------------------------
 | --- Destructor: An open dialog keeps its own reference to the state, so this is safe --- |

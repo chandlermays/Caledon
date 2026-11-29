@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <string>
 #include <thread>
 
@@ -42,6 +43,14 @@ bool CaledonEngine::EngineManager::Initialize()
 {
 	if (m_state != State::Created)
 		return false;
+
+	// The host decides whether it starts editing or playing; there is no safe default for both
+	if (!m_context.Config().simulationState.has_value())
+	{
+		// Nothing is initialized yet (not even logging), so this goes to stderr
+		std::fputs("[ERROR] [Engine] EngineConfig::simulationState is not set: the host must choose Edit (an editor) or Play (a game)\n", stderr);
+		return false;
+	}
 
 	m_context.ResetQuit();
 
@@ -101,6 +110,7 @@ void CaledonEngine::EngineManager::Run()
 
 	std::uint64_t frameCount = 0;
 	Clock::time_point lastFrameStart = Clock::now();
+	SimulationState previousState = m_context.GetSimulationState();
 
 	while (!m_context.IsQuitRequested())
 	{
@@ -110,12 +120,28 @@ void CaledonEngine::EngineManager::Run()
 
 		const float deltaTime = std::min(rawDeltaTime, config.maxFrameTimeSeconds);
 
-		// Fixed steps first, so Update sees the freshest physics state and anything it changes
-		// (velocities, forces) is simulated on the next fixed step.
-		const int fixedSteps = fixedTimestep.Advance(deltaTime);
-		for (int i = 0; i < fixedSteps && !m_context.IsQuitRequested(); ++i)
+		// Entering Play starts the fixed timestep from zero, so nothing from Edit or Paused is caught up
+		const SimulationState simulationState = m_context.GetSimulationState();
+		if (simulationState == SimulationState::Play && previousState != SimulationState::Play)
 		{
-			FixedUpdate(fixedDeltaTime);
+			fixedTimestep.Reset();
+			CE_LOG(m_context, LogLevel::Log, "Engine", "Simulation state: {} -> Play", ToString(previousState));
+		}
+		else if (simulationState != previousState)
+		{
+			CE_LOG(m_context, LogLevel::Log, "Engine", "Simulation state: {} -> {}", ToString(previousState), ToString(simulationState));
+		}
+		previousState = simulationState;
+
+		// Fixed steps (physics) only run in Play. They come first, so Update sees the freshest physics
+		// state and anything it changes (velocities, forces) is simulated on the next fixed step.
+		if (simulationState == SimulationState::Play)
+		{
+			const int fixedSteps = fixedTimestep.Advance(deltaTime);
+			for (int i = 0; i < fixedSteps && !m_context.IsQuitRequested(); ++i)
+			{
+				FixedUpdate(fixedDeltaTime);
+			}
 		}
 
 		Update(deltaTime);

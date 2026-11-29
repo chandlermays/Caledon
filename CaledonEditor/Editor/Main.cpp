@@ -67,6 +67,7 @@ namespace
 
 		EngineConfig engineConfig;
 		engineConfig.logFilePath = "CaledonHub.txt";
+		engineConfig.simulationState = SimulationState::Edit;					// The Hub has no scene, but the engine needs a choice
 
 		WindowConfig windowConfig;
 		windowConfig.title = "Caledon Project Hub";
@@ -81,6 +82,7 @@ namespace
 		if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))											return {};
 		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))														return {};
 		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))													return {};
+
 		if (!engine.RegisterSubsystem(std::make_unique<CaledonEditor::HubSubsystem>(CaledonEditor::EditorPaths::GetRecentProjectsFile(), startupError, chosenManifest)))	return {};
 
 		if (engine.Initialize())
@@ -106,6 +108,7 @@ namespace
 
 		EngineConfig engineConfig;
 		engineConfig.logFilePath = "CaledonEditor.txt";
+		engineConfig.simulationState = SimulationState::Edit;					// The Editor opens editing: nothing simulates until Play (Stage 5i)
 
 		WindowConfig windowConfig;
 		windowConfig.title = "Caledon Editor - " + project.GetName();
@@ -131,15 +134,17 @@ namespace
 		bool returnToHub = false;
 		EngineManager engine{ engineConfig };
 
-		if (!engine.RegisterSubsystem(std::make_unique<LoggingSubsystem>()))							return EditorResult::Failed;
-		if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))					return EditorResult::Failed;
-		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))								return EditorResult::Failed;
-		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))							return EditorResult::Failed;
-		if (!engine.RegisterSubsystem(std::move(pPhysics)))												return EditorResult::Failed;
-		if (!engine.RegisterSubsystem(std::make_unique<ComponentRegistry>()))							return EditorResult::Failed;
-		if (pModule && !engine.RegisterSubsystem(std::move(pModule)))									return EditorResult::Failed;
-		if (!engine.RegisterSubsystem(std::move(pScenes)))												return EditorResult::Failed;
-		if (!engine.RegisterSubsystem(std::make_unique<CaledonEditor::EditorSubsystem>(std::move(project), CaledonEditor::EditorPaths::GetLayoutFile(), std::move(startupWarnings), returnToHub)))	return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<LoggingSubsystem>()))									return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))							return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))										return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))									return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::move(pPhysics)))														return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<ComponentRegistry>()))									return EditorResult::Failed;
+		if (pModule && !engine.RegisterSubsystem(std::move(pModule)))											return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::move(pScenes)))														return EditorResult::Failed;
+
+		if (!engine.RegisterSubsystem(std::make_unique<CaledonEditor::EditorSubsystem>(std::move(project),
+			CaledonEditor::EditorPaths::GetLayoutFile(), std::move(startupWarnings), returnToHub)))				return EditorResult::Failed;
 
 		if (!engine.Initialize())
 		{
