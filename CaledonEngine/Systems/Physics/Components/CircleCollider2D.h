@@ -7,6 +7,19 @@
 
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| CircleCollider2D
+	| ------------------------------------
+	| Role:
+	|	Provides a concrete Collider2D Component representing circular collision geometry in the
+	|	two-dimensional physics system.
+	|
+	| Responsibility:
+	|	Maintains the radius of its circular collision shape, allowing the collider's size to be
+	|	configured at runtime. Generates a circle shape using its configured radius and local offset,
+	|	adding it to the physics shape group for use by the Physics2D system. Clamps negative radius
+	|	values to zero and refreshes its world-space bounds when the radius changes.
+	---------------------------------------------------------------------------------------------------*/
 	class CircleCollider2D : public Collider2D
 	{
 	private:

@@ -1,8 +1,8 @@
 /*------------------------------
-| File: InputManager.cpp
+| File: InputSubsystem.cpp
 | Author: Chandler Mays
 ------------------------------*/
-#include "InputManager.h"
+#include "InputSubsystem.h"
 
 #include "API/SDL/SDLInput.h"
 #include "Systems/Engine/EngineContext.h"
@@ -23,8 +23,7 @@ CaledonEngine::InputSubsystem::InputSubsystem()
 	, m_pContext{ nullptr }
 	, m_quitHandler{}
 	, m_isActionInputEnabled{ true }
-{
-}
+{ }
 
 /*--------------------------------------------
 | --- Name: Returns the Subsystem's name --- |
@@ -66,10 +65,9 @@ void CaledonEngine::InputSubsystem::Shutdown() noexcept
 	m_pContext = nullptr;
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- Update: Processes events. When the OS asks to quit, the quit handler decides (the Editor --- |
-| ---         asks about unsaved changes first); without one the engine is asked to stop       --- |
---------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------------
+| --- Update: Processes input events and routes quit requests to the configured handler or engine shutdown --- |
+--------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::InputSubsystem::Update([[maybe_unused]] float deltaTime)
 {
 	if (!ProcessEvents() || !m_pContext)
@@ -95,9 +93,7 @@ void CaledonEngine::InputSubsystem::SetQuitHandler(std::function<void()> handler
 }
 
 /*------------------------------------------------------------------------------------------------
-| --- SetActionInputEnabled: Lets the actions read the keyboard and mouse, or makes every    --- |
-| ---                        action read as released. Actions are still processed while off, --- |
-| ---                        so a held action ends (Canceled) instead of staying held        --- |
+| --- SetActionInputEnabled: Enables or disables whether actions read the keyboard and mouse --- |
 ------------------------------------------------------------------------------------------------*/
 void CaledonEngine::InputSubsystem::SetActionInputEnabled(bool isEnabled)
 {

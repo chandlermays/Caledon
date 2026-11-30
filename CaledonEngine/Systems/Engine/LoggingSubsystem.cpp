@@ -15,10 +15,10 @@ namespace
 	{
 		switch (level)
 		{
-		case CaledonEngine::LogLevel::Error:	return "ERROR";
-		case CaledonEngine::LogLevel::Warning:	return "WARNING";
-		case CaledonEngine::LogLevel::Display:  return "DISPLAY";
-		case CaledonEngine::LogLevel::Log:		return "LOG";
+		case CaledonEngine::LogLevel::Error:		return "ERROR";
+		case CaledonEngine::LogLevel::Warning:		return "WARNING";
+		case CaledonEngine::LogLevel::Display:  	return "DISPLAY";
+		case CaledonEngine::LogLevel::Log:			return "LOG";
 		}
 
 		return "?";

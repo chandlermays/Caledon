@@ -5,18 +5,22 @@
 #pragma once
 #include <string_view>
 
-/*---------------------------------------------------------------------------------------------------
-| --- ISubsystem:    Defines the contract and deterministic lifecycle for engine subsystems.    --- |
-| ---                EngineManager initializes them in registration order and shuts them        --- |
-| ---                down in reverse order. Failed initialization must clean up itself;         --- |
-| ---                only successfully initialized subsystems are shut down. Name must be       --- |
-| ---                unique and stable for lookup through EngineContext.                        --- |
----------------------------------------------------------------------------------------------------*/
-
 namespace CaledonEngine
 {
 	class EngineContext;
 
+	/*---------------------------------------------------------------------------------------------------
+	| ISubsystem
+	| ------------------------------------
+	| Role:
+	|	Defines the interface and lifecycle contract for engine subsystems managed by EngineManager.
+	|
+	| Responsibility:
+	|	Establishes the contract for subsystem identification, initialization, and shutdown by requiring
+	|	implementing subsystems to provide a unique, stable name, an initialization method that receives
+	|	EngineContext, and a shutdown method for releasing acquired resources. Defines the lifecycle
+	|	expectations for subsystems, including handling failed initialization and resource cleanup.
+	---------------------------------------------------------------------------------------------------*/
 	class ISubsystem
 	{
 	protected:

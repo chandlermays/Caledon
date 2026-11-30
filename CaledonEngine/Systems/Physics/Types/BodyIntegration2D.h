@@ -6,15 +6,21 @@
 
 #include "Utilities/Math/Vector2.h"
 
-// Pure motion math for one body, with no knowledge of RigidBody2D, scenes or colliders
-//
-// Integration is "semi-implicit Euler": the velocity is updated first (forces, gravity, damping, speed limits), and the NEW velocity is then used to move the body.
-// This is the same scheme Box2D uses (the engine behind Unity's 2D physics) and it stays stable for games, unlike plain explicit Euler
-//
-// Units: world units, seconds, and degrees for angles (like the Transform and RigidBody2D)
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| BodyVelocityInput2D
+	| ------------------------------------
+	| Role:
+	|	Collects the physical properties and applied forces required to calculate a rigid body's
+	|	velocity changes during a two-dimensional simulation step.
+	|
+	| Responsibility:
+	|	Provides the current linear and angular velocities, acceleration, applied force and torque,
+	|	inverse mass and inertia, damping coefficients, and maximum translation and rotation speeds.
+	|	Supplies the input data required by BodyIntegration2D to calculate updated velocities without
+	|	depending on RigidBody2D, colliders, or scene objects.
+	---------------------------------------------------------------------------------------------------*/
 	struct BodyVelocityInput2D
 	{
 		Vector2f linearVelocity{ };																		// The current velocity of the center of mass
@@ -32,6 +38,20 @@ namespace CaledonEngine
 		float maxRotationSpeed = 0.0f;																	// The spin limit in degrees per second (0 or less = no limit)
 	};
 
+	/*---------------------------------------------------------------------------------------------------
+	| BodyIntegration2D
+	| ------------------------------------
+	| Role:
+	|	Provides velocity integration calculations for two-dimensional rigid body simulation.
+	|
+	| Responsibility:
+	|	Updates linear and angular velocities using applied forces, torque, acceleration, inverse mass,
+	|	inverse inertia, and damping. Applies configurable translation and rotation speed limits to
+	|	prevent excessive movement during simulation. Uses semi-implicit Euler integration, updating
+	|	velocity before it is used for positional movement, and provides an independent damping
+	|	calculation for velocity decay. Operates exclusively on motion data without requiring rigid
+	|	bodies, colliders, or scene objects.
+	---------------------------------------------------------------------------------------------------*/
 	namespace BodyIntegration2D
 	{
 		float ApplyDamping(float velocity, float damping, float deltaTime) noexcept;					// Applies an exponential-like velocity decay based on damping and deltaTime

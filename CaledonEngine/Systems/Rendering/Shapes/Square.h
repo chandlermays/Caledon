@@ -7,6 +7,17 @@
 
 namespace CaledonEngine
 {
+	/*--------------------------------------------------------------------------------------------------
+	| Square
+	| ------------------------------------
+	| Role:
+	|	Represents a drawable square-shaped geometric primitive.
+	|
+	| Responsibility:
+	|	Extends Shape with square-specific initialization and rendering. Rotates the four corners of
+	|	the destination rectangle around the supplied origin and uses the Renderer to draw the
+	|	resulting quad with the configured fill state.
+	--------------------------------------------------------------------------------------------------*/
 	class Square : public Shape
 	{
 	public:

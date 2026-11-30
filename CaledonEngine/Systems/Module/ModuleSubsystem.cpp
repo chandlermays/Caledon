@@ -4,11 +4,11 @@
 ------------------------------*/
 #include "ModuleSubsystem.h"
 
-#include "../Engine/EngineContext.h"
-#include "../Engine/LoggingSubsystem.h"
-#include "../Input/InputManager.h"
-#include "../Module/ComponentRegistry.h"
-#include "../Reflection/ComponentTypeDescriptor.h"
+#include "Systems/Engine/EngineContext.h"
+#include "Systems/Engine/LoggingSubsystem.h"
+#include "Systems/Input/InputSubsystem.h"
+#include "Systems/Module/ComponentRegistry.h"
+#include "Systems/Reflection/ComponentTypeDescriptor.h"
 
 #include <filesystem>
 #include <system_error>

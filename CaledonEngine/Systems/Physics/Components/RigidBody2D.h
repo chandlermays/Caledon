@@ -21,13 +21,6 @@
 #include <span>
 #include <vector>
 
-// Provides physics movement and other dyanmics, and the ability to attach Collider2D to it
-
-// This is a fundamental physics component that provides multiple simulation dynamics, such as RigidBody2D.position and RigidBody2D.rotation for pose control,
-// and RigidBody2D.linearVelocity and RigidBody2D.angularVelocity for velocity control
-
-// You can attach multiple Collider2D to a RigidBody2D to detect collisions and provide a collision response when you set RigidBody2D.bodyType to Dynamic
-
 namespace CaledonEngine
 {
 	class Collider2D;
@@ -38,6 +31,23 @@ namespace CaledonEngine
 	struct Physics2DSettings;
 	class PhysicsShapeGroup2D;
 
+	/*---------------------------------------------------------------------------------------------------
+	| RigidBody2D
+	| ------------------------------------
+	| Role:
+	|	Represents a two-dimensional physics body that governs the movement, physical properties, and
+	|	interaction of its attached Collider2D Components within the Physics2D system.
+	|
+	| Responsibility:
+	|	Manages the body's position, rotation, linear and angular velocity, mass, inertia, center of
+	|	mass, forces, torque, damping, gravity influence, constraints, and sleep state. Integrates
+	|	attached colliders into a unified physical body, synchronizes its pose with the owner's
+	|	Transform, and provides the means to control its movement through force application, velocity
+	|	changes, positional movement, and collision-aware sliding. Supports mass calculation from
+	|	attached collider geometry, shared physics materials, and collision queries across its
+	|	attached colliders. Provides the body-level functionality used by PhysicsScene2D to participate
+	|	in physics simulation.
+	---------------------------------------------------------------------------------------------------*/
 	class RigidBody2D : public Component
 	{
 	private:
@@ -78,7 +88,7 @@ namespace CaledonEngine
 		bool m_useAutoMass;																																			// Should the total RigidBody2D mass be automatically calculated from the Collider2D.density of attached colliders?
 
 		void WakeIfNeeded() noexcept;																																// Forces and velocity changes wake a sleeping body
-		bool CanReceiveForces() const noexcept { return m_bodyType == BodyType2D::Dynamic && m_simulated; }															// Only simulated Dynamic bodies respond to forces
+		bool CanReceiveForces() const noexcept										{ return m_bodyType == BodyType2D::Dynamic && m_simulated; }					// Only simulated Dynamic bodies respond to forces
 
 	public:
 		RigidBody2D();																																				// Constructor

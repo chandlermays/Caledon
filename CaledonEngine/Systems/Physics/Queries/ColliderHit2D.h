@@ -6,17 +6,26 @@
 
 #include "Utilities/Math/Vector2.h"
 
-// Stores the results of a 2D physics query, including the detected Collider2D.
-// Always check for a valid result before accessing hit information.
-// ColliderHit2D is a short-lived snapshot; its non-owning collider and rigidbody pointers
-// may become invalid if the referenced objects are destroyed, so don't retain hits across frames.
-
 namespace CaledonEngine
 {
 	class Collider2D;
 	class RigidBody2D;
 	class Transform;
 
+	/*---------------------------------------------------------------------------------------------------
+	| ColliderHit2D
+	| ------------------------------------
+	| Role:
+	|	Encapsulates the results of a two-dimensional physics query, representing an intersection
+	|	between a query shape and a detected Collider2D.
+	|
+	| Responsibility:
+	|	Provides access to the detected collider, its associated rigid body and Transform, and the
+	|	intersection details, including the world-space point, normal, centroid, distance, and fraction
+	|	of the query's traversal. Provides validity checks to determine whether a query returned a
+	|	detected collider before accessing hit information. Maintains non-owning references to scene
+	|	objects and represents a short-lived snapshot of a physics query result.
+	---------------------------------------------------------------------------------------------------*/
 	struct ColliderHit2D
 	{
 		Vector2f centroid{ };																		// The world-space center of the 2D physics query shape when it intersects

@@ -10,6 +10,9 @@
 
 namespace CaledonEngine
 {
+	/*----------------------------------------------------
+	| --- KeyCode: Identifies physical keyboard keys --- |
+	----------------------------------------------------*/
 	enum class KeyCode : uint8_t
 	{
 		kNone,
@@ -59,6 +62,9 @@ namespace CaledonEngine
 		kNumKeys
 	};
 
+	/*------------------------------------------------------
+	| --- MouseCode: Identifies physical mouse buttons --- |
+	------------------------------------------------------*/
 	enum class MouseCode : uint8_t
 	{
 		kNone,
@@ -72,11 +78,17 @@ namespace CaledonEngine
 
 	using EventCallback = std::function<void(const void*)>;
 
-	/*-----------------------------------------------------------------------------------------------
-	| --- Input: Defines the backend-independent input interface and shared keyboard/mouse      --- |
-	| ---        state. Provides held and per-frame transition queries, mouse position, and     --- |
-	| ---        wheel movement for concrete input backends.                                    --- |
-	-----------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| Input
+	| ------------------------------------
+	| Role:
+	|	Defines the backend-independent interface for handling keyboard and mouse input.
+	|
+	| Responsibility:
+	|	Maintains shared keyboard and mouse state, providing queries for held, pressed, and released
+	|	inputs, as well as mouse position and wheel movement. Establishes the interface for concrete input
+	|	backends to initialize, process events, manage raw input callbacks, and shut down.
+	---------------------------------------------------------------------------------------------------*/
 	class Input
 	{
 	protected:

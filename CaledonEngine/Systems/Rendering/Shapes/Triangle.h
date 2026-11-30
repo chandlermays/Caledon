@@ -7,6 +7,17 @@
 
 namespace CaledonEngine
 {
+	/*--------------------------------------------------------------------------------------------------
+	| Triangle
+	| ------------------------------------
+	| Role:
+	|	Represents a drawable triangular geometric primitive.
+	|
+	| Responsibility:
+	|	Extends Shape with triangle-specific initialization and rendering. Calculates the three
+	|	vertices from the destination rectangle, rotates them around the supplied origin, and uses
+	|	the Renderer to draw the resulting triangle with the configured fill state.
+	--------------------------------------------------------------------------------------------------*/
 	class Triangle : public Shape
 	{
 	public:

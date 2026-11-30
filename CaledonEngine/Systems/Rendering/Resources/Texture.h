@@ -6,6 +6,18 @@
 
 namespace CaledonEngine
 {
+	/*--------------------------------------------------------------------------------------------------
+	| Texture
+	| ------------------------------------
+	| Role:
+	|	Defines an abstract interface for GPU or platform-backed texture resources independently of
+	|	the rendering backend.
+	|
+	| Responsibility:
+	|	Provides access to a texture's dimensions and its underlying platform-specific native handle.
+	|	Allows rendering systems to work with texture resources through a common interface without
+	|	depending on a particular graphics API's texture representation.
+	--------------------------------------------------------------------------------------------------*/
 	class Texture
 	{
 	public:

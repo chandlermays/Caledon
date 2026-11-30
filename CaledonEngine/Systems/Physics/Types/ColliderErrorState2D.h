@@ -6,11 +6,21 @@
 
 #include <cstdint>
 
-// Indicates what (if any) error was encountered when creating a 2D Collider
-// This error state can be read directly from the 2D Collider via: Collider2D.errorState
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| ColliderErrorState2D
+	| ------------------------------------
+	| Role:
+	|	Defines the error states used to report issues encountered during Collider2D shape generation
+	|	or configuration validation.
+	|
+	| Responsibility:
+	|	Provides status values distinguishing between valid collider geometry, colliders that contain
+	|	no generated shapes, and colliders whose shape data has been partially filtered or removed due
+	|	to invalid or degenerate geometry. Allows Collider2D to expose the outcome of shape generation
+	|	and communicate geometry-related issues to systems that inspect or validate collider state.
+	---------------------------------------------------------------------------------------------------*/
 	enum class ColliderErrorState2D : uint8_t
 	{
 		None,								// No errors encountered; collider geometry and configuration are fully valid

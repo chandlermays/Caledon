@@ -17,6 +17,18 @@ namespace
 {
 	using namespace CaledonEngine;
 
+	/*---------------------------------------------------------------------------------------------------
+	| BoundaryPoint
+	| ------------------------------------
+	| Role:
+	|	Stores the result of a closest-point search against the boundary of a two-dimensional polygon.
+	|
+	| Responsibility:
+	|	Records the closest point on the polygon boundary to a target position, the index of the
+	|	polygon edge containing that point, and the squared distance between the target and the
+	|	resulting boundary point. Provides the information required by ShapeQueries2D to perform
+	|	point-to-polygon distance calculations and determine the closest perimeter location.
+	---------------------------------------------------------------------------------------------------*/
 	struct BoundaryPoint
 	{
 		Vector2f point{ };

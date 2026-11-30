@@ -7,7 +7,7 @@
 #include "CaledonEngine/Systems/Engine/EngineContext.h"
 #include "CaledonEngine/Systems/Engine/LoggingSubsystem.h"
 #include "CaledonEngine/Systems/Input/Input.h"
-#include "CaledonEngine/Systems/Input/InputManager.h"
+#include "CaledonEngine/Systems/Input/InputSubsystem.h"
 #include "CaledonEngine/Systems/Module/ComponentRegistry.h"
 #include "CaledonEngine/Systems/Physics/Components/BoxCollider2D.h"
 #include "CaledonEngine/Systems/Physics/Components/CircleCollider2D.h"

@@ -13,9 +13,19 @@ namespace CaledonEngine
 	class Texture;
 	class Sprite;
 
-	/*--------------------------------------------------------------------------------------------------------------------------------------
-	| --- SpriteSheet: A texture cut into equal-sized frames, numbered left to right, top to bottom, that Sprites can be created from  --- |
-	--------------------------------------------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| SpriteSheet
+	| ------------------------------------
+	| Role:
+	|	Represents a texture divided into equally sized frames, allowing individual frames to be used
+	|	as Sprite resources.
+	|
+	| Responsibility:
+	|	Retains a shared reference to the source Texture and stores the dimensions and column count
+	|	of its frames. Calculates the texture rectangle for a given frame index, creates texture-backed
+	|	Sprites from individual frames with a specified pivot and pixels-per-unit scale, and provides
+	|	access to the texture and frame dimensions and count.
+	--------------------------------------------------------------------------------------------------*/
 	class SpriteSheet
 	{
 	private:

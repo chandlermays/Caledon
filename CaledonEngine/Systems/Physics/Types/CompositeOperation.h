@@ -6,10 +6,21 @@
 
 #include <cstdint>
 
-// Specifies the composite operation to be used by a Collider2D
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| CompositeOperation
+	| ------------------------------------
+	| Role:
+	|	Defines the geometric operation used to combine or modify shapes when generating composite
+	|	collider geometry.
+	|
+	| Responsibility:
+	|	Provides operation identifiers for leaving collider geometry independent, combining shapes
+	|	through a union, retaining intersecting regions, subtracting geometry, or producing a
+	|	symmetric difference. Establishes the intended Boolean operation used by CompositeCollider2D
+	|	when generating composite geometry from multiple collider shapes.
+	---------------------------------------------------------------------------------------------------*/
 	enum class CompositeOperation : uint8_t
 	{
 		None,								// No composite operation is performed; the collider acts independently

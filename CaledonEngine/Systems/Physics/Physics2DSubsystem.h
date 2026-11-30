@@ -22,13 +22,30 @@
 #include <string_view>
 #include <vector>
 
-// Provides utilities and global settings to manage and simulate 2D physics interactions
-
 namespace CaledonEngine
 {
 	class Collider2D;
 	class RigidBody2D;
 
+	/*---------------------------------------------------------------------------------------------------
+	| Physics2DSubsystem
+	| ------------------------------------
+	| Role:
+	|	Provides the engine-wide interface for managing, configuring, and executing the two-dimensional
+	|	physics simulation through its default PhysicsScene2D.
+	|
+	| Responsibility:
+	|	Maintains the global physics settings and default physics scene, controlling simulation
+	|	execution according to the configured simulation mode and engine lifecycle. Exposes
+	|	configuration for gravity, solver iterations, simulation sub-stepping, collision filtering,
+	|	and layer interaction rules. Provides collision and contact queries, including raycasts,
+	|	linecasts, shape casts, overlap queries, contact retrieval, touching checks, closest-point
+	|	calculations, and collider distance queries. Supports ignoring collisions between individual
+	|	colliders or layer pairs, synchronizing transforms with physics bodies, and manually
+	|	stepping the simulation. Integrates physics execution with the engine's update lifecycle
+	|	and delegates simulation, collision detection, contact management, and query processing
+	|	to its default PhysicsScene2D.
+	---------------------------------------------------------------------------------------------------*/
 	class Physics2DSubsystem final : public ISubsystem, public IUpdatable, public IFixedUpdatable
 	{
 	private:

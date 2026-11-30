@@ -6,11 +6,18 @@
 
 namespace CaledonEngine
 {
-	/*-----------------------------------------------------------------------------------
-	| --- IRenderable: Implemented by a subsystem that draws each frame. Every      --- |
-	| ---              renderable gets BeginFrame, then every one gets Render, then --- |
-	| ---              every one gets EndFrame                                      --- |
-	-----------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| IRenderable
+	| ------------------------------------
+	| Role:
+	|	Defines an interface for subsystems that contribute visual content to the engine's rendering
+	|	process.
+	|
+	| Responsibility:
+	|	Establishes the rendering contract by requiring implementing subsystems to provide a Render
+	|	method, with optional BeginFrame and EndFrame hooks for frame-level rendering operations.
+	|	Defines the sequence in which rendering operations are organized across participating subsystems.
+	---------------------------------------------------------------------------------------------------*/
 	class IRenderable
 	{
 	public:

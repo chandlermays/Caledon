@@ -10,6 +10,16 @@ namespace CaledonEngine
 {
 	class Renderer;
 
+	/*--------------------------------------------------------------------------------------------------
+	| ShapeType
+	| ------------------------------------
+	| Role:
+	|	Identifies the geometric primitive represented by a Shape.
+	|
+	| Responsibility:
+	|	Defines the supported shape types used to distinguish square, circle, triangle, and capsule
+	|	geometry.
+	--------------------------------------------------------------------------------------------------*/
 	enum class ShapeType
 	{
 		kSquare,
@@ -18,6 +28,18 @@ namespace CaledonEngine
 		kCapsule
 	};
 
+	/*--------------------------------------------------------------------------------------------------
+	| Shape
+	| ------------------------------------
+	| Role:
+	|	Defines an abstract base class for drawable geometric shapes.
+	|
+	| Responsibility:
+	|	Stores the shape's type, dimensions, bounds, color, and fill state. Provides shared
+	|	configuration and accessors for derived shapes, along with an interface for rendering them
+	|	with a destination rectangle, color, and rotation. Includes a utility for rotating points
+	|	around an origin.
+	--------------------------------------------------------------------------------------------------*/
 	class Shape
 	{
 	protected:

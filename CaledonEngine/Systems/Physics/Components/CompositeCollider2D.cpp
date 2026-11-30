@@ -59,8 +59,7 @@ CaledonEngine::CompositeCollider2D::CompositeCollider2D()
 	, m_geometryType{ GeometryType::Outlines }
 	, m_useDelaunayMesh{ false }
 	, m_isGeometryDirty{ false }
-{
-}
+{ }
 
 /*--------------------------------------------------------------
 | --- GetTypeName: Returns the type name of this Component --- |

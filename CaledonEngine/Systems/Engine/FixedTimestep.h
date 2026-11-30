@@ -8,12 +8,19 @@
 
 namespace CaledonEngine
 {
-	/*-----------------------------------------------------------------------------------------------
-	| --- FixedTimestep: Accumulates frame time and determines how many fixed simulation steps  --- |
-	| ---                to run, carrying fractional time between frames. A step cap drops      --- |
-	| ---                excess backlog to avoid the spiral of death; Alpha provides the        --- |
-	| ---                remaining fraction for render interpolation.                           --- |
-	-----------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| FixedTimestep
+	| ------------------------------------
+	| Role:
+	|	Controls fixed-rate simulation timing by accumulating elapsed frame time and determining when
+	|	fixed simulation steps should be executed.
+	|
+	| Responsibility:
+	|	Accumulates elapsed time between frames, calculates the number of fixed steps available, and
+	|	limits the number of steps per frame to prevent excessive catch-up processing. Discards excess
+	|	time beyond the step limit while preserving the fractional remainder, providing an interpolation
+	|	factor for rendering and the ability to reset accumulated time.
+	---------------------------------------------------------------------------------------------------*/
 	class FixedTimestep
 	{
 	private:

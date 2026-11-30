@@ -14,6 +14,9 @@
 
 namespace CaledonEngine
 {
+	/*----------------------------------------------------------------------------------
+	| --- Vector2: Represents a two-dimenstional vector with arithmetic components --- |
+	----------------------------------------------------------------------------------*/
 	template <typename T>
 	class Vector2
 	{

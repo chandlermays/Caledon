@@ -7,21 +7,20 @@
 #include "Systems/Physics/Shapes/ShapeQueries2D.h"
 #include "Utilities/Math/Vector2.h"
 
-// Pure mass geometry for one shape, in whatever frame the shape's vertices are in (for a RigidBody2D that is the body's local frame)
-//
-// Everything is "per unit density": multiply by a density to get the real mass and inertia
-// * area      : the shape's area. Multiply by density to get mass
-// * centroid  : the shape's center of mass
-// * inertia   : the area moment of inertia about the frame's ORIGIN (not the centroid). Multiply by density to get rotational inertia about the origin
-//
-// Supported shapes
-// * Circle  : area = pi * r^2
-// * Polygon : a convex polygon in either winding order. The rounding radius is ignored: it is a thin collision skin, not extra body
-// * Capsule : a rectangle plus two half circles, the whole rounded area counts (unlike the skin of a polygon)
-// Edges shapes have no mass (they are massless by design)
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| ShapeMassData2D
+	| ------------------------------------
+	| Role:
+	|	Stores the geometric mass properties calculated for a two-dimensional physics shape.
+	|
+	| Responsibility:
+	|	Provides the shape's area, centroid, and area moment of inertia about the origin of its
+	|	reference frame. Stores these properties per unit density, allowing the actual mass and
+	|	rotational inertia to be calculated by applying the shape's material density. Supplies the
+	|	geometric data required for rigid body mass and inertia calculations.
+	---------------------------------------------------------------------------------------------------*/
 	struct ShapeMassData2D
 	{
 		float area = 0.0f;																			// The area of the shape
@@ -29,6 +28,19 @@ namespace CaledonEngine
 		float inertia = 0.0f;																		// The area moment of inertia about the origin of the frame
 	};
 
+	/*---------------------------------------------------------------------------------------------------
+	| ShapeMass2D
+	| ------------------------------------
+	| Role:
+	|	Provides geometric mass-property calculations for supported two-dimensional physics shapes.
+	|
+	| Responsibility:
+	|	Computes the area, centroid, and area moment of inertia about the reference frame's origin
+	|	for supported shapes, including circles, convex polygons, and capsules. Accounts for the
+	|	geometric area of capsules while treating polygon rounding radii as collision skins rather
+	|	than additional mass. Excludes edge shapes, which are treated as massless, and operates
+	|	independently of colliders, rigid bodies, and scenes.
+	---------------------------------------------------------------------------------------------------*/
 	namespace ShapeMass2D
 	{
 		bool Compute(const ShapeView2D& shape, ShapeMassData2D& massData);							// Computes the mass data for a shape, if it is supported

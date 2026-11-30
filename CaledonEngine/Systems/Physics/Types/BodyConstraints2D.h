@@ -6,12 +6,22 @@
 
 #include <cstdint>
 
-// Flags used to constrain the motion of a RigidBody2D.
-// This is a bitmask enum - combine flags with bitwise OR (e.g. BodyConstraints2D::FreezePositionX | BodyConstraints2D::FreezeRotation)
-// rather than assigning a single value.
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| BodyConstraints2D
+	| ------------------------------------
+	| Role:
+	|	Defines the motion constraints that can be applied to a RigidBody2D to restrict its movement
+	|	and rotation within the two-dimensional physics system.
+	|
+	| Responsibility:
+	|	Provides bitmask flags for independently freezing movement along the X and Y axes, freezing
+	|	rotation, or combining these restrictions into predefined constraint groups. Supports bitwise
+	|	operations for combining, removing, and toggling constraints, along with flag checks for
+	|	determining which restrictions are active. Allows multiple motion constraints to be represented
+	|	and managed through a single enum value.
+	---------------------------------------------------------------------------------------------------*/
 	enum class BodyConstraints2D : uint8_t
 	{
 		None = 0,														// No constraints

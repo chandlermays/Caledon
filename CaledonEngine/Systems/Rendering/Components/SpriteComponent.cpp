@@ -102,9 +102,9 @@ int CaledonEngine::SpriteComponent::GetLayer() const
 	return m_layer;
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- GetShapeType: Returns the primitive shape drawn (Square when the sprite isn't a shape) --- |
-------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- GetShapeType: Returns the primitive shape drawn --- |
+---------------------------------------------------------*/
 CaledonEngine::ShapeType CaledonEngine::SpriteComponent::GetShapeType() const
 {
 	const Shape* pShape = m_pSprite ? m_pSprite->GetShape() : nullptr;
@@ -132,10 +132,9 @@ CaledonEngine::Vector2f CaledonEngine::SpriteComponent::GetSize() const
 	return Vector2f{ static_cast<float>(pShape->GetWidth()), static_cast<float>(pShape->GetHeight()) };
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- SetSize: Sets the size of the shape, in pixels (rounded, and at least 1x1). The sprite is --- |
-| ---          rebuilt, because it works out its own size from the shape when it is created     --- |
----------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- SetSize: Sets the size of the shape, in pixels --- |
+--------------------------------------------------------*/
 void CaledonEngine::SpriteComponent::SetSize(const Vector2f& size)
 {
 	const int width = std::max(1, static_cast<int>(std::lround(size.x)));
@@ -143,9 +142,9 @@ void CaledonEngine::SpriteComponent::SetSize(const Vector2f& size)
 	RebuildShape(GetShapeType(), width, height, GetShapeColor());
 }
 
-/*------------------------------------------------------------------------------
-| --- GetShapeColor: Returns the color of the shape (the tint is GetColor) --- |
-------------------------------------------------------------------------------*/
+/*-------------------------------------------------------
+| --- GetShapeColor: Returns the color of the shape --- |
+-------------------------------------------------------*/
 CaledonEngine::Color CaledonEngine::SpriteComponent::GetShapeColor() const
 {
 	const Shape* pShape = m_pSprite ? m_pSprite->GetShape() : nullptr;
@@ -171,10 +170,9 @@ const std::string& CaledonEngine::SpriteComponent::GetTexturePath() const noexce
 	return m_texturePath;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- SetTexturePath: Sets the path of the texture to draw. It is only stored (and saved with   --- |
-| ---                 the scene) for now; loading textures comes with assets, a later milestone --- |
----------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- SetTexturePath: Sets the path of the texture to draw --- |
+--------------------------------------------------------------*/
 void CaledonEngine::SpriteComponent::SetTexturePath(const std::string& texturePath)
 {
 	m_texturePath = texturePath;
@@ -188,9 +186,9 @@ int CaledonEngine::SpriteComponent::GetPixelsPerUnit() const
 	return m_pSprite ? m_pSprite->GetPixelsPerUnit() : 100;
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- SetPixelsPerUnit: Sets how many of the sprite's pixels make one world unit (at least 1) --- |
--------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------
+| --- SetPixelsPerUnit: Sets how many of the sprite's pixels make one world unit --- |
+------------------------------------------------------------------------------------*/
 void CaledonEngine::SpriteComponent::SetPixelsPerUnit(int pixelsPerUnit)
 {
 	if (m_pSprite)
@@ -199,11 +197,9 @@ void CaledonEngine::SpriteComponent::SetPixelsPerUnit(int pixelsPerUnit)
 	}
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- GetLocalBounds: Returns the sprite's rectangle in its GameObject's local space, in units --- |
-| ---                 ({ left, bottom, width, height }, +y up). The pivot is the local origin: --- |
-| ---                 (0, 0) puts it at the bottom-left corner, (0.5, 0.5) at the center       --- |
---------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------
+| --- GetLocalBounds: Returns the sprite's rectangle in its GameObject's local space --- |
+----------------------------------------------------------------------------------------*/
 CaledonEngine::RectFloat CaledonEngine::SpriteComponent::GetLocalBounds() const
 {
 	if (!m_pSprite)
@@ -217,13 +213,14 @@ CaledonEngine::RectFloat CaledonEngine::SpriteComponent::GetLocalBounds() const
 	return RectFloat{ -pivot.x * width, -pivot.y * height, width, height };
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*----------------------------------------------------------------------------------------------------
-| --- RebuildShape: Replaces the sprite with a new primitive shape, keeping its pivot and pixels --- |
-| ---               per unit (and whether the old shape was filled)                              --- |
-----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------------------
+| --- RebuildShape: Replaces the sprite with a new primitive shape, keeping its pivot and pixels per unit --- |
+-------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::SpriteComponent::RebuildShape(ShapeType type, int width, int height, const Color& color)
 {
 	width = std::max(1, width);
@@ -235,13 +232,13 @@ void CaledonEngine::SpriteComponent::RebuildShape(ShapeType type, int width, int
 	std::unique_ptr<Shape> pShape;
 	switch (type)
 	{
-	case ShapeType::kCircle:	pShape = std::make_unique<Circle>(color, width / 2, isFilled);		break;
+	case ShapeType::kCircle:	pShape = std::make_unique<Circle>(color, width / 2, isFilled);			break;
 	case ShapeType::kTriangle:	pShape = std::make_unique<Triangle>(color, width, height, isFilled);	break;
-	case ShapeType::kCapsule:	pShape = std::make_unique<Capsule>(color, width, height, isFilled);	break;
+	case ShapeType::kCapsule:	pShape = std::make_unique<Capsule>(color, width, height, isFilled);		break;
 	case ShapeType::kSquare:
-	default:					pShape = std::make_unique<Square>(color, width, isFilled);			break;
+	default:					pShape = std::make_unique<Square>(color, width, isFilled);				break;
 	}
-	pShape->SetSize(width, height);															// Circle and Square take one size; this makes ovals and rectangles
+	pShape->SetSize(width, height);
 
 	std::unique_ptr<Sprite> pSprite = Sprite::CreateFromShape(std::move(pShape), m_pSprite ? m_pSprite->GetPixelsPerUnit() : 100);
 	if (m_pSprite)

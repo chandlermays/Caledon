@@ -10,10 +10,19 @@
 
 namespace CaledonEngine
 {
-	/*-----------------------------------------------------------------------------------------------
-	| --- InputActionMap: Contains the actions maps and the input actions within those maps,	--- |
-	| ---				  to define the input actions and their mappings to keys/buttons        --- |
-	-----------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| InputActions
+	| ------------------------------------
+	| Role:
+	|	Serves as a container for named InputActionMaps, representing a collection of input contexts and
+	|	their associated InputActions.
+	|
+	| Responsibility:
+	|	Stores, retrieves, and removes InputActionMaps by name, while controlling whether the collection
+	|	of input actions is enabled or disabled. Provides access to its contained maps and individual
+	|	InputActions, allowing input contexts and their bindings to be organized and managed as a single
+	|	asset.
+	---------------------------------------------------------------------------------------------------*/
 	class InputActions
 	{
 	private:

@@ -14,12 +14,35 @@ namespace CaledonEngine
 	class Texture;
 	class Shape;
 
+	/*--------------------------------------------------------------------------------------------------
+	| SpriteType
+	| ------------------------------------
+	| Role:
+	|	Identifies the kind of visual resource represented by a Sprite.
+	|
+	| Responsibility:
+	|	Distinguishes sprites backed by texture resources from those backed by primitive Shape objects,
+	|	allowing Sprite to select the appropriate resource and dimension-handling behavior.
+	--------------------------------------------------------------------------------------------------*/
 	enum class SpriteType
 	{
 		kTexture,
 		kPrimitive
 	};
 
+	/*--------------------------------------------------------------------------------------------------
+	| Sprite
+	| ------------------------------------
+	| Role:
+	|	Represents a 2D visual resource that can be rendered from either a texture region or a
+	|	primitive Shape.
+	|
+	| Responsibility:
+	|	Owns or references the underlying visual resource and maintains its pivot, pixel dimensions,
+	|	pixels-per-unit scale, and resulting world-space size. Provides factory methods for creating
+	|	texture-backed and shape-backed sprites, along with accessors for their rendering properties
+	|	and resource data.
+	--------------------------------------------------------------------------------------------------*/
 	class Sprite
 	{
 	private:

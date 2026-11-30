@@ -89,10 +89,9 @@ namespace
 		return physics;
 	}
 
-	/*----------------------------------------------------------------------------------------------------
-	| --- PhysicsFromJson: Reads the physics settings; a missing key keeps its default, a bad one is --- |
-	| ---                  skipped with a warning                                                    --- |
-	----------------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------------------------------
+	| --- PhysicsFromJson: Reads the physics settings; a missing key keeps its default, a bad one is skipped with a warning --- |
+	---------------------------------------------------------------------------------------------------------------------------*/
 	Physics2DSettings PhysicsFromJson(const Json& physics, std::vector<std::string>& warnings)
 	{
 		Physics2DSettings settings{};
@@ -187,10 +186,9 @@ namespace
 		return settings;
 	}
 
-	/*---------------------------------------------------------------------------------------------------
-	| --- MainCameraToJson: The starter scene's "Main Camera" GameObject, in the scene file format  --- |
-	| ---                   (SceneSerializer), with a fresh random ID and Camera2D's default values --- |
-	---------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+	| --- MainCameraToJson: The starter scene's "Main Camera" GameObject, in the scene file format (SceneSerializer), with a fresh random ID and Camera2D's default values --- |
+	--------------------------------------------------------------------------------------------------------------------------------------------------------------------------*/
 	Json MainCameraToJson()
 	{
 		std::random_device seed;
@@ -245,6 +243,8 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
@@ -266,10 +266,9 @@ bool CaledonEngine::Project::IsValidName(std::string_view name)
 	return name.back() != '.' && name.back() != ' ' && name.front() != ' ';
 }
 
-/*------------------------------------------------------------------------------------------------------
-| --- Create: Makes <parentFolder>/<name>/ with the manifest, Assets/Scenes/Main.scene (scenes[0]) --- |
-| ---         and a .gitignore. Fails without touching anything if the folder already has files    --- |
-------------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------------------------
+| --- Create: Makes <parentFolder>/<name>/ with the manifest, Assets/Scenes/Main.scene (scenes[0]) and a .gitignore --- |
+-----------------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Project::Create(const std::filesystem::path& parentFolder, const std::string& name, Project& outProject, std::string& outError)
 {
 	if (!IsValidName(name))
@@ -335,10 +334,9 @@ bool CaledonEngine::Project::Create(const std::filesystem::path& parentFolder, c
 	return true;
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- Load: Reads a manifest. Returns false only if the file can't be read or isn't a project; --- |
-| ---       anything else wrong (a bad value, an unknown key) becomes a warning                --- |
---------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------
+| --- Load: Reads a manifest. Returns false only if the file can't be read or isn't a project --- |
+-------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Project::Load(const std::filesystem::path& manifestPath)
 {
 	*this = Project{};
@@ -510,10 +508,9 @@ std::filesystem::path CaledonEngine::Project::Resolve(const AssetPath& assetPath
 	return Resolve(std::string_view{ assetPath.GetString() });
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- MakeAssetPath: Turns an absolute path inside the project into an AssetPath (empty if it --- |
-| ---                is outside the project folder)                                           --- |
--------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------
+| --- MakeAssetPath: Turns an absolute path inside the project into an AssetPath --- |
+------------------------------------------------------------------------------------*/
 CaledonEngine::AssetPath CaledonEngine::Project::MakeAssetPath(const std::filesystem::path& absolutePath) const
 {
 	const AssetPath path{ JsonFile::PathToText(absolutePath.lexically_normal().lexically_relative(GetRootDirectory())) };
@@ -560,10 +557,9 @@ void CaledonEngine::Project::SetModulePath(std::string relativePath)
 	m_modulePath = std::move(relativePath);
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- ResolveModulePath: Returns the module's absolute path, with every {Configuration} replaced --- |
-| ---                    by the given configuration (empty if there is no module)                --- |
-----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------------------------------------
+| --- ResolveModulePath: Returns the module's absolute path, with every {Configuration} replaced by the given configuration --- |
+-------------------------------------------------------------------------------------------------------------------------------*/
 std::filesystem::path CaledonEngine::Project::ResolveModulePath(std::string_view configuration) const
 {
 	if (!HasModule())
@@ -622,10 +618,9 @@ bool CaledonEngine::Project::RemoveScene(const AssetPath& scene)
 	return true;
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- RemoveScenesUnder: Takes off every scene that is the path or inside it (a deleted file --- |
-| ---                    or folder); returns how many were taken off                         --- |
-------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------------
+| --- RemoveScenesUnder: Takes off every scene that is the path or inside it (for deletes); returns how many --- |
+----------------------------------------------------------------------------------------------------------------*/
 std::size_t CaledonEngine::Project::RemoveScenesUnder(const AssetPath& fileOrFolder)
 {
 	const std::size_t before = m_scenes.size();
@@ -634,10 +629,9 @@ std::size_t CaledonEngine::Project::RemoveScenesUnder(const AssetPath& fileOrFol
 	return before - m_scenes.size();
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- RebaseScenes: Updates every scene that is 'from' or inside it (a renamed or moved file --- |
-| ---               or folder), keeping the list's order; returns how many changed           --- |
-------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------------------
+| --- RebaseScenes: Updates every scene that is 'from' or inside it (for renames and moves); returns how many --- |
+-----------------------------------------------------------------------------------------------------------------*/
 std::size_t CaledonEngine::Project::RebaseScenes(const AssetPath& from, const AssetPath& to)
 {
 	std::size_t count = 0;
@@ -706,10 +700,9 @@ int CaledonEngine::Project::GetReferenceHeight() const noexcept
 	return m_referenceHeight;
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- SetReferenceResolution: Sets the reference resolution the cameras take their aspect from --- |
-| ---                         (false, and unchanged, unless both are 1 or more)                --- |
---------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------------------
+| --- SetReferenceResolution: Sets the reference resolution (false, and unchanged, unless both are 1 or more) --- |
+-----------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Project::SetReferenceResolution(int width, int height)
 {
 	if (width < 1 || height < 1)

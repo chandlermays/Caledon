@@ -4,8 +4,9 @@
 ------------------------------*/
 
 #include "LayerRegistry.h"
-#include "../Engine/EngineContext.h"
-#include "../Engine/LoggingSubsystem.h"
+
+#include "Systems/Engine/EngineContext.h"
+#include "Systems/Engine/LoggingSubsystem.h"
 
 namespace
 {
@@ -29,8 +30,7 @@ namespace
 -----------------------------------------------------------------------*/
 CaledonEngine::LayerRegistry::LayerRegistry()
 	: m_pContext{ nullptr }
-{
-}
+{ }
 
 /*-------------------------------------------------
 | --- Name: Returns the name of the subsystem --- |

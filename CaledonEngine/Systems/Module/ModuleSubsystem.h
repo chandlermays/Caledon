@@ -4,9 +4,9 @@
 ------------------------------*/
 #pragma once
 
-#include "../Engine/ISubsystem.h"
-#include "../Module/DynamicLibrary.h"
-#include "../Module/ModuleInterface.h"
+#include "Systems/Engine/ISubsystem.h"
+#include "Systems/Module/DynamicLibrary.h"
+#include "Systems/Module/ModuleInterface.h"
 
 #include <cstdint>
 #include <string>
@@ -19,9 +19,18 @@ namespace CaledonEngine
 	class EngineContext;
 	class InputSubsystem;
 
-	/*----------------------------------------------------------------------
-	| --- ModuleStatus: What happened to the game module in Initialize --- |
-	----------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| ModuleStatus
+	| ------------------------------------
+	| Role:
+	|	Defines the initialization outcome of a dynamically loaded game module.
+	|
+	| Responsibility:
+	|	Provides status values distinguishing between an unconfigured module, a successfully loaded
+	|	and registered module, a missing module library, and a module that failed during initialization.
+	|	Allows the engine and Editor to determine whether a game module is available and whether
+	|	initialization encountered a failure.
+	---------------------------------------------------------------------------------------------------*/
 	enum class ModuleStatus
 	{
 		NotConfigured,																		// No module path was given (built-in Components only)
@@ -30,9 +39,18 @@ namespace CaledonEngine
 		Failed																				// The file is there, but a step below failed
 	};
 
-	/*---------------------------------------------------------------------------
-	| --- ModuleFailureStep: The step a Missing or Failed module stopped at --- |
-	---------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| ModuleFailureStep
+	| ------------------------------------
+	| Role:
+	|	Identifies the initialization stage at which a dynamically loaded game module failed.
+	|
+	| Responsibility:
+	|	Provides failure identifiers for library loading, exported function validation, interface
+	|	version verification, and module registration. Distinguishes between the individual stages
+	|	of module initialization, allowing the engine to record and report the specific cause of a
+	|	module loading failure.
+	---------------------------------------------------------------------------------------------------*/
 	enum class ModuleFailureStep
 	{
 		None,																				// Nothing failed
@@ -42,9 +60,20 @@ namespace CaledonEngine
 		Register																			// Its Register function returned false
 	};
 
-	/*---------------------------------------------------------------------------
-	| --- ModuleFailure: Why the module didn't load, kept for the Editor UI --- |
-	---------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| ModuleFailure
+	| ------------------------------------
+	| Role:
+	|	Stores diagnostic information describing why a dynamically loaded game module failed to
+	|	initialize.
+	|
+	| Responsibility:
+	|	Records the initialization stage where the failure occurred, the module library path, the
+	|	operating system error code when loading fails, and the version reported by the module when
+	|	an interface version mismatch occurs. Provides a descriptive message for logging and Editor
+	|	display, allowing module initialization failures to be inspected and communicated without
+	|	relying solely on log output.
+	---------------------------------------------------------------------------------------------------*/
 	struct ModuleFailure
 	{
 		ModuleFailureStep step = ModuleFailureStep::None;									// The step that failed
@@ -56,18 +85,18 @@ namespace CaledonEngine
 
 	const char* ToString(ModuleStatus status) noexcept;										// Returns the status's name, for logs and the Editor
 
-	/*--------------------------------------------------------------------------------------------------
-	| --- ModuleSubsystem: Loads the game module (.dll) and connects it to the engine. The module  --- |
-	| ---                  exports a version, a register and an unregister function; on load it    --- |
-	| ---                  is given a Host of callbacks it uses to register its Components and     --- |
-	| ---                  hand over its InputActions. Teardown undoes all of it before the        --- |
-	| ---                  library is unloaded, so nothing in the engine points into unloaded code --- |
-	| ---                                                                                          --- |
-	| ---                  A module that is Missing or Failed is torn down and its status and      --- |
-	| ---                  failure are kept. If it isRequired (the Game), Initialize then fails    --- |
-	| ---                  and the engine stops; if not (the Editor), Initialize succeeds so the   --- |
-	| ---                  project still opens, with the module's Components as MissingComponents  --- |
-	--------------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| ModuleSubsystem
+	| ------------------------------------
+	| Role:
+	|	Serves as the engine's integration point for a dynamically loaded game module.
+	|
+	| Responsibility:
+	|	Loads and validates the game module, establishes the module interface, and facilitates the
+	|	registration of game Components and InputActions with the engine. Manages the module's lifecycle,
+	|	including registration cleanup and library unloading, while handling load and initialization failures
+	|	according to whether the module is required.
+	---------------------------------------------------------------------------------------------------*/
 	class ModuleSubsystem : public ISubsystem
 	{
 	private:
@@ -84,9 +113,14 @@ namespace CaledonEngine
 		ModuleStatus m_status;																// What happened in Initialize
 		ModuleFailure m_failure;															// Why the module didn't load (step None if it did)
 
-		static bool HostRegisterComponent(void* user, const char* name, Component* (*create)(), ModuleInterface::DescribeFunc describe);	// Host callback: registers one of the module's Components and its properties
+		static bool HostRegisterComponent(void* user, const char* name,
+			Component* (*create)(), ModuleInterface::DescribeFunc describe);				// Host callback: registers one of the module's Components and its properties
+		
 		static void HostSetInputActions(void* user, InputActions* pActions);				// Host callback: hands the module's InputActions to the InputSubsystem
-		bool Fail(ModuleStatus status, ModuleFailureStep step, std::string message, unsigned long osErrorCode = 0, std::uint32_t moduleVersion = 0);	// Records a failure, tears down, and returns what Initialize should
+		
+		bool Fail(ModuleStatus status, ModuleFailureStep step, std::string message,
+			unsigned long osErrorCode = 0, std::uint32_t moduleVersion = 0);				// Records a failure, tears down, and returns what Initialize should
+		
 		void Teardown() noexcept;															// Undoes everything the module registered and unloads it
 
 	public:

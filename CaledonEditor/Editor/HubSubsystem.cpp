@@ -8,7 +8,7 @@
 #include "CaledonEngine/Systems/Engine/EngineVersion.h"
 #include "CaledonEngine/Systems/Engine/LoggingSubsystem.h"
 #include "CaledonEngine/Systems/Input/Input.h"
-#include "CaledonEngine/Systems/Input/InputManager.h"
+#include "CaledonEngine/Systems/Input/InputSubsystem.h"
 #include "CaledonEngine/Systems/Project/Project.h"
 #include "CaledonEngine/Systems/Rendering/Renderer.h"
 #include "CaledonEngine/Systems/Rendering/RenderingSubsystem.h"

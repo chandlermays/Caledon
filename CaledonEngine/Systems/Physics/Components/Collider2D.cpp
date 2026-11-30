@@ -115,8 +115,7 @@ CaledonEngine::Collider2D::Collider2D()
 	, m_compositeCapable{ false }
 	, m_compositeOperation{ CompositeOperation::None }
 	, m_errorState{ ColliderErrorState2D::None }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |

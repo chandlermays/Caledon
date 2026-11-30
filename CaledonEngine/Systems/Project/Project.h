@@ -41,11 +41,26 @@
 ---------------------------------------------------------------------------------------------------------*/
 namespace CaledonEngine
 {
-	/*-----------------------------------------------------------------------------------------------
-	| --- Project: A game project's manifest: its name, its optional game module, its ordered   --- |
-	| ---          scene list and its physics settings. The Editor and the Game both read it at --- |
-	| ---          startup, so the module path and physics settings come from one place         --- |
-	-----------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| Project
+	| ------------------------------------
+	| Role:
+	|	Represents a Caledon Engine game project and manages the manifest that defines its
+	|	configuration, content, and build-related settings.
+	|
+	| Responsibility:
+	|	Creates, loads, and saves project manifests, maintaining the project name, engine version,
+	|	optional game module path, ordered scene list, reference resolution, and project-wide physics
+	|	settings. Serializes and deserializes project configuration through JSON, preserving default
+	|	values when settings are absent and reporting invalid or unrecognized manifest data through
+	|	warnings. Provides utilities for resolving project-relative paths, converting between
+	|	absolute paths and AssetPath values, and resolving configuration-specific game module paths.
+	|	Manages the scene list in build order, supporting startup scene selection, duplicate
+	|	prevention, removal, and path updates when project files or folders are moved or renamed.
+	|	Initializes new projects with the required directory structure, a starter scene containing
+	|	a Main Camera, and a .gitignore file. Maintains the project format version and default
+	|	reference resolution used when creating or loading project manifests.
+	---------------------------------------------------------------------------------------------------*/
 	class Project
 	{
 	private:
@@ -54,8 +69,8 @@ namespace CaledonEngine
 		std::string m_engineVersion;																			// The engine version that last saved the manifest
 		std::string m_modulePath;																				// The game module, relative to the root (empty = no module)
 		std::vector<AssetPath> m_scenes;																		// The scenes in build order
-		int m_referenceWidth = kDefaultReferenceWidth;																					// The reference resolution's width (the cameras' aspect is width / height)
-		int m_referenceHeight = kDefaultReferenceHeight;																					// The reference resolution's height
+		int m_referenceWidth = kDefaultReferenceWidth;															// The reference resolution's width (the cameras' aspect is width / height)
+		int m_referenceHeight = kDefaultReferenceHeight;														// The reference resolution's height
 		Physics2DSettings m_physics;																			// The project-wide physics settings
 		std::vector<std::string> m_warnings;																	// The warnings from the last load or save
 
@@ -66,7 +81,7 @@ namespace CaledonEngine
 		static constexpr std::string_view kStartupSceneName = "Main";											// The starter scene's name
 		static constexpr std::string_view kConfigurationToken = "{Configuration}";								// Replaced in the module path with the build configuration
 
-		static constexpr int kDefaultReferenceWidth = 1920;													// The reference resolution New Project writes, and the one used when the file has none
+		static constexpr int kDefaultReferenceWidth = 1920;														// The reference resolution New Project writes, and the one used when the file has none
 		static constexpr int kDefaultReferenceHeight = 1080;													// (16:9)
 
 		Project() = default;																					// Constructor
@@ -104,9 +119,9 @@ namespace CaledonEngine
 		AssetPath GetStartupScene() const;																		// Returns scenes[0] (empty if there are no scenes)
 		std::filesystem::path GetStartupScenePath() const;														// Returns scenes[0] as an absolute path (empty if there are no scenes)
 
-		int GetReferenceWidth() const noexcept;															// Returns the reference resolution's width
-		int GetReferenceHeight() const noexcept;														// Returns the reference resolution's height
-		bool SetReferenceResolution(int width, int height);												// Sets the reference resolution (false, and unchanged, unless both are 1 or more)
+		int GetReferenceWidth() const noexcept;																	// Returns the reference resolution's width
+		int GetReferenceHeight() const noexcept;																// Returns the reference resolution's height
+		bool SetReferenceResolution(int width, int height);														// Sets the reference resolution (false, and unchanged, unless both are 1 or more)
 
 		const Physics2DSettings& GetPhysicsSettings() const noexcept;											// Returns the project-wide physics settings
 		void SetPhysicsSettings(const Physics2DSettings& settings);												// Sets the project-wide physics settings

@@ -20,14 +20,31 @@
 #include <span>
 #include <vector>
 
-// Owns all 2D physics component objects added to it and can perform a simulation of them as well as execute queries against them
-// All of this functionality is isolated from any other physics Scene. Using this, multiple independent physics Scenes can coexist
-
 namespace CaledonEngine
 {
 	class Collider2D;
 	class RigidBody2D;
 
+	/*---------------------------------------------------------------------------------------------------
+	| PhysicsScene2D
+	| ------------------------------------
+	| Role:
+	|	Manages an independent two-dimensional physics simulation, including its registered rigid
+	|	bodies, colliders, contacts, and collision queries.
+	|
+	| Responsibility:
+	|	Maintains the physics objects participating in the scene and coordinates their registration,
+	|	transform synchronization, collision detection, contact generation, and simulation execution.
+	|	Integrates rigid body velocities and positions, resolves contact constraints, manages body
+	|	sleeping and wake-up behavior, and dispatches collision and trigger lifecycle callbacks.
+	|	Tracks contacts across simulation steps to distinguish between newly created, persistent,
+	|	and ended interactions while preserving accumulated impulses for warm starting. Supports
+	|	configurable simulation sub-stepping and layer-based simulation filtering. Provides raycasts,
+	|	linecasts, shape casts, overlap queries, closest-point calculations, and collider distance
+	|	queries through its registered colliders. Supports deferred registration of bodies and
+	|	colliders during simulation to prevent modifications to active iteration sequences, and
+	|	synchronizes collider geometry when transforms change outside active simulation.
+	---------------------------------------------------------------------------------------------------*/
 	class PhysicsScene2D final
 	{
 	private:
@@ -73,17 +90,17 @@ namespace CaledonEngine
 		PhysicsScene2D(PhysicsScene2D&&) = delete;																												// Prevent move-construction
 		PhysicsScene2D& operator=(PhysicsScene2D&&) = delete;																									// Prevent move-assignment
 
-		const Physics2DSettings& GetSettings() const noexcept { return *m_pSettings; }															// Returns the shared physics settings this PhysicsScene2D simulates with
+		const Physics2DSettings& GetSettings() const noexcept				{ return *m_pSettings; }															// Returns the shared physics settings this PhysicsScene2D simulates with
 
-		int GetSubStepCount() const noexcept { return m_subStepCount; }															// Returns the number of simulation sub-steps from the last step
-		float GetSubStepLostTime() const noexcept { return m_subStepLostTime; }														// Returns the amount of simulation time lost during sub-stepping
+		int GetSubStepCount() const noexcept								{ return m_subStepCount; }															// Returns the number of simulation sub-steps from the last step
+		float GetSubStepLostTime() const noexcept							{ return m_subStepLostTime; }														// Returns the amount of simulation time lost during sub-stepping
 
-		int GetColliderCount() const noexcept { return static_cast<int>(m_registeredColliders.size()); }							// Returns the total number of registered Collider2D in this PhysicsScene2D
-		int GetBodyCount() const noexcept { return static_cast<int>(m_registeredBodies.size()); }								// Returns the total number of registered RigidBody2D in this PhysicsScene2D
+		int GetColliderCount() const noexcept								{ return static_cast<int>(m_registeredColliders.size()); }							// Returns the total number of registered Collider2D in this PhysicsScene2D
+		int GetBodyCount() const noexcept									{ return static_cast<int>(m_registeredBodies.size()); }								// Returns the total number of registered RigidBody2D in this PhysicsScene2D
 
-		bool IsEmpty() const noexcept { return m_registeredColliders.empty() && m_registeredBodies.empty(); }				// Checks whether this PhysicsScene2D contains any Collider2D or RigidBody2D
-		bool IsValid() const noexcept { return m_isValid; }																// Checks whether this PhysicsScene2D is valid and active
-		void Invalidate() noexcept { m_isValid = false; }																// Marks this PhysicsScene2D as invalid
+		bool IsEmpty() const noexcept										{ return m_registeredColliders.empty() && m_registeredBodies.empty(); }				// Checks whether this PhysicsScene2D contains any Collider2D or RigidBody2D
+		bool IsValid() const noexcept										{ return m_isValid; }																// Checks whether this PhysicsScene2D is valid and active
+		void Invalidate() noexcept											{ m_isValid = false; }																// Marks this PhysicsScene2D as invalid
 
 		bool AddCollider(Collider2D* pCollider);																												// Adds a Collider2D to this PhysicsScene2D
 		bool RemoveCollider(Collider2D* pCollider);																												// Removes a Collider2D from this PhysicsScene2D
@@ -94,8 +111,8 @@ namespace CaledonEngine
 		bool GetIgnoreCollision(const Collider2D* pCollider1, const Collider2D* pCollider2) const;																// Checks whether collision between two Collider2D are to be ignored
 		void SetIgnoreCollision(Collider2D* pCollider1, Collider2D* pCollider2, bool ignore = true);															// Sets a collision between two Collider2D to be ignored (or not)
 
-		const std::vector<Contact2D>& GetContactList() const noexcept { return m_contacts; }																// Returns all of the Contact2D of the latest step
-		const std::vector<Contact2D>& GetEndedContacts() const noexcept { return m_endedContacts; }															// Returns all of the Contact2D that ended in the latest step
+		const std::vector<Contact2D>& GetContactList() const noexcept		{ return m_contacts; }																// Returns all of the Contact2D of the latest step
+		const std::vector<Contact2D>& GetEndedContacts() const noexcept		{ return m_endedContacts; }															// Returns all of the Contact2D that ended in the latest step
 
 		int GetContacts(const Collider2D* pCollider, const ContactFilter2D& contactFilter, std::span<ContactPoint2D> contacts) const;							// Retrieves all of the ContactPoint2D with the given Collider2D, with the results filtered by the ContactFilter2D
 		int GetContactColliders(const Collider2D* pCollider, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const;					// Retrieves all of the unique Collider2D in contact with the given Collider2D, with the results filtered by the ContactFilter2D

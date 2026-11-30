@@ -10,11 +10,6 @@
 #include <span>
 #include <vector>
 
-// Contains collision details for 2D physics callbacks, including the involved colliders,
-// rigid bodies, and contact points.
-// Exposed scene objects are non-owning pointers valid only for the duration of the callback.
-// Do not retain Collision2D references across frames.
-
 namespace CaledonEngine
 {
 	class Collider2D;
@@ -22,6 +17,22 @@ namespace CaledonEngine
 	class RigidBody2D;
 	class Transform;
 
+	/*---------------------------------------------------------------------------------------------------
+	| Collision2D
+	| ------------------------------------
+	| Role:
+	|	Encapsulates the collision information provided to Collider2D collision callbacks, representing
+	|	the interaction between two colliders and their associated rigid bodies.
+	|
+	| Responsibility:
+	|	Provides access to the colliders, rigid bodies, relative velocity, and contact points involved
+	|	in a collision event. Exposes the incoming collider's associated GameObject and Transform,
+	|	allowing collision callbacks to interact with the owning scene object. Supports retrieving
+	|	contact information through indexed access, spans, or copying into caller-provided storage,
+	|	and allows collision callbacks to enable or disable the collision response. Reuses contact
+	|	storage when reset for another collision event and maintains non-owning references to scene
+	|	objects that are valid only for the duration of the callback.
+	---------------------------------------------------------------------------------------------------*/
 	class Collision2D
 	{
 	private:
@@ -34,7 +45,10 @@ namespace CaledonEngine
 		bool m_enabled;																												// Whether the collision is enabled (can be disabled in callbacks to ignore the collision)
 
 	public:
-		Collision2D(Collider2D* pCollider, Collider2D* pOtherCollider,																// Constructor
+		/*---------------------
+		| --- Constructor --- |
+		---------------------*/
+		Collision2D(Collider2D* pCollider, Collider2D* pOtherCollider,
 			RigidBody2D* pRigidBody, RigidBody2D* pOtherRigidBody,
 			const Vector2f& relativeVelocity)
 			: m_pCollider{ pCollider }
@@ -45,7 +59,10 @@ namespace CaledonEngine
 			, m_enabled{ true }
 		{ }
 
-		void Reset(Collider2D* pCollider, Collider2D* pOtherCollider,																// Reuses this object for another callback (keeps the contact storage)
+		/*------------------------------------------------------------------------------------
+		| --- Reset: Reuses this object for another callback (keeps the contact storage) --- |
+		------------------------------------------------------------------------------------*/
+		void Reset(Collider2D* pCollider, Collider2D* pOtherCollider,
 			RigidBody2D* pRigidBody, RigidBody2D* pOtherRigidBody, const Vector2f& relativeVelocity)
 		{
 			m_pCollider = pCollider;

@@ -9,28 +9,23 @@
 
 #include <span>
 
-// Pure geometry queries on shapes that are ALREADY in world space (see Collider2D::GetShapes)
-//
-// These functions know nothing about colliders, scenes or layers. They only answer geometric questions about one or two shapes,
-// which keeps them easy to test on their own.
-//
-// Supported shapes (everything else is reported as unsupported, see IsSupported):
-// * Circle  : one vertex (the center) plus a radius
-// * Polygon : three or more vertices forming a CONVEX, COUNTER-CLOCKWISE polygon. The radius rounds the corners (the polygon grows by the radius on every side)
-// * Capsule : two distinct vertices (the centers of the two end circles) plus a radius. It is handled as a rounded polygon that has only two
-//             corners: the "polygon" is the segment between the vertices, and the radius grows it into a capsule. Its two "edges" are the same
-//             segment seen from both sides (opposite normals), so every routine that walks the edges of a polygon works for it as well
-// * Edges   : exactly two distinct vertices (ONE segment) and a radius that may be zero. Handled like a capsule, so it is two-sided. A chain of
-//             several edges is not convex, so the caller adds it as one Edges shape per segment (EdgeCollider2D does). Edges have no mass
-//
-// Conventions
-// * A shape includes its boundary: touching counts as overlapping
-// * "Perimeter" means the outer surface of the shape, including the rounding added by the radius
-
 namespace CaledonEngine
 {
 	class PhysicsShapeGroup2D;
 
+	/*---------------------------------------------------------------------------------------------------
+	| SegmentClosestPoints2D
+	| ------------------------------------
+	| Role:
+	|	Encapsulates the closest pair of points calculated between two line segments in two-dimensional
+	|	space.
+	|
+	| Responsibility:
+	|	Stores the normalized segment parameters identifying the closest positions along each segment,
+	|	along with the corresponding points on both segments. Provides the geometric result used by
+	|	shape-distance calculations and other queries that require the shortest distance between
+	|	line segments.
+	---------------------------------------------------------------------------------------------------*/
 	struct SegmentClosestPoints2D																														// The closest pair of points on two segments
 	{
 		float s = 0.0f;																																	// Parameter of pointOnFirst along the first segment (0 at p1, 1 at q1)
@@ -39,6 +34,20 @@ namespace CaledonEngine
 		Vector2f pointOnSecond{ };																														// The closest point on the second segment (p2 -> q2)
 	};
 
+	/*---------------------------------------------------------------------------------------------------
+	| ShapeView2D
+	| ------------------------------------
+	| Role:
+	|	Provides a lightweight, non-owning view of a physics shape for use by two-dimensional geometry
+	|	queries.
+	|
+	| Responsibility:
+	|	Describes a shape through its geometric type, a read-only span of vertices representing its
+	|	core geometry, and its collision or rounding radius. Provides a common representation for
+	|	geometry operations without requiring access to the owning PhysicsShapeGroup2D, collider,
+	|	rigid body, or scene. Relies on the underlying vertex storage remaining valid for the lifetime
+	|	of the view.
+	---------------------------------------------------------------------------------------------------*/
 	struct ShapeView2D																																	// Lightweight read-only view of a physics shape for geometry queries
 	{
 		PhysicsShapeType2D type = PhysicsShapeType2D::Circle;																							// The type classification of the shape
@@ -46,6 +55,18 @@ namespace CaledonEngine
 		float radius = 0.0f;																															// Collision skin or rounding radius of the shape
 	};
 
+	/*---------------------------------------------------------------------------------------------------
+	| ShapeRayHit2D
+	| ------------------------------------
+	| Role:
+	|	Encapsulates the intersection details returned when a raycast detects a physics shape.
+	|
+	| Responsibility:
+	|	Stores the distance traveled along the ray before intersection, the world-space point on the
+	|	shape's surface where the ray hits, and the outward-facing surface normal at that location.
+	|	Provides the geometric hit information returned by ShapeQueries2D for use by physics queries
+	|	and collision-aware movement.
+	---------------------------------------------------------------------------------------------------*/
 	struct ShapeRayHit2D																																// Result data returned when a ray intersects a shape view
 	{
 		float distance = 0.0f;																															// Distance along the ray where the intersection occurred
@@ -53,6 +74,21 @@ namespace CaledonEngine
 		Vector2f normal{ };																																// Outward-facing surface normal at the hit point
 	};
 
+	/*---------------------------------------------------------------------------------------------------
+	| ShapeQueries2D
+	| ------------------------------------
+	| Role:
+	|	Provides foundational geometric queries and shape-validation operations for supported
+	|	two-dimensional physics shapes.
+	|
+	| Responsibility:
+	|	Creates lightweight shape views from PhysicsShapeGroup2D geometry and validates supported
+	|	shape configurations, including circles, convex polygons, capsules, and individual edge
+	|	segments. Provides point-overlap, shape-overlap, closest-perimeter-point, segment closest-point,
+	|	and raycast operations using world-space geometry and rounding radii. Establishes the shared
+	|	geometric query functionality used by higher-level physics operations without depending on
+	|	colliders, rigid bodies, scenes, or collision layers.
+	---------------------------------------------------------------------------------------------------*/
 	namespace ShapeQueries2D
 	{
 		ShapeView2D MakeView(const PhysicsShapeGroup2D& shapeGroup, int shapeIndex);																	// Creates a ShapeView2D descriptor for a specific shape index within a shape group

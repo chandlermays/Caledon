@@ -6,12 +6,23 @@
 
 #include <cstdint>
 
-// The physical behavior type of a RigidBody2D.
-// Controls the physical behavior of a RigidBody2D: how it should move, react to forces,
-// and interact with the rest of the physics simulation.
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| BodyType2D
+	| ------------------------------------
+	| Role:
+	|	Defines the physical behavior classification of a RigidBody2D within the two-dimensional
+	|	physics system.
+	|
+	| Responsibility:
+	|	Provides body types that determine how rigid bodies respond to forces and gravity, whether
+	|	their movement is driven by simulation or explicit control, and how they interact with other
+	|	body types during collision detection and contact processing. Distinguishes between dynamic
+	|	bodies that respond to physical forces, kinematic bodies whose movement is controlled
+	|	explicitly, and static bodies intended to remain stationary. Establishes the interaction rules
+	|	used by the physics system to determine collision and trigger behavior between body types.
+	---------------------------------------------------------------------------------------------------*/
 	enum class BodyType2D : uint8_t
 	{
 		// Reacts to gravity and applied forces. Should be moved using forces and never repositioned

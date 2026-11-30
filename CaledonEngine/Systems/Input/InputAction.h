@@ -9,21 +9,6 @@
 #include <vector>
 #include <functional>
 
-// This class represents the individual input actions and their action properties (action type, interactions, processors, etc.)
-
-// An InputAction has two types...
-// 1. Action Type: A Value action will start and perform when a control moves from its default value and then perform on every value change.
-// It will cancel when controls go back to default value. Also, when enabled, a Value action will respond right away to a control's current value.
-// It has a Control Type (any, axis, analog, integer, ...)
-
-// 2. Action Type: A Button action will start when a button is pressed and perform when the press threshold is reached. It will cancel when the button is
-// going below the release threshold. Also, if a button is already pressed when the action is enabled, the button has to be released first.
-// It has an Initial State Check flag (what this does is check controls bound to the action and if they are already actuated (ie. at non-default value),
-// the action will immediately be started and performed.)
-
-// Methods to add...
-// AddInteraction() - adds an interaction to the action (eg. Hold, Tap, etc.).
-
 namespace CaledonEngine
 {
 	class InputAction;
@@ -38,12 +23,18 @@ namespace CaledonEngine
 		kCanceled													// The action ended (the control returned to its default value)
 	};
 
+	/*-------------------------------------------------------------------------------------------
+	| --- ActionType: Specifies whether an input action responds to values or button states --- |
+	-------------------------------------------------------------------------------------------*/
 	enum class ActionType
 	{
 		kValue,														// Responds to value changes
 		kButton														// Responds to button presses/releases
 	};
 
+	/*-------------------------------------------------------------------------------
+	| --- ControlType: Identifies the kind of conhtrol an input actiopn accepts --- |
+	-------------------------------------------------------------------------------*/
 	enum class ControlType
 	{
 		kAny,														// Responds to any control type
@@ -51,6 +42,9 @@ namespace CaledonEngine
 		kVector2													// Responds to 2D vector controls
 	};
 
+	/*--------------------------------------------------------------------------------------
+	| --- InputBinding: Associates an input action with a keyboard key or mouse button --- |
+	--------------------------------------------------------------------------------------*/
 	struct InputBinding
 	{
 		KeyCode m_keyCode;											// Key code for keyboard input
@@ -61,6 +55,9 @@ namespace CaledonEngine
 		explicit InputBinding(MouseCode mouse);						// MouseCode Constructor
 	};
 
+	/*-------------------------------------------------------------------------------------------------
+	| --- CompositeBinding: Combines positive and negative input bindings for directional control --- |
+	-------------------------------------------------------------------------------------------------*/
 	struct CompositeBinding
 	{
 		std::vector<InputBinding> m_positiveBindings;				// Bindings for positive direction
@@ -88,11 +85,31 @@ namespace CaledonEngine
 		ActionCallback m_callback;									// The function to call
 	};
 
-	/*----------------------------------------------------------------------------------------------
-	| --- InputAction: Maps keyboard and mouse bindings to a named action, evaluates its       --- |
-	| ---              state and value, and notifies subscribers of started, performed,        --- |
-	| ---              canceled, and value-change events.                                      --- |
-	----------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| InputAction
+	| ------------------------------------
+	| Role:
+	|	Represents a named, configurable input action that maps one or more physical controls to an
+	|	action the game can respond to.
+	|
+	| Responsibility:
+	|	Defines an action's type, control type, bindings, and activation behavior. Evaluates input values
+	|	to determine action state transitions and notifies subscribers through started, performed,
+	|	canceled, and value-change callbacks.
+	|
+	|	Action Types:
+	|	1. Value: Starts and performs when a control moves away from its default value, performs on
+	|	   subsequent value changes, and cancels when it returns to its default value. Optionally checks
+	|	   the current control value when enabled.
+	|
+	|	2. Button: Starts when a button is pressed and performs when the press threshold is reached.
+	|	   Cancels when the button falls below the release threshold. Supports an initial state check
+	|	   for controls that are already actuated when enabled.
+	---------------------------------------------------------------------------------------------------*/
+
+// Methods to add...
+// AddInteraction() - adds an interaction to the action (eg. Hold, Tap, etc.).
+
 	class InputAction
 	{
 	private:

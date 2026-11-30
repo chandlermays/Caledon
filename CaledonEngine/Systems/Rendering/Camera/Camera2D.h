@@ -17,18 +17,17 @@ namespace CaledonEngine
 	class Scene;
 
 	/*--------------------------------------------------------------------------------------------------
-	| --- Camera2D: The game's view of the world: an orthographic camera at its GameObject's world --- |
-	| ---           position, showing orthographicSize units above and below it. Its width comes   --- |
-	| ---           from the project's reference resolution (aspect = width / height), and the     --- |
-	| ---           player letterboxes that shape into the window, filling it with the background  --- |
-	| ---           color first                                                                    --- |
-	| ---                                                                                          --- |
-	| ---           The main camera is the first active Camera2D with IsMain set, in hierarchy     --- |
-	| ---           order (roots in order, each followed by its children). The renderer warns when --- |
-	| ---           more than one qualifies, or none does (it then clears to black)                --- |
-	| ---                                                                                          --- |
-	| ---           Not yet: the camera's rotation is ignored (it always looks along the world's   --- |
-	| ---           axes), and the rest of the planned API is in the notes at the end of this file --- |
+	| Camera2D
+	| ------------------------------------
+	| Role:
+	|	Represents an orthographic 2D camera attached to a GameObject, defining the position, visible
+	|	world area, and background color used when rendering the scene.
+	|
+	| Responsibility:
+	|	Stores the camera's orthographic size, background color, and main-camera designation. Provides
+	|	the camera's world position and view dimensions, constructs a CameraView2D for a viewport, and
+	|	determines whether it can render. Also provides utilities for locating the scene's main camera
+	|	and creating a default Main Camera GameObject.
 	--------------------------------------------------------------------------------------------------*/
 	class Camera2D : public Component
 	{
@@ -70,45 +69,12 @@ namespace CaledonEngine
 	};
 }
 
-/*---------------------------------------------------------------------------------------------------------
-| Design notes (the planned Camera2D API). Implemented so far: orthographicSize, backgroundColor, main
-| (IsMain + FindMain), the world/screen conversions (CameraView2D) and GetOrthographicBounds (GetViewSize).
-| targetTexture is the Editor's job for now: its Game panel draws the main camera into its own Texture.
----------------------------------------------------------------------------------------------------------*/
-// A Camera is a device through which the player views the world
 
-// A screen space point is defined in pixels.
-// The bottom left of the screen is (0,0)
-// The top-right is (pixelWidth,pixelHeight)
-// The Z position is in world units from the Camera
-
-// A viewport space point is normalized and relative to the Camera.
-// The bottom-left of the Camera is (0,0)
-// The top-right is (1,1)
-// The z position is in world units from the Camera
-
-// A world space point is defined in global coordinates (i.e. Transform::GetPosition())
-
-//--------
-// Static Properties
-//--------
-// main															:						pointer/reference to the active primary Camera2D in the current scene (tagged or set as main)
-// allCameras													:						collection/vector of all currently enabled Camera2D components active in the scene
-// allCamerasCount												:						the number of currently active Camera2D instances
-//
 //--------
 // Properties
 //--------
-// orthographicSize												:						half the vertical size of the camera view in world units; controls zoom (defaults 5.0f)
-// aspect														:						aspect ratio of the target viewport (viewportWidth / viewportHeight)
-// backgroundColor												:						the 'Color' used to clear the render target background before rendering a frame
 // nearClipPlane												:						near depth plane distance (useful for layer ordering and sorting, once implemented)
 // farClipPlane													:						far depth plane distanec
-// pixelWidth													:						width of the camera's render viewport in piels (read-only)
-// pixelHeight													:						height of the camera's render viewport in pixels (read-only)
-// pixelRect													:						screen space rectangle definingwhere on the render target/window the camera draws
-// rect															:						normalized viewport coordinates (0.0f to 1.0f) defining render bounds relative to the render target
-// targetTexture												:						pointer to off-screen Texture render target (used by ViewportPanel to render scene output to an ImGui image)
 // cullingMask													:						bitmask to selectively exclude or include specific GameObject layers from rendering
 // 
 //--------

@@ -10,17 +10,22 @@
 
 #include <cmath>
 
-// Filters contact results by angle, layer, depth, and trigger state.
-// Angles are measured in world space, with 0° along +X and increasing counterclockwise.
-//
-// A default-constructed filter is equivalent to NoFilter().
-// IsFiltering*() returns true if a value would be excluded, false if kept.
-// Disabled filter options always return false, so their use* flags need not be checked.
-// Filtering operates on raw values, keeping the filter independent of scene objects.
-// Scene-facing overloads can be added when the required GameObject and Collider2D APIs exist.
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| ContactFilter2D
+	| ------------------------------------
+	| Role:
+	|	Defines configurable filtering criteria for two-dimensional physics contact and query results.
+	|
+	| Responsibility:
+	|	Provides filtering options for layer masks, depth ranges, contact normal angles, and trigger
+	|	colliders, allowing physics results to be selectively included or excluded based on configured
+	|	criteria. Supports enabling, configuring, and clearing individual filters, along with evaluating
+	|	raw values against the active filtering rules. Provides factory methods for creating unfiltered
+	|	and legacy-compatible filters, allowing physics queries and contact processing to share a
+	|	common filtering mechanism independent of scene objects.
+	---------------------------------------------------------------------------------------------------*/
 	struct ContactFilter2D
 	{
 		static constexpr float kNormalAngleUpperLimit = 359.9999f;							// The maximum angle allowed for a normal angle filter

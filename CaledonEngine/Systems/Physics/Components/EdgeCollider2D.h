@@ -8,15 +8,23 @@
 
 #include <vector>
 
-// Collider for 2D physics representing a free-form chain of line segments (a floor, a wall, a slope, a loop)
-//
-// * The points are connected in order. To make a closed loop, repeat the first point at the end
-// * Edges are infinitely thin (unless edgeRadius is set), have no mass and are two-sided
-// * Each segment is its own shape: a chain is not convex, so it can't be one shape
-// * Bodies are pushed out of the side they are on. A fast body can still go through a thin edge in a single step (there is no continuous collision yet)
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| EdgeCollider2D
+	| ------------------------------------
+	| Role:
+	|	Provides a concrete Collider2D Component representing a configurable chain of line segments
+	|	for two-dimensional collision geometry.
+	|
+	| Responsibility:
+	|	Maintains an ordered collection of local-space points defining the collider's edges and a
+	|	configurable edge radius. Generates individual edge shapes between consecutive points, applying
+	|	the collider's local offset and edge radius to each segment while skipping degenerate edges.
+	|	Supports open chains and closed loops through point configuration, allowing the collider to
+	|	represent boundaries, walls, slopes, and other line-based collision geometry. Refreshes its
+	|	world-space bounds when its points or edge radius change.
+	---------------------------------------------------------------------------------------------------*/
 	class EdgeCollider2D : public Collider2D
 	{
 	private:

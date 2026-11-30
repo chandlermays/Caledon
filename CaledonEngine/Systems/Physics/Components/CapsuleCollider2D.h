@@ -7,16 +7,22 @@
 #include "Systems/Physics/Components/Collider2D.h"
 #include "Systems/Physics/Types/CapsuleDirection2D.h"
 
-// Collider for 2D physics representing a capsule: a rectangle with a half circle on each of two opposite ends
-//
-// size is the width and height of the whole capsule. The direction says which way the sides extend:
-// * Vertical:   radius = size.x / 2, the straight part is (size.y - size.x) long and runs along the Y axis
-// * Horizontal: radius = size.y / 2, the straight part is (size.x - size.y) long and runs along the X axis
-// 
-// If the straight part is not longer than zero the capsule is just a circle
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| CapsuleCollider2D
+	| ------------------------------------
+	| Role:
+	|	Provides a concrete Collider2D Component representing capsule-shaped collision geometry in the
+	|	two-dimensional physics system.
+	|
+	| Responsibility:
+	|	Maintains the dimensions and orientation of its capsule shape, allowing the collider to be
+	|	configured as either vertical or horizontal. Generates the appropriate physics shape based on its
+	|	configured dimensions and direction, using a capsule when a straight section is present or a
+	|	circle when the dimensions produce no straight section. Refreshes its world-space bounds when
+	|	its dimensions or direction change.
+	---------------------------------------------------------------------------------------------------*/
 	class CapsuleCollider2D : public Collider2D
 	{
 	private:

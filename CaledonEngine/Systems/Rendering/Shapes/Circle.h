@@ -9,6 +9,17 @@ namespace CaledonEngine
 {
 	class Renderer;
 
+	/*--------------------------------------------------------------------------------------------------
+	| Circle
+	| ------------------------------------
+	| Role:
+	|	Represents a drawable circular geometric primitive.
+	|
+	| Responsibility:
+	|	Extends Shape with circle-specific dimensions and rendering. Stores and exposes the circle's
+	|	radius, keeps its width, height, and bounds synchronized when the radius changes, and renders
+	|	the circle using the destination rectangle's center and scaled radius.
+	--------------------------------------------------------------------------------------------------*/
 	class Circle : public Shape
 	{
 	private:

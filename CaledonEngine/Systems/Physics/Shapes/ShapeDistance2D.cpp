@@ -15,6 +15,18 @@ namespace
 {
 	using namespace CaledonEngine;
 
+	/*---------------------------------------------------------------------------------------------------
+	| Segment
+	| ------------------------------------
+	| Role:
+	|	Represents a line segment used to describe the core geometry of a two-dimensional physics
+	|	shape.
+	|
+	| Responsibility:
+	|	Stores the two endpoints defining a line segment, allowing shape-distance calculations to
+	|	compare the closest points between individual geometric features. Supports representing
+	|	polygon edges, capsule and edge segments, and degenerate point segments used for circles.
+	---------------------------------------------------------------------------------------------------*/
 	struct Segment
 	{
 		Vector2f a;

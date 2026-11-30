@@ -12,10 +12,17 @@
 
 namespace
 {
-	/*-----------------------------------------------------------------------------------------------
-	| --- FindMainIn: Walks a GameObject and its children in hierarchy order, keeping the first --- |
-	| ---             main camera and counting every one                                        --- |
-	-----------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| FindMainIn
+	| ------------------------------------
+	| Role:
+	|	Searches a GameObject hierarchy for active Camera2D components designated as main cameras.
+	|
+	| Responsibility:
+	|	Traverses the GameObject and its children in hierarchy order, skipping inactive or pending-
+	|	destroy GameObjects and their descendants. Records the first qualifying camera and counts all
+	|	qualifying cameras so the caller can identify missing or duplicate main-camera assignments.
+	--------------------------------------------------------------------------------------------------*/
 	void FindMainIn(const CaledonEngine::GameObject& gameObject, CaledonEngine::Camera2D*& pFirst, int& count)
 	{
 		// An inactive GameObject (or one being destroyed) switches off everything under it
@@ -51,8 +58,7 @@ CaledonEngine::Camera2D::Camera2D()
 	, m_orthographicSize{ kDefaultOrthographicSize }
 	, m_backgroundColor{ kDefaultBackgroundColor }
 	, m_isMain{ true }
-{
-}
+{ }
 
 /*-------------------------------------------------------------
 | --- GetTypeName: Returns the type name of the Component --- |

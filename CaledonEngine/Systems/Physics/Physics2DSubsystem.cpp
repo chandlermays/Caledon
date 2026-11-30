@@ -27,8 +27,7 @@ CaledonEngine::Physics2DSubsystem::Physics2DSubsystem()
 	: m_settings{ }
 	, m_defaultScene{ m_settings }
 	, m_pContext{ nullptr }
-{
-}
+{ }
 
 /*-------------------------------------------------
 | --- Name: Returns the name of the subsystem --- |

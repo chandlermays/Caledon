@@ -32,6 +32,7 @@ namespace
 	}
 }
 
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
@@ -46,12 +47,9 @@ CaledonEngine::PropertyValue CaledonEngine::PropertyDescriptor::Get(const Compon
 	return getter(component);
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- Set: Writes the value through the Component's setter. Refuses (returns false) a read-only --- |
-| ---      property, a value of the wrong kind, an int that isn't one of an enum's options, or  --- |
-| ---      an AssetPath outside the project. AssetPaths are normalized ('/', no "." parts) and  --- |
-| ---      an empty one means "none"                                                            --- |
----------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------------------------
+| --- Set: Writes the value and validates it against type, read-only, enum options, and asset path constraints --- |
+------------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::PropertyDescriptor::Set(Component& component, const PropertyValue& value) const
 {
 	if (IsReadOnly() || value.index() != VariantIndexOf(type))
@@ -171,11 +169,9 @@ bool CaledonEngine::ComponentTypeDescriptor::CanBeAdded() const noexcept
 	return create != nullptr;
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- Asset: Makes a std::string property an AssetPath that accepts these extensions (with the   --- |
-| ---        dot, e.g. ".png"; empty = any file). The Inspector shows it as a file field and the --- |
-| ---        Project panel's renames and moves update it                                         --- |
-----------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------
+| --- Asset: Converts the string property to an AssetPath and restricts to specified file extensions --- |
+--------------------------------------------------------------------------------------------------------*/
 CaledonEngine::PropertyBuilder& CaledonEngine::PropertyBuilder::Asset(std::vector<std::string> extensions)
 {
 	PropertyDescriptor& property = m_pDescriptor->properties[m_index];

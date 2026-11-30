@@ -18,20 +18,37 @@ namespace CaledonEngine
 
 	using ColliderArray2D = std::vector<Collider2D*>;
 
-	/*-----------------------------------------------------------------------------------
-	| --- CompositeCollider2D: Combines the shapes of other Collider2Ds (the        --- |
-	| ---                      composited colliders) into one set of paths. Any     --- |
-	| ---                      change to a setting or to the collider list marks    --- |
-	| ---                      the geometry dirty; with Synchronous generation it   --- |
-	| ---                      is rebuilt right away, otherwise it waits for a call --- |
-	| ---                      to GenerateGeometry. Vertices closer than the vertex --- |
-	| ---                      distance are welded together. Each polygon shape     --- |
-	| ---                      currently becomes its own path (overlapping shapes   --- |
-	| ---                      are not merged yet)                                  --- |
-	-----------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| CompositeCollider2D
+	| ------------------------------------
+	| Role:
+	|	Provides a concrete Collider2D Component that combines the geometry of multiple Collider2D
+	|	Components into a collection of generated paths.
+	|
+	| Responsibility:
+	|	Maintains a collection of non-owning references to composited colliders and generates geometry
+	|	from their shapes according to the configured geometry type, edge radius, offset distance, vertex
+	|	weld distance, and triangulation settings. Converts polygon shapes into individual paths, welding
+	|	nearby vertices and storing the resulting geometry in a shared vertex collection. Tracks whether
+	|	the generated geometry is out of date and supports synchronous or manually triggered generation.
+	|	Provides access to the generated paths, their vertices, and the composited colliders.
+	---------------------------------------------------------------------------------------------------*/
 	class CompositeCollider2D : public Collider2D
 	{
 	private:
+		/*---------------------------------------------------------------------------------------------------
+		| PathRange
+		| ------------------------------------
+		| Role:
+		|	Describes the location and size of an individual generated path within the composite collider's
+		|	shared vertex collection.
+		|
+		| Responsibility:
+		|	Stores the starting index and vertex count of a path in the shared path vertex array, allowing
+		|	the CompositeCollider2D to organize multiple paths without maintaining a separate vertex
+		|	collection for each one. Provides the range information required to access and retrieve
+		|	individual generated paths.
+		---------------------------------------------------------------------------------------------------*/
 		struct PathRange																																// Where one path sits in the shared vertex list
 		{
 			int start;																																	// Index of the path's first vertex

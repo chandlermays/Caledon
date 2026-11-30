@@ -9,17 +9,25 @@
 #include <string>
 #include <string_view>
 
-// Specifies Layers to use in a Physics.Raycast
-// The names are as defined in either a BuiltIn or a User Layer in the LayerRegistry
-//
-// A LayerMask is only a bit set: bit N set = Layer N is included. It holds no names. Names live in the
-// LayerRegistry subsystem (reached through EngineContext), so every name lookup below takes the registry
-// explicitly instead of reaching for a static, which would be a different object in the Game and GameModule.
-
 namespace CaledonEngine
 {
 	class LayerRegistry;
 
+	/*---------------------------------------------------------------------------------------------------
+	| LayerMask
+	| ------------------------------------
+	| Role:
+	|	Represents a bitmask of physics layers used to filter objects during collision detection and
+	|	other layer-based queries.
+	|
+	| Responsibility:
+	|	Stores the bitmask value identifying which layers are included, allowing individual layers
+	|	to be selected or combined through bitwise mask operations. Provides utilities for converting
+	|	between layer names and indices, constructing masks from layer names, and representing included
+	|	layers as a string. Delegates layer name resolution and mask construction to LayerRegistry,
+	|	allowing layer information to be accessed through an explicitly supplied registry rather than
+	|	relying on globally accessible state.
+	---------------------------------------------------------------------------------------------------*/
 	struct LayerMask
 	{
 		int value = 0;																											// The bitmask value representing the layers included in this LayerMask

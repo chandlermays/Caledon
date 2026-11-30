@@ -13,10 +13,17 @@ namespace CaledonEngine
 		//... set up for future expansions
 	};
 
-	/*-----------------------------------------------------------------------------------------------
-	| --- EngineConfig: Holds engine-wide settings for backend selection, frame pacing, fixed   --- |
-	| ---                updates, and logging.                                                  --- |
-	-----------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| EngineConfig
+	| ------------------------------------
+	| Role:
+	|	Defines the engine-wide configuration used to initialize and control engine behavior.
+	|
+	| Responsibility:
+	|	Specifies the platform backend, frame pacing limits, fixed update frequency, logging destination,
+	|	and starting simulation state. Provides the configuration values used by the engine to establish
+	|	its runtime settings and timing constraints.
+	---------------------------------------------------------------------------------------------------*/
 	struct EngineConfig
 	{
 		PlatformBackend backendAPI = PlatformBackend::SDL3;				// The API Configuration for Rendering, Input, etc.

@@ -17,6 +17,22 @@ namespace CaledonEngine
 {
 	class EngineContext;
 
+	/*---------------------------------------------------------------------------------------------------
+	| LayerRegistry
+	| ------------------------------------
+	| Role:
+	|	Manages the definitions, names, and lookup of physics layers used throughout the engine.
+	|
+	| Responsibility:
+	|	Maintains the names assigned to the available physics layers, initializing built-in layer
+	|	definitions and allowing user-defined layers to be assigned or cleared. Provides layer
+	|	name-to-index and index-to-name lookups, layer definition and built-in layer checks, and
+	|	utilities for constructing LayerMask instances from layer names and converting masks into
+	|	string representations. Validates user-defined layer assignments to prevent modifications
+	|	to built-in layers, invalid indices, and duplicate layer names. Logs warnings when mask
+	|	construction encounters unknown layer names and integrates with the EngineContext lifecycle
+	|	as an engine subsystem.
+	---------------------------------------------------------------------------------------------------*/
 	class LayerRegistry final : public ISubsystem
 	{
 	public:

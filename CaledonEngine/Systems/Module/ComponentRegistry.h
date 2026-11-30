@@ -4,8 +4,8 @@
 ------------------------------*/
 #pragma once
 
-#include "../Engine/ISubsystem.h"
-#include "../Reflection/ComponentTypeDescriptor.h"
+#include "Systems/Engine/ISubsystem.h"
+#include "Systems/Reflection/ComponentTypeDescriptor.h"
 
 #include <memory>
 #include <string>
@@ -17,14 +17,18 @@ namespace CaledonEngine
 {
 	class Component;
 
-	/*---------------------------------------------------------------------------------------
-	| --- ComponentRegistry: Maps Component type names to their descriptors: how to     --- |
-	| ---                    create them and which properties they have. This lets      --- |
-	| ---                    the engine build Components it doesn't know at compile     --- |
-	| ---                    time (e.g. the game module's) from a name, and gives the   --- |
-	| ---                    Editor and scene files the property lists. The engine's    --- |
-	| ---                    own types are registered in Initialize (BuiltInComponents) --- |
-	---------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| ComponentRegistry
+	| ------------------------------------
+	| Role:
+	|	Serves as the central registry for Component types recognized by the engine.
+	|
+	| Responsibility:
+	|	Registers, unregisters, and looks up Component type descriptors, providing the engine with the
+	|	means to create Components by name and access their reflected properties and metadata. Supports
+	|	both built-in and game-module Component types for runtime creation, scene serialization, and Editor
+	|	interaction.
+	---------------------------------------------------------------------------------------------------*/
 	class ComponentRegistry : public ISubsystem
 	{
 	public:
@@ -54,6 +58,6 @@ namespace CaledonEngine
 		std::unique_ptr<Component> Create(std::string_view name) const;						// Creates a Component by name, or nullptr if unknown or not addable (Transform)
 
 		const ComponentTypeDescriptor* GetDescriptor(std::string_view name) const;			// Returns the descriptor of a Component type, or nullptr if unknown
-		std::vector<const ComponentTypeDescriptor*> GetDescriptors() const;				// Returns every descriptor, sorted by category then name (for the Add Component menu)
+		std::vector<const ComponentTypeDescriptor*> GetDescriptors() const;					// Returns every descriptor, sorted by category then name (for the Add Component menu)
 	};
 }

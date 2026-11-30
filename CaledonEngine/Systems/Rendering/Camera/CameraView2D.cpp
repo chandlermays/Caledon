@@ -16,8 +16,7 @@ CaledonEngine::CameraView2D::CameraView2D()
 	: m_center{ 0.0f, 0.0f }
 	, m_pixelsPerUnit{ 100.0f }
 	, m_viewport{ 0.0f, 0.0f, 1.0f, 1.0f }
-{
-}
+{ }
 
 /*--------------------------------------------------------------------------------------------
 | --- Parameterized Constructor: Constructs a view (the scale is kept above its minimum) --- |
@@ -26,8 +25,7 @@ CaledonEngine::CameraView2D::CameraView2D(const Vector2f& center, float pixelsPe
 	: m_center{ center }
 	, m_pixelsPerUnit{ std::max(pixelsPerUnit, kMinPixelsPerUnit) }
 	, m_viewport{ viewport }
-{
-}
+{ }
 
 /*--------------------------------------------------------------------------------------------
 | --- Orthographic: A view showing orthographicSize units above and below its center, so --- |

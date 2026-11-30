@@ -41,8 +41,7 @@ CaledonEngine::RenderingSubsystem::RenderingSubsystem()
 	, m_isDrawingCurrentScene{ true }
 	, m_lastCameraWarning{ CameraWarning::None }
 	, m_pWarnedScene{ nullptr }
-{
-}
+{ }
 
 /*-----------------------------------------------------------------------------
 | --- Destructor: Defined here so Renderer can stay a forward declaration --- |
@@ -103,9 +102,9 @@ void CaledonEngine::RenderingSubsystem::Shutdown() noexcept
 	m_pRendererAPI.reset();
 }
 
-/*-------------------------------------------------
-| --- BeginFrame: Begins the renderer's frame --- |
--------------------------------------------------*/
+/*-----------------------------------------------
+| --- BeginFrame: Begins a new render frame --- |
+-----------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::BeginFrame()
 {
 	if (m_pRendererAPI)
@@ -114,10 +113,9 @@ void CaledonEngine::RenderingSubsystem::BeginFrame()
 	}
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- Render: Draws the current Scene through its main camera into the render target (or the --- |
-| ---         window), unless the Editor has turned it off to draw its own views             --- |
-------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------
+| --- Render: Renders the current Scene through its main camera --- |
+-------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::Render()
 {
 	if (!m_pRendererAPI || !m_isDrawingCurrentScene)
@@ -136,9 +134,9 @@ void CaledonEngine::RenderingSubsystem::Render()
 	ReportCameraProblems(*pScene, result);
 }
 
-/*--------------------------------------
-| --- EndFrame: Presents the frame --- |
---------------------------------------*/
+/*--------------------------------------------------------------
+| --- EndFrame: Presents the rendered frame to the display --- |
+--------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::EndFrame()
 {
 	if (m_pRendererAPI)
@@ -147,10 +145,9 @@ void CaledonEngine::RenderingSubsystem::EndFrame()
 	}
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- RenderView: Clears a target (nullptr = the window) to a color and draws the Scene through --- |
-| ---             a view, inside the view's viewport. The window is the target again afterwards --- |
----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- RenderView: Renders a Scene through an arbitrary camera view --- |
+----------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::RenderView(const Scene& scene, const CameraView2D& view, const Color& background, Texture* pTarget)
 {
 	if (!m_pRendererAPI)
@@ -162,13 +159,9 @@ void CaledonEngine::RenderingSubsystem::RenderView(const Scene& scene, const Cam
 	m_pRendererAPI->SetRenderTarget(nullptr);
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- RenderMainCamera: Clears a target (nullptr = the window) to black and draws the Scene    --- |
-| ---                   through its main camera: the reference aspect is letterboxed into the  --- |
-| ---                   target, filled with the camera's background color, and the camera's    --- |
-| ---                   orthographic size fits its height. Without a main camera only black is --- |
-| ---                   drawn. The player and the Editor's Game panel both draw this way       --- |
---------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------
+| --- RenderMainCamera: Renders a Scene through its main camera with letterboxing --- |
+-------------------------------------------------------------------------------------*/
 CaledonEngine::CameraRenderResult CaledonEngine::RenderingSubsystem::RenderMainCamera(const Scene& scene, Texture* pTarget)
 {
 	CameraRenderResult result;
@@ -200,10 +193,9 @@ CaledonEngine::CameraRenderResult CaledonEngine::RenderingSubsystem::RenderMainC
 	return result;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- GatherSprites: Lists the Scene's drawable sprites in draw order: by layer (lowest first), --- |
-| ---                then Scene order (a stable sort). The Editor picks in the reverse order    --- |
----------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- GatherSprites: Collects all drawable sprites from a Scene in draw order --- |
+---------------------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::GatherSprites(const Scene& scene, std::vector<const SpriteComponent*>& outSprites)
 {
 	outSprites.clear();
@@ -219,76 +211,74 @@ void CaledonEngine::RenderingSubsystem::GatherSprites(const Scene& scene, std::v
 		[](const SpriteComponent* a, const SpriteComponent* b) { return a->GetLayer() < b->GetLayer(); });		// The use of layer is loosely implemented; more of a placeholder than a concrete feature
 }
 
-/*-----------------------------------------------------------------------------------------
-| --- SetReferenceResolution: Sets the reference resolution (values below 1 become 1) --- |
------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------
+| --- SetReferenceResolution: Sets the reference aspect ratio and UI scale --- |
+------------------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::SetReferenceResolution(int width, int height)
 {
 	m_referenceWidth = std::max(1, width);
 	m_referenceHeight = std::max(1, height);
 }
 
-/*---------------------------------------------------------------------
-| --- GetReferenceWidth: Returns the reference resolution's width --- |
----------------------------------------------------------------------*/
+/*-------------------------------------------------------------------
+| --- GetReferenceWidth: Returns the reference resolution width --- |
+-------------------------------------------------------------------*/
 int CaledonEngine::RenderingSubsystem::GetReferenceWidth() const noexcept
 {
 	return m_referenceWidth;
 }
 
-/*-----------------------------------------------------------------------
-| --- GetReferenceHeight: Returns the reference resolution's height --- |
------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- GetReferenceHeight: Returns the reference resolution height --- |
+---------------------------------------------------------------------*/
 int CaledonEngine::RenderingSubsystem::GetReferenceHeight() const noexcept
 {
 	return m_referenceHeight;
 }
 
-/*------------------------------------------------------------------------
-| --- GetReferenceAspect: Returns the game's aspect (width / height) --- |
-------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- GetReferenceAspect: Returns the reference aspect ratio (width / height) --- |
+---------------------------------------------------------------------------------*/
 float CaledonEngine::RenderingSubsystem::GetReferenceAspect() const noexcept
 {
 	return static_cast<float>(m_referenceWidth) / static_cast<float>(m_referenceHeight);
 }
 
-/*------------------------------------------------------------------------------------
-| --- IsDrawingCurrentScene: Checks if Render draws the current Scene each frame --- |
-------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------
+| --- IsDrawingCurrentScene: Returns whether automatic Scene rendering is enabled --- |
+-------------------------------------------------------------------------------------*/
 bool CaledonEngine::RenderingSubsystem::IsDrawingCurrentScene() const noexcept
 {
 	return m_isDrawingCurrentScene;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- SetDrawingCurrentScene: Turns Render's drawing of the current Scene on or off. The Editor --- |
-| ---                         turns it off: its Scene and Game panels draw into their own       --- |
-| ---                         Textures, and ImGui draws the window                              --- |
----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------
+| --- SetDrawingCurrentScene: Enables or disables automatic Scene rendering --- |
+-------------------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::SetDrawingCurrentScene(bool isDrawing)
 {
 	m_isDrawingCurrentScene = isDrawing;
 }
 
-/*-----------------------------------------------------------------------------------
-| --- GetRenderTarget: Returns the Texture Render draws into (nullptr = window) --- |
------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------
+| --- GetRenderTarget: Returns the target Texture, or nullptr for the window --- |
+--------------------------------------------------------------------------------*/
 CaledonEngine::Texture* CaledonEngine::RenderingSubsystem::GetRenderTarget() const noexcept
 {
 	return m_pRenderTarget;
 }
 
-/*--------------------------------------------------------------------------------
-| --- SetRenderTarget: Sets the Texture Render draws into (nullptr = window) --- |
---------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------
+| --- SetRenderTarget: Sets the target Texture for rendering --- |
+----------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::SetRenderTarget(Texture* pTarget)
 {
 	m_pRenderTarget = pTarget;
 }
 
-/*----------------------------------------------------
-| --- GetRenderer: Returns the platform renderer --- |
-----------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- GetRenderer: Returns the platform renderer instance --- |
+-------------------------------------------------------------*/
 CaledonEngine::Renderer* CaledonEngine::RenderingSubsystem::GetRenderer() const noexcept
 {
 	return m_pRendererAPI.get();
@@ -299,9 +289,9 @@ CaledonEngine::Renderer* CaledonEngine::RenderingSubsystem::GetRenderer() const 
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*-------------------------------------------------------------------------------------------
-| --- CacheSprites: Adds a GameObject's drawable sprites (and its children's) to a list --- |
--------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- CacheSprites: Collects a GameObject's drawable sprites into a list --- |
+----------------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::CacheSprites(const GameObject& gameObject, std::vector<const SpriteComponent*>& outSprites)
 {
 	// A GameObject waiting to be destroyed (and so its children) is no longer drawn
@@ -324,9 +314,9 @@ void CaledonEngine::RenderingSubsystem::CacheSprites(const GameObject& gameObjec
 	}
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- DrawSprites: Draws the Scene's sprites through a view, clipped to the view's viewport --- |
------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- DrawSprites: Renders the Scene's sprites through a camera view --- |
+------------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::DrawSprites(const Scene& scene, const CameraView2D& view)
 {
 	// Cache: one flat list of everything drawable, in draw order
@@ -347,13 +337,9 @@ void CaledonEngine::RenderingSubsystem::DrawSprites(const Scene& scene, const Ca
 	m_pRendererAPI->SetClipRect(nullptr);
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- RenderSprite: Draws one sprite with its owner's world pose through a view. Its size is its --- |
-| ---               pixels / its pixels per unit x the world scale, in units; the view turns     --- |
-| ---               that into screen pixels and flips y. World rotation is counter-clockwise, so --- |
-| ---               it is negated for the screen. A negative scale mirrors the sprite around its --- |
-| ---               pivot (textures flip; the shapes are symmetric, except a Triangle's -y)      --- |
-----------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------
+| --- RenderSprite: Renders a single sprite at its owner's transformed position --- |
+-----------------------------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::RenderSprite(const SpriteComponent& sprite, const CameraView2D& view)
 {
 	const GameObject* pOwner = sprite.GetOwner();
@@ -440,10 +426,9 @@ void CaledonEngine::RenderingSubsystem::RenderSprite(const SpriteComponent& spri
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- ReportCameraProblems: Logs a Scene with no main camera, or with more than one, once per --- |
-| ---                       Scene and problem (not every frame)                               --- |
--------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- ReportCameraProblems: Logs camera issues once per Scene --- |
+-----------------------------------------------------------------*/
 void CaledonEngine::RenderingSubsystem::ReportCameraProblems(const Scene& scene, const CameraRenderResult& result)
 {
 	CameraWarning warning = CameraWarning::None;

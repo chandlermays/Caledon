@@ -109,7 +109,7 @@
     <ClInclude Include="Systems\Engine\LoggingSubsystem.h">
       <Filter>Source Files\Systems\Engine</Filter>
     </ClInclude>
-    <ClInclude Include="Systems\Input\InputManager.h">
+    <ClInclude Include="Systems\Input\InputSubsystem.h">
       <Filter>Source Files\Systems\Input</Filter>
     </ClInclude>
     <ClInclude Include="Systems\Input\Input.h">
@@ -414,7 +414,7 @@
     <ClCompile Include="Systems\Engine\LoggingSubsystem.cpp">
       <Filter>Source Files\Systems\Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Systems\Input\InputManager.cpp">
+    <ClCompile Include="Systems\Input\InputSubsystem.cpp">
       <Filter>Source Files\Systems\Input</Filter>
     </ClCompile>
     <ClCompile Include="Systems\Input\Input.cpp">
