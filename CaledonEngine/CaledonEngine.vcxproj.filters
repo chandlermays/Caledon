@@ -400,6 +400,9 @@
     <ClInclude Include="Systems\Engine\SimulationState.h">
       <Filter>Source Files\Systems\Engine</Filter>
     </ClInclude>
+    <ClInclude Include="Systems\Rendering\Camera\CameraView2D.h">
+      <Filter>Source Files\Systems\Rendering\Camera</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Systems\Engine\EngineManager.cpp">
@@ -590,6 +593,9 @@
     </ClCompile>
     <ClCompile Include="Systems\Assets\AssetPath.cpp">
       <Filter>Source Files\Systems\Assets</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\Rendering\Camera\CameraView2D.cpp">
+      <Filter>Source Files\Systems\Rendering\Camera</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -5,13 +5,17 @@
 #include "Project.h"
 
 #include "Systems/Engine/EngineVersion.h"
+#include "Systems/Rendering/Camera/Camera2D.h"
 #include "Systems/Scene/SceneSerializer.h"
 #include "Systems/Serialization/JsonFile.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <cstdio>
 #include <fstream>
 #include <optional>
+#include <random>
 #include <system_error>
 
 namespace
@@ -183,6 +187,48 @@ namespace
 		return settings;
 	}
 
+	/*---------------------------------------------------------------------------------------------------
+	| --- MainCameraToJson: The starter scene's "Main Camera" GameObject, in the scene file format  --- |
+	| ---                   (SceneSerializer), with a fresh random ID and Camera2D's default values --- |
+	---------------------------------------------------------------------------------------------------*/
+	Json MainCameraToJson()
+	{
+		std::random_device seed;
+		std::mt19937_64 generator{ (static_cast<std::uint64_t>(seed()) << 32) ^ seed() };
+		std::uint64_t id = 0;
+		while (id == 0)
+		{
+			id = generator();
+		}
+
+		char idText[17] = {};
+		std::snprintf(idText, sizeof(idText), "%016llx", static_cast<unsigned long long>(id));
+
+		const Color background = Camera2D::kDefaultBackgroundColor;
+
+		Json transform = Json::object();
+		transform["type"] = "Transform";
+		transform["active"] = true;
+		transform["properties"] = Json{ { "Position", Json::array({ 0.0f, 0.0f }) }, { "Rotation", 0.0f }, { "Scale", Json::array({ 1.0f, 1.0f }) } };
+
+		Json camera = Json::object();
+		camera["type"] = "Camera2D";
+		camera["active"] = true;
+		camera["properties"] = Json{
+			{ "OrthographicSize", Camera2D::kDefaultOrthographicSize },
+			{ "BackgroundColor", Json::array({ background.r, background.g, background.b, background.a }) },
+			{ "IsMain", true } };
+
+		Json gameObject = Json::object();
+		gameObject["id"] = std::string{ idText };
+		gameObject["name"] = std::string{ Camera2D::kMainCameraName };
+		gameObject["tag"] = std::string{ Camera2D::kMainCameraTag };
+		gameObject["layer"] = 0;
+		gameObject["active"] = true;
+		gameObject["components"] = Json::array({ transform, camera });
+		return gameObject;
+	}
+
 	/*------------------------------------------------------------------------------
 	| --- WriteNewFile: Writes a file that must not exist yet (used by Create) --- |
 	------------------------------------------------------------------------------*/
@@ -254,11 +300,11 @@ bool CaledonEngine::Project::Create(const std::filesystem::path& parentFolder, c
 		return false;
 	}
 
-	// An empty starter scene, written directly so New Project doesn't need the ComponentRegistry
+	// A starter scene with only a Main Camera, written directly so New Project doesn't need the ComponentRegistry
 	Json scene = Json::object();
 	scene["formatVersion"] = SceneSerializer::kFormatVersion;
 	scene["name"] = std::string{ kStartupSceneName };
-	scene["gameObjects"] = Json::array();
+	scene["gameObjects"] = Json::array({ MainCameraToJson() });
 
 	const std::string sceneFile = std::string{ kStartupSceneName } + ".scene";
 	if (!WriteNewFile(scenesFolder / sceneFile, JsonFile::Write(scene) + "\n", outError))
@@ -372,6 +418,18 @@ bool CaledonEngine::Project::Load(const std::filesystem::path& manifestPath)
 		}
 	}
 
+	if (root.contains("referenceResolution"))
+	{
+		const Json& resolution = root["referenceResolution"];
+		const bool isValid = resolution.is_array() && resolution.size() == 2
+			&& resolution[0].is_number_integer() && resolution[1].is_number_integer()
+			&& SetReferenceResolution(resolution[0].get<int>(), resolution[1].get<int>());
+		if (!isValid)
+		{
+			m_warnings.push_back("\"referenceResolution\" is not [width, height] in whole pixels of 1 or more, so " + std::to_string(kDefaultReferenceWidth) + "x" + std::to_string(kDefaultReferenceHeight) + " is used");
+		}
+	}
+
 	if (root.contains("physics"))
 	{
 		m_physics = PhysicsFromJson(root["physics"], m_warnings);
@@ -408,6 +466,7 @@ bool CaledonEngine::Project::Save()
 		scenes.push_back(scene.GetString());
 	}
 	root["scenes"] = std::move(scenes);
+	root["referenceResolution"] = Json::array({ m_referenceWidth, m_referenceHeight });
 	root["physics"] = PhysicsToJson(m_physics);
 
 	std::string error;
@@ -629,6 +688,36 @@ CaledonEngine::AssetPath CaledonEngine::Project::GetStartupScene() const
 std::filesystem::path CaledonEngine::Project::GetStartupScenePath() const
 {
 	return m_scenes.empty() ? std::filesystem::path{} : Resolve(m_scenes.front());
+}
+
+/*---------------------------------------------------------------------
+| --- GetReferenceWidth: Returns the reference resolution's width --- |
+---------------------------------------------------------------------*/
+int CaledonEngine::Project::GetReferenceWidth() const noexcept
+{
+	return m_referenceWidth;
+}
+
+/*-----------------------------------------------------------------------
+| --- GetReferenceHeight: Returns the reference resolution's height --- |
+-----------------------------------------------------------------------*/
+int CaledonEngine::Project::GetReferenceHeight() const noexcept
+{
+	return m_referenceHeight;
+}
+
+/*--------------------------------------------------------------------------------------------------
+| --- SetReferenceResolution: Sets the reference resolution the cameras take their aspect from --- |
+| ---                         (false, and unchanged, unless both are 1 or more)                --- |
+--------------------------------------------------------------------------------------------------*/
+bool CaledonEngine::Project::SetReferenceResolution(int width, int height)
+{
+	if (width < 1 || height < 1)
+		return false;
+
+	m_referenceWidth = width;
+	m_referenceHeight = height;
+	return true;
 }
 
 /*-----------------------------------------------------------------------

@@ -20,7 +20,8 @@
 ------------------------------------------------------------------------*/
 CaledonEngine::SDLRenderer::SDLRenderer()
 	: m_pRenderer{ nullptr }
-{ }
+{
+}
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -77,6 +78,19 @@ void CaledonEngine::SDLRenderer::Clear()
 	SDL_RenderClear(m_pRenderer);
 }
 
+/*-----------------------------------------------------------------------------------------
+| --- Clear: Clears the current render target to a color (SDL_RenderClear ignores the --- |
+| ---        clip rectangle and the viewport, so the whole target is cleared)         --- |
+-----------------------------------------------------------------------------------------*/
+void CaledonEngine::SDLRenderer::Clear(const Color& color)
+{
+	if (!m_pRenderer)
+		return;
+
+	SDL_SetRenderDrawColor(m_pRenderer, color.r, color.g, color.b, color.a);
+	SDL_RenderClear(m_pRenderer);
+}
+
 /*-----------------------------------------------------------------
 | --- BeginFrame: Prepares the 'SDL' Renderer for a new frame --- |
 -----------------------------------------------------------------*/
@@ -109,6 +123,10 @@ std::shared_ptr<CaledonEngine::Texture> CaledonEngine::SDLRenderer::CreateRender
 	if (!pSDLTexture)
 		return nullptr;
 
+	// Drawn elsewhere as an opaque picture, like the window: shapes write their alpha into the target
+	// (the draw blend mode is SDL_BLENDMODE_NONE), and blending that would let what is behind show through
+	SDL_SetTextureBlendMode(pSDLTexture, SDL_BLENDMODE_NONE);
+
 	auto pTexture = std::make_shared<SDLTexture>();
 
 	// Transfer ownership to the engine wrapper, releasing the SDL texture if wrapping fails.
@@ -132,6 +150,40 @@ void CaledonEngine::SDLRenderer::SetRenderTarget(Texture* pTarget)
 	// A null target selects the window backbuffer.
 	SDL_Texture* pSDLTexture = pTarget ? static_cast<SDL_Texture*>(pTarget->GetNativeHandle()) : nullptr;
 	SDL_SetRenderTarget(m_pRenderer, pSDLTexture);
+}
+
+/*--------------------------------------------------------------------------------------------
+| --- GetOutputSize: Returns the size of the current render target (the window when none --- |
+| ---                is set), in pixels                                                  --- |
+--------------------------------------------------------------------------------------------*/
+bool CaledonEngine::SDLRenderer::GetOutputSize(int& outWidth, int& outHeight) const
+{
+	outWidth = 0;
+	outHeight = 0;
+	if (!m_pRenderer)
+		return false;
+
+	return SDL_GetCurrentRenderOutputSize(m_pRenderer, &outWidth, &outHeight);
+}
+
+/*-----------------------------------------------------------------------------------------------
+| --- SetClipRect: Limits drawing to a rectangle of the current render target (nullptr = no --- |
+| ---              limit). SDL keeps the clip rectangle per target, so it is reset when the --- |
+| ---              target changes                                                           --- |
+-----------------------------------------------------------------------------------------------*/
+void CaledonEngine::SDLRenderer::SetClipRect(const RectInt* pRect)
+{
+	if (!m_pRenderer)
+		return;
+
+	if (!pRect)
+	{
+		SDL_SetRenderClipRect(m_pRenderer, nullptr);
+		return;
+	}
+
+	const SDL_Rect clipRect{ pRect->m_x, pRect->m_y, pRect->m_width, pRect->m_height };
+	SDL_SetRenderClipRect(m_pRenderer, &clipRect);
 }
 
 /*-----------------------------------------------------
@@ -162,6 +214,33 @@ void CaledonEngine::SDLRenderer::RenderTexture(Texture* pTexture, RectInt* pSrc,
 	destRect.h = pDest->m_height;
 
 	SDL_RenderTexture(m_pRenderer, pSDLTexture, pSrc ? &srcRect : nullptr, &destRect);
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- RenderTextureRotated: Renders a texture rotated (degrees, clockwise on screen) around a --- |
+| ---                       point relative to dest's top-left, optionally mirrored            --- |
+-------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SDLRenderer::RenderTextureRotated(Texture* pTexture, const RectInt* pSrc, const RectFloat& dest, float angle, const Vector2f& center, bool flipHorizontal, bool flipVertical)
+{
+	if (!m_pRenderer || !pTexture)
+		return;
+
+	SDL_Texture* pSDLTexture = static_cast<SDL_Texture*>(pTexture->GetNativeHandle());
+
+	SDL_FRect srcRect{};
+	if (pSrc)
+	{
+		srcRect = SDL_FRect{ static_cast<float>(pSrc->m_x), static_cast<float>(pSrc->m_y), static_cast<float>(pSrc->m_width), static_cast<float>(pSrc->m_height) };
+	}
+
+	const SDL_FRect destRect{ dest.m_x, dest.m_y, dest.m_width, dest.m_height };
+	const SDL_FPoint rotationCenter{ center.x, center.y };
+
+	int flip = SDL_FLIP_NONE;
+	if (flipHorizontal)	flip |= SDL_FLIP_HORIZONTAL;
+	if (flipVertical)	flip |= SDL_FLIP_VERTICAL;
+
+	SDL_RenderTextureRotated(m_pRenderer, pSDLTexture, pSrc ? &srcRect : nullptr, &destRect, angle, &rotationCenter, static_cast<SDL_FlipMode>(flip));
 }
 
 /*--------------------------------------------------------------

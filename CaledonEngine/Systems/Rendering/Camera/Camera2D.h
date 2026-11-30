@@ -1,5 +1,80 @@
+/*------------------------------
+| File: Camera2D.h
+| Author: Chandler Mays
+------------------------------*/
 #pragma once
+#include "Systems/Rendering/Camera/CameraView2D.h"
+#include "Systems/Rendering/Color.h"
+#include "Systems/Scene/Component.h"
+#include "Utilities/Math/Vector2.h"
 
+#include <memory>
+#include <string>
+
+namespace CaledonEngine
+{
+	class GameObject;
+	class Scene;
+
+	/*--------------------------------------------------------------------------------------------------
+	| --- Camera2D: The game's view of the world: an orthographic camera at its GameObject's world --- |
+	| ---           position, showing orthographicSize units above and below it. Its width comes   --- |
+	| ---           from the project's reference resolution (aspect = width / height), and the     --- |
+	| ---           player letterboxes that shape into the window, filling it with the background  --- |
+	| ---           color first                                                                    --- |
+	| ---                                                                                          --- |
+	| ---           The main camera is the first active Camera2D with IsMain set, in hierarchy     --- |
+	| ---           order (roots in order, each followed by its children). The renderer warns when --- |
+	| ---           more than one qualifies, or none does (it then clears to black)                --- |
+	| ---                                                                                          --- |
+	| ---           Not yet: the camera's rotation is ignored (it always looks along the world's   --- |
+	| ---           axes), and the rest of the planned API is in the notes at the end of this file --- |
+	--------------------------------------------------------------------------------------------------*/
+	class Camera2D : public Component
+	{
+	private:
+		float m_orthographicSize;																				// Half the view's height, in world units
+		Color m_backgroundColor;																				// The color its view is filled with before the scene is drawn
+		bool m_isMain;																							// Whether it can be the scene's main camera
+
+	public:
+		static constexpr float kDefaultOrthographicSize = 5.0f;													// Unity's default: 10 units tall
+		static constexpr float kMinOrthographicSize = 0.01f;													// The smallest half-height it accepts
+		static constexpr Color kDefaultBackgroundColor{ 49, 77, 121, 255 };										// A dark blue, so an empty view is visibly a camera's
+		static constexpr const char* kMainCameraName = "Main Camera";											// The name New Scene gives its camera
+		static constexpr const char* kMainCameraTag = "MainCamera";												// The tag New Scene gives its camera
+
+		Camera2D();																								// Constructor
+		~Camera2D() override = default;																			// Destructor
+		Camera2D(const Camera2D&) = delete;																		// Prevent copy-construction
+		Camera2D& operator=(const Camera2D&) = delete;															// Prevent copy-assignment
+		Camera2D(Camera2D&&) = delete;																			// Prevent move-construction
+		Camera2D& operator=(Camera2D&&) = delete;																// Prevent move-assignment
+
+		const std::string& GetTypeName() const override;														// Returns the type name of the Component
+
+		float GetOrthographicSize() const noexcept;																// Returns half the view's height, in world units
+		void SetOrthographicSize(float orthographicSize);														// Sets half the view's height (at least kMinOrthographicSize)
+		const Color& GetBackgroundColor() const noexcept;														// Returns the color the view is filled with
+		void SetBackgroundColor(const Color& color);															// Sets the color the view is filled with
+		bool IsMain() const noexcept;																			// Checks if it can be the scene's main camera
+		void SetMain(bool isMain);																				// Sets whether it can be the scene's main camera
+
+		Vector2f GetPosition() const;																			// Returns its GameObject's world position (the view's center)
+		Vector2f GetViewSize(float aspect) const;																// Returns the world size it shows for an aspect (width / height)
+		CameraView2D MakeView(const RectFloat& viewport) const;													// Returns its view drawn into a viewport (the viewport's height fits 2 x orthographicSize)
+		bool CanRender() const;																					// Checks that it and its GameObject are active and not waiting to be destroyed
+
+		static Camera2D* FindMain(const Scene& scene, int* pOutCount = nullptr);								// Returns the scene's main camera (nullptr if none); pOutCount gets how many qualify
+		static std::unique_ptr<GameObject> CreateMainCameraObject();											// Makes a "Main Camera" GameObject with a main Camera2D, at the origin
+	};
+}
+
+/*---------------------------------------------------------------------------------------------------------
+| Design notes (the planned Camera2D API). Implemented so far: orthographicSize, backgroundColor, main
+| (IsMain + FindMain), the world/screen conversions (CameraView2D) and GetOrthographicBounds (GetViewSize).
+| targetTexture is the Editor's job for now: its Game panel draws the main camera into its own Texture.
+---------------------------------------------------------------------------------------------------------*/
 // A Camera is a device through which the player views the world
 
 // A screen space point is defined in pixels.

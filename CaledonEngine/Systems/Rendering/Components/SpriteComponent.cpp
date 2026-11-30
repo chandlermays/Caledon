@@ -180,6 +180,43 @@ void CaledonEngine::SpriteComponent::SetTexturePath(const std::string& texturePa
 	m_texturePath = texturePath;
 }
 
+/*---------------------------------------------------------------------------------------
+| --- GetPixelsPerUnit: Returns how many of the sprite's pixels make one world unit --- |
+---------------------------------------------------------------------------------------*/
+int CaledonEngine::SpriteComponent::GetPixelsPerUnit() const
+{
+	return m_pSprite ? m_pSprite->GetPixelsPerUnit() : 100;
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- SetPixelsPerUnit: Sets how many of the sprite's pixels make one world unit (at least 1) --- |
+-------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SpriteComponent::SetPixelsPerUnit(int pixelsPerUnit)
+{
+	if (m_pSprite)
+	{
+		m_pSprite->SetPixelsPerUnit(std::max(1, pixelsPerUnit));
+	}
+}
+
+/*--------------------------------------------------------------------------------------------------
+| --- GetLocalBounds: Returns the sprite's rectangle in its GameObject's local space, in units --- |
+| ---                 ({ left, bottom, width, height }, +y up). The pivot is the local origin: --- |
+| ---                 (0, 0) puts it at the bottom-left corner, (0.5, 0.5) at the center       --- |
+--------------------------------------------------------------------------------------------------*/
+CaledonEngine::RectFloat CaledonEngine::SpriteComponent::GetLocalBounds() const
+{
+	if (!m_pSprite)
+		return RectFloat{};
+
+	const float pixelsPerUnit = static_cast<float>(std::max(1, m_pSprite->GetPixelsPerUnit()));
+	const float width = static_cast<float>(m_pSprite->GetPixelWidth()) / pixelsPerUnit;
+	const float height = static_cast<float>(m_pSprite->GetPixelHeight()) / pixelsPerUnit;
+	const Vector2f& pivot = m_pSprite->GetPivot();
+
+	return RectFloat{ -pivot.x * width, -pivot.y * height, width, height };
+}
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/

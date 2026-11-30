@@ -25,13 +25,18 @@ namespace CaledonEngine
 		virtual bool Initialize(Window* pWindow) override;												// Prepares the SDL Renderer for use
 		virtual void Shutdown() noexcept override;														// Cleans up the SDL Renderer
 		virtual void Clear() override;																	// Clears the current render target
+		virtual void Clear(const Color& color) override;												// Clears the current render target to a color
 		virtual void BeginFrame() override;																// Prepares the SDL Renderer for a new frame
 		virtual void EndFrame() override;																// Finalizes the rendering process for the current frame
 
 		virtual std::shared_ptr<Texture> CreateRenderTarget(int width, int height) override;			// Creates an off-screen render target with the specified dimensions
 		virtual void SetRenderTarget(Texture* pTarget) override;										// Sets the current render target to the default backbuffer
+		virtual bool GetOutputSize(int& outWidth, int& outHeight) const override;						// Returns the size of the current render target, in pixels
+		virtual void SetClipRect(const RectInt* pRect) override;										// Limits drawing to a rectangle of the current render target
 
 		virtual void RenderTexture(Texture* pTexture, RectInt* pSrc, RectFloat* pDest) override;		// Renders a texture to the screen
+		virtual void RenderTextureRotated(Texture* pTexture, const RectInt* pSrc, const RectFloat& dest,
+			float angle, const Vector2f& center, bool flipHorizontal, bool flipVertical) override;		// Renders a texture rotated around a point (SDL_RenderTextureRotated)
 		std::shared_ptr<Texture> CreateTexture(Image* pImage) override;									// Creates a Texture from a loaded Image
 
 		virtual void SetTextureColorMod(Texture* pTexture, uint8_t r,

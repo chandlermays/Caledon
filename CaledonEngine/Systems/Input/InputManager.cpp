@@ -22,7 +22,9 @@ CaledonEngine::InputSubsystem::InputSubsystem()
 	, m_pInputActions{ nullptr }
 	, m_pContext{ nullptr }
 	, m_quitHandler{}
-{ }
+	, m_isActionInputEnabled{ true }
+{
+}
 
 /*--------------------------------------------
 | --- Name: Returns the Subsystem's name --- |
@@ -90,6 +92,24 @@ void CaledonEngine::InputSubsystem::Update([[maybe_unused]] float deltaTime)
 void CaledonEngine::InputSubsystem::SetQuitHandler(std::function<void()> handler)
 {
 	m_quitHandler = std::move(handler);
+}
+
+/*------------------------------------------------------------------------------------------------
+| --- SetActionInputEnabled: Lets the actions read the keyboard and mouse, or makes every    --- |
+| ---                        action read as released. Actions are still processed while off, --- |
+| ---                        so a held action ends (Canceled) instead of staying held        --- |
+------------------------------------------------------------------------------------------------*/
+void CaledonEngine::InputSubsystem::SetActionInputEnabled(bool isEnabled)
+{
+	m_isActionInputEnabled = isEnabled;
+}
+
+/*---------------------------------------------------------------------------------
+| --- IsActionInputEnabled: Checks if the actions read the keyboard and mouse --- |
+---------------------------------------------------------------------------------*/
+bool CaledonEngine::InputSubsystem::IsActionInputEnabled() const noexcept
+{
+	return m_isActionInputEnabled;
 }
 
 /*-------------------------------------------------------------------------------------------
@@ -169,6 +189,13 @@ void CaledonEngine::InputSubsystem::ProcessAction(InputAction* pAction)
 {
 	if (!pAction || !pAction->IsEnabled())
 		return;
+
+	// With action input off every action reads as released
+	if (!m_isActionInputEnabled)
+	{
+		pAction->Process(0.0f);
+		return;
+	}
 
 	float value = 0.0f;
 

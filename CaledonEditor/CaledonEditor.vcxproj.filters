@@ -79,6 +79,15 @@
     <ClCompile Include="Editor\EditorSettings.cpp">
       <Filter>Source Files\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="Editor\EditorCamera.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\GamePanel.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\SceneViewPanel.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Editor\EditorGUI.h">
@@ -121,6 +130,15 @@
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Editor\EditorSettings.h">
+      <Filter>Source Files\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="Editor\EditorCamera.h">
+      <Filter>Source Files\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="Editor\GamePanel.h">
+      <Filter>Source Files\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="Editor\SceneViewPanel.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
   </ItemGroup>

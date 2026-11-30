@@ -6,6 +6,7 @@
 #include "Systems/Scene/Component.h"
 #include "Systems/Rendering/Color.h"
 #include "Systems/Rendering/Shapes/Shape.h"
+#include "Utilities/Geometry/Rect.h"
 #include "Utilities/Math/Vector2.h"
 
 #include <cstdint>
@@ -52,5 +53,8 @@ namespace CaledonEngine
 		void SetShapeColor(const Color& color);														// Sets the color of the shape
 		const std::string& GetTexturePath() const noexcept;											// Returns the path of the texture to draw
 		void SetTexturePath(const std::string& texturePath);										// Sets the path of the texture to draw (not loaded yet)
+		int GetPixelsPerUnit() const;																// Returns how many of the sprite's pixels make one world unit
+		void SetPixelsPerUnit(int pixelsPerUnit);													// Sets how many of the sprite's pixels make one world unit (at least 1)
+		RectFloat GetLocalBounds() const;														// Returns the sprite's rectangle in its GameObject's local space, in units ({ left, bottom, width, height }, +y up)
 	};
 }

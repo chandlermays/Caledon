@@ -8,6 +8,7 @@
 #include "CaledonEngine/Systems/Module/ComponentRegistry.h"
 #include "CaledonEngine/Systems/Project/Project.h"
 #include "CaledonEngine/Systems/Reflection/ComponentTypeDescriptor.h"
+#include "CaledonEngine/Systems/Rendering/Camera/Camera2D.h"
 #include "CaledonEngine/Systems/Scene/Component.h"
 #include "CaledonEngine/Systems/Scene/GameObject.h"
 #include "CaledonEngine/Systems/Scene/Scene.h"
@@ -86,13 +87,14 @@ CaledonEditor::SceneDocument::SceneDocument(CaledonEngine::Project& project, Cal
 {
 }
 
-/*---------------------------------------------
-| --- New: Opens an empty, untitled scene --- |
----------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- New: Opens an untitled scene with only a Main Camera in it --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::New()
 {
 	auto pScene = std::make_unique<Scene>();
 	pScene->SetName("Untitled");
+	pScene->AddGameObject(Camera2D::CreateMainCameraObject());
 	Replace(std::move(pScene), AssetPath{});
 }
 
@@ -184,14 +186,15 @@ bool CaledonEditor::SceneDocument::SaveAs(const AssetPath& path, std::string& ou
 	return true;
 }
 
-/*---------------------------------------------------------------------------------
-| --- CreateSceneFile: Writes a new, empty scene file without opening it (the --- |
-| ---                  Project panel's New Scene)                             --- |
----------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------
+| --- CreateSceneFile: Writes a new scene file (only a Main Camera) without opening it --- |
+| ---                  (the Project panel's New Scene)                                 --- |
+------------------------------------------------------------------------------------------*/
 bool CaledonEditor::SceneDocument::CreateSceneFile(const AssetPath& path, std::string& outError) const
 {
 	Scene scene;
 	scene.SetName(path.GetStem());
+	scene.AddGameObject(Camera2D::CreateMainCameraObject());
 
 	SceneSerializer serializer{ m_registry, m_pLogging };
 	if (!serializer.SaveToFile(scene, m_project.Resolve(path)))

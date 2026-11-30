@@ -10,6 +10,7 @@
 #include "Systems/Physics/Components/CircleCollider2D.h"
 #include "Systems/Physics/Components/Collider2D.h"
 #include "Systems/Physics/Components/RigidBody2D.h"
+#include "Systems/Rendering/Camera/Camera2D.h"
 #include "Systems/Rendering/Components/SpriteComponent.h"
 #include "Systems/Scene/Transform.h"
 
@@ -82,7 +83,7 @@ namespace
 		builder.Property<Vector2f>("Position", &Transform::GetLocalPosition, &Transform::SetLocalPosition)
 			.Tooltip("Relative to the parent (the world position at the root)");
 		builder.Property<float>("Rotation", &Transform::GetLocalRotation, &Transform::SetLocalRotation).Step(1.0f)
-			.Tooltip("In degrees, relative to the parent");
+			.Tooltip("In degrees, counter-clockwise, relative to the parent");
 		builder.Property<Vector2f>("Scale", &Transform::GetLocalScale, &Transform::SetLocalScale).Step(0.01f)
 			.Tooltip("Relative to the parent");
 		return descriptor;
@@ -105,7 +106,9 @@ namespace
 			{ "Triangle", ShapeType::kTriangle },
 			{ "Capsule", ShapeType::kCapsule } });
 		builder.Property<Vector2f>("Size", &SpriteComponent::GetSize, &SpriteComponent::SetSize).Min(1.0f).Step(1.0f)
-			.Tooltip("In pixels");
+			.Tooltip("In pixels; Pixels Per Unit of them make one world unit");
+		builder.Property<int>("PixelsPerUnit", &SpriteComponent::GetPixelsPerUnit, &SpriteComponent::SetPixelsPerUnit).Min(1.0f).Step(1.0f)
+			.Tooltip("How many pixels make one world unit (100: a 100x100 shape is 1x1 unit)");
 		builder.Property<Color>("Color", &SpriteComponent::GetShapeColor, &SpriteComponent::SetShapeColor);
 		builder.Property<Color>("Tint", &SpriteComponent::GetColor, [](SpriteComponent& sprite, const Color& tint) { sprite.SetColor(tint); })
 			.Tooltip("Multiplied with the color when drawn");
@@ -114,6 +117,27 @@ namespace
 		builder.Property<std::string>("Texture", &SpriteComponent::GetTexturePath, &SpriteComponent::SetTexturePath)
 			.Asset({ ".png", ".jpg", ".jpeg", ".bmp" })
 			.Tooltip("A project file such as Assets/Textures/Ball.png; textures are loaded once assets arrive (a later milestone)");
+		return descriptor;
+	}
+
+	/*-----------------------------------------------------------------------------------------
+	| --- DescribeCamera2D: The orthographic size, the background color and the main flag --- |
+	-----------------------------------------------------------------------------------------*/
+	ComponentTypeDescriptor DescribeCamera2D()
+	{
+		ComponentTypeDescriptor descriptor;
+		descriptor.name = "Camera2D";
+		descriptor.create = &Create<Camera2D>;
+
+		ComponentTypeBuilder<Camera2D> builder{ descriptor };
+		builder.Category(kRendering);
+		builder.Property<float>("OrthographicSize", &Camera2D::GetOrthographicSize, &Camera2D::SetOrthographicSize).Min(Camera2D::kMinOrthographicSize).Step(0.05f)
+			.Tooltip("Half the view's height, in world units (its width follows the project's reference resolution)");
+		builder.Property<Color>("BackgroundColor", &Camera2D::GetBackgroundColor, &Camera2D::SetBackgroundColor)
+			.Tooltip("Fills the view before the scene is drawn");
+		builder.Property<bool>("IsMain", &Camera2D::IsMain, &Camera2D::SetMain)
+			.Tooltip("The first active main camera in the Hierarchy is the one the game is seen through");
+
 		return descriptor;
 	}
 
@@ -225,6 +249,7 @@ void CaledonEngine::RegisterBuiltInComponents(ComponentRegistry& registry)
 {
 	registry.Register(DescribeTransform());
 	registry.Register(DescribeSpriteComponent());
+	registry.Register(DescribeCamera2D());
 	registry.Register(DescribeRigidBody2D());
 	registry.Register(DescribeBoxCollider2D());
 	registry.Register(DescribeCircleCollider2D());

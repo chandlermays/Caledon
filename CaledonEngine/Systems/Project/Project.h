@@ -28,7 +28,8 @@
 |     "engineVersion": "2.0.0",                               <- the engine that last saved it
 |     "module": "Binaries/{Configuration}/PacManModule.dll",  <- optional: no module = built-in Components only
 |     "scenes": ["Assets/Scenes/Main.scene", ...],            <- in build order; scenes[0] is loaded at startup
-|     "physics": { "gravity": [0, 1500], ... }                <- every Physics2DSettings value (absent = its default)
+|     "referenceResolution": [1920, 1080],                    <- the game's aspect (width / height); absent = 1920x1080
+|     "physics": { "gravity": [0, -9.81], ... }               <- every Physics2DSettings value (absent = its default)
 | }
 |
 | {Configuration} in the module path is replaced with the running build's configuration, so a Debug
@@ -53,6 +54,8 @@ namespace CaledonEngine
 		std::string m_engineVersion;																			// The engine version that last saved the manifest
 		std::string m_modulePath;																				// The game module, relative to the root (empty = no module)
 		std::vector<AssetPath> m_scenes;																		// The scenes in build order
+		int m_referenceWidth = kDefaultReferenceWidth;																					// The reference resolution's width (the cameras' aspect is width / height)
+		int m_referenceHeight = kDefaultReferenceHeight;																					// The reference resolution's height
 		Physics2DSettings m_physics;																			// The project-wide physics settings
 		std::vector<std::string> m_warnings;																	// The warnings from the last load or save
 
@@ -62,6 +65,9 @@ namespace CaledonEngine
 		static constexpr std::string_view kScenesFolder = "Assets/Scenes";										// Where New Project puts the starter scene
 		static constexpr std::string_view kStartupSceneName = "Main";											// The starter scene's name
 		static constexpr std::string_view kConfigurationToken = "{Configuration}";								// Replaced in the module path with the build configuration
+
+		static constexpr int kDefaultReferenceWidth = 1920;													// The reference resolution New Project writes, and the one used when the file has none
+		static constexpr int kDefaultReferenceHeight = 1080;													// (16:9)
 
 		Project() = default;																					// Constructor
 
@@ -97,6 +103,10 @@ namespace CaledonEngine
 		int FindScene(const AssetPath& scene) const;															// Returns the scene's index in the list, or -1
 		AssetPath GetStartupScene() const;																		// Returns scenes[0] (empty if there are no scenes)
 		std::filesystem::path GetStartupScenePath() const;														// Returns scenes[0] as an absolute path (empty if there are no scenes)
+
+		int GetReferenceWidth() const noexcept;															// Returns the reference resolution's width
+		int GetReferenceHeight() const noexcept;														// Returns the reference resolution's height
+		bool SetReferenceResolution(int width, int height);												// Sets the reference resolution (false, and unchanged, unless both are 1 or more)
 
 		const Physics2DSettings& GetPhysicsSettings() const noexcept;											// Returns the project-wide physics settings
 		void SetPhysicsSettings(const Physics2DSettings& settings);												// Sets the project-wide physics settings

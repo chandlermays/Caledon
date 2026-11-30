@@ -5,6 +5,7 @@
 #include "EditorSubsystem.h"
 
 #include "CaledonEngine/Systems/Engine/EngineContext.h"
+#include "CaledonEngine/Systems/Engine/SimulationState.h"
 #include "CaledonEngine/Systems/Engine/LoggingSubsystem.h"
 #include "CaledonEngine/Systems/Input/Input.h"
 #include "CaledonEngine/Systems/Input/InputManager.h"
@@ -19,7 +20,7 @@
 #include "CaledonEngine/Systems/Window/WindowSubsystem.h"
 
 #include <ImGUI/imgui.h>
-#include <ImGUI/imgui_internal.h>										// BeginViewportSideBar (docking branch)
+#include <ImGUI/imgui_internal.h>										// BeginViewportSideBar, FindWindowSettingsByID (docking branch)
 
 #include <algorithm>
 #include <cstring>
@@ -42,6 +43,7 @@ namespace
 CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, std::filesystem::path layoutFile, std::vector<std::string> startupWarnings, bool& outReturnToHub)
 	: m_pContext{ nullptr }
 	, m_pInput{ nullptr }
+	, m_pRendering{ nullptr }
 	, m_pModule{ nullptr }
 	, m_pWindow{ nullptr }
 	, m_gui{}
@@ -54,11 +56,17 @@ CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, 
 	, m_selection{}
 	, m_pHierarchyPanel{ nullptr }
 	, m_pInspectorPanel{ nullptr }
+	, m_pSceneView{ nullptr }
+	, m_pGamePanel{ nullptr }
 	, m_windowTitle{}
 	, m_showProjectPanel{ true }
 	, m_showHierarchy{ true }
 	, m_showInspector{ true }
+	, m_showSceneView{ true }
+	, m_showGameView{ true }
 	, m_shouldResetLayout{ false }
+	, m_hasCheckedLayout{ false }
+	, m_shouldFocusSceneView{ false }
 	, m_showImGuiDemo{ false }
 	, m_isModuleBannerDismissed{ false }
 	, m_pendingAction{}
@@ -132,6 +140,7 @@ bool CaledonEditor::EditorSubsystem::Initialize(CaledonEngine::EngineContext& co
 
 	m_pContext = &context;
 	m_pInput = pInput;
+	m_pRendering = pRendering;
 	m_pModule = context.Get<ModuleSubsystem>();
 	m_pWindow = pWindow;
 
@@ -149,6 +158,13 @@ bool CaledonEditor::EditorSubsystem::Initialize(CaledonEngine::EngineContext& co
 	m_pHierarchyPanel = std::make_unique<HierarchyPanel>(*m_pDocument, m_selection);
 	m_pInspectorPanel = std::make_unique<InspectorPanel>(*m_pDocument, m_selection, *m_pProjectPanel, m_pModule, context.Get<LayerRegistry>());
 
+	// The panels draw the scene themselves, through the project's reference aspect
+	pRendering->SetDrawingCurrentScene(false);
+	pRendering->SetReferenceResolution(m_project.GetReferenceWidth(), m_project.GetReferenceHeight());
+	m_pSceneView = std::make_unique<SceneViewPanel>(*m_pDocument, m_selection, *pRendering);
+	m_pGamePanel = std::make_unique<GamePanel>(*m_pDocument, *pRendering);
+	pInput->SetActionInputEnabled(false);
+
 	if (!LoadStartupScene())
 		return false;
 
@@ -165,6 +181,7 @@ void CaledonEditor::EditorSubsystem::Shutdown() noexcept
 	// The InputSubsystem outlives the Editor (it was registered first), so nothing it holds may point at a dead Editor
 	if (m_pInput)
 	{
+		m_pInput->SetActionInputEnabled(true);
 		m_pInput->SetQuitHandler(nullptr);
 		if (m_pInput->GetInputAPI())
 		{
@@ -174,6 +191,9 @@ void CaledonEditor::EditorSubsystem::Shutdown() noexcept
 
 	m_gui.Shutdown();
 
+	// The Scene view saves its settings (with the open scene's camera) as it goes, so it goes before the document
+	m_pGamePanel.reset();
+	m_pSceneView.reset();
 	m_pInspectorPanel.reset();
 	m_pHierarchyPanel.reset();
 	m_pProjectPanel.reset();
@@ -182,8 +202,14 @@ void CaledonEditor::EditorSubsystem::Shutdown() noexcept
 	m_pendingAction = nullptr;
 	m_afterSaveAsAction = nullptr;
 
+	if (m_pRendering)
+	{
+		m_pRendering->SetDrawingCurrentScene(true);
+	}
+
 	m_pWindow = nullptr;
 	m_pInput = nullptr;
+	m_pRendering = nullptr;
 	m_pModule = nullptr;
 	m_pContext = nullptr;
 }
@@ -211,11 +237,35 @@ void CaledonEditor::EditorSubsystem::Render()
 		m_pDocument->CheckFileStillExists();
 	}
 
+	// A layout saved before the Scene view existed has nowhere to put it, so the default layout replaces it once
+	if (!m_hasCheckedLayout)
+	{
+		m_hasCheckedLayout = true;
+		if (ImGui::FindWindowSettingsByID(ImHashStr(SceneViewPanel::kWindowName)) == nullptr)
+		{
+			m_shouldResetLayout = true;
+		}
+	}
+
 	HandleShortcuts();
 	DrawMainMenuBar();
 	DrawModuleBanner();						// Before the dockspace, so the dockspace fits the space left under it
 	m_gui.DrawDockspace([this](unsigned int dockspaceId) { BuildDefaultLayout(dockspaceId); }, m_shouldResetLayout);
 	m_shouldResetLayout = false;
+
+	if (m_showSceneView)
+	{
+		m_pSceneView->Draw(&m_showSceneView);
+	}
+	if (m_showGameView)
+	{
+		m_pGamePanel->Draw(&m_showGameView);
+	}
+	if (m_shouldFocusSceneView)
+	{
+		ImGui::SetWindowFocus(SceneViewPanel::kWindowName);
+		m_shouldFocusSceneView = false;
+	}
 
 	if (m_showHierarchy)
 	{
@@ -255,6 +305,7 @@ void CaledonEditor::EditorSubsystem::Render()
 	DrawSaveAsPopup();
 	DrawErrorPopup();
 
+	UpdateGameInput();
 	UpdateWindowTitle();
 	m_gui.EndFrame();
 }
@@ -481,17 +532,18 @@ void CaledonEditor::EditorSubsystem::HandleShortcuts()
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- BuildDefaultLayout: Docks the Hierarchy on the left, the Inspector on the right and the --- |
-| ---                     Project panel along the bottom, leaving the middle for the scene    --- |
-| ---                     (ImGui's DockBuilder API, imgui_internal.h)                         --- |
--------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------
+| --- BuildDefaultLayout: Docks the Hierarchy on the left, the Inspector on the right, the --- |
+| ---                     Project panel along the bottom, and the Scene and Game views as  --- |
+| ---                     tabs in the middle, Scene in front (ImGui's DockBuilder API,     --- |
+| ---                     imgui_internal.h)                                                --- |
+----------------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::BuildDefaultLayout(unsigned int dockspaceId)
 {
 	const ImGuiViewport* pViewport = ImGui::GetMainViewport();
 
 	ImGui::DockBuilderRemoveNode(dockspaceId);
-	ImGui::DockBuilderAddNode(dockspaceId, static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_DockSpace) | ImGuiDockNodeFlags_PassthruCentralNode);
+	ImGui::DockBuilderAddNode(dockspaceId, static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_DockSpace));
 	ImGui::DockBuilderSetNodeSize(dockspaceId, pViewport->WorkSize);
 
 	ImGuiID center = dockspaceId;
@@ -502,11 +554,31 @@ void CaledonEditor::EditorSubsystem::BuildDefaultLayout(unsigned int dockspaceId
 	ImGui::DockBuilderDockWindow(HierarchyPanel::kWindowName, left);
 	ImGui::DockBuilderDockWindow(InspectorPanel::kWindowName, right);
 	ImGui::DockBuilderDockWindow(ProjectPanel::kWindowName, bottom);
+	ImGui::DockBuilderDockWindow(SceneViewPanel::kWindowName, center);					// Scene and Game share the middle as tabs, Unity-style
+	ImGui::DockBuilderDockWindow(GamePanel::kWindowName, center);
 	ImGui::DockBuilderFinish(dockspaceId);
 
 	m_showHierarchy = true;
 	m_showInspector = true;
 	m_showProjectPanel = true;
+	m_showSceneView = true;
+	m_showGameView = true;
+	m_shouldFocusSceneView = true;
+}
+
+/*--------------------------------------------------------------------------------------------------
+| --- UpdateGameInput: Lets the game's input actions read the keyboard and mouse only while    --- |
+| ---                  the game runs (Play or Paused) in the focused Game panel, so typing in  --- |
+| ---                  a field or using the Scene view never drives the game, and nothing does --- |
+| ---                  in Edit (an action's callbacks could change the scene unrecorded)       --- |
+--------------------------------------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::UpdateGameInput()
+{
+	if (!m_pInput || !m_pContext)
+		return;
+
+	const bool isGameRunning = m_pContext->GetSimulationState() != CaledonEngine::SimulationState::Edit;
+	m_pInput->SetActionInputEnabled(isGameRunning && m_showGameView && m_pGamePanel->IsFocused());
 }
 
 /*------------------------------------------------------------------------------------
@@ -582,6 +654,8 @@ void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 		ImGui::MenuItem(HierarchyPanel::kWindowName, nullptr, &m_showHierarchy);
 		ImGui::MenuItem(InspectorPanel::kWindowName, nullptr, &m_showInspector);
 		ImGui::MenuItem(ProjectPanel::kWindowName, nullptr, &m_showProjectPanel);
+		ImGui::MenuItem(SceneViewPanel::kWindowName, nullptr, &m_showSceneView);
+		ImGui::MenuItem(GamePanel::kWindowName, nullptr, &m_showGameView);
 		ImGui::Separator();
 		if (ImGui::MenuItem("Reset Layout"))
 		{

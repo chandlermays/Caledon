@@ -20,6 +20,10 @@ namespace CaledonEngine
 	| ---                 first asks about unsaved changes). The InputActions are  --- |
 	| ---                 owned by the game module, which hands them over through  --- |
 	| ---                 the ModuleSubsystem                                      --- |
+	| ---                                                                          --- |
+	| ---                 The Editor turns action input off unless the game is     --- |
+	| ---                 playing in its focused Game panel, so typing elsewhere   --- |
+	| ---                 never drives the game                                    --- |
 	----------------------------------------------------------------------------------*/
 	class InputSubsystem : public ISubsystem, public IUpdatable
 	{
@@ -28,6 +32,7 @@ namespace CaledonEngine
 		InputActions* m_pInputActions;													// Non-owning pointer to the active InputActions (set by the game module)
 		EngineContext* m_pContext;														// Non-owning pointer to the EngineContext, set in Initialize
 		std::function<void()> m_quitHandler;											// Called instead of RequestQuit when the OS asks to quit (empty = quit at once)
+		bool m_isActionInputEnabled;													// Whether the actions read the keyboard and mouse (off: every action reads as released)
 
 		void ProcessInputActions();														// Processes every action in every enabled InputActionMap
 		void ProcessAction(InputAction* pAction);										// Reads an action's bindings and passes its value to the action
@@ -52,6 +57,8 @@ namespace CaledonEngine
 
 		void SetInputActions(InputActions* pInputActions);								// Sets the InputActions to process (nullptr to clear)
 		void SetQuitHandler(std::function<void()> handler);								// Handles OS quit requests instead of quitting at once (nullptr to restore)
+		void SetActionInputEnabled(bool isEnabled);										// Lets the actions read the keyboard and mouse, or makes every action read as released (the Editor, outside the focused Game panel)
+		bool IsActionInputEnabled() const noexcept;										// Checks if the actions read the keyboard and mouse
 
 		Input* GetInputAPI() const;														// Returns the platform input backend
 		InputActions* GetInputActions() const;											// Returns the active InputActions

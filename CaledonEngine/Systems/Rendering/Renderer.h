@@ -31,13 +31,19 @@ namespace CaledonEngine
 		virtual bool Initialize(Window* pWindow) = 0;													// Prepares the Renderer for use
 		virtual void Shutdown() noexcept = 0;															// Cleans up the Renderer
 		virtual void Clear() = 0;																		// Clears the current render target
+		virtual void Clear(const Color& color) = 0;														// Clears the current render target to a color (ignores the clip rectangle)
 		virtual void BeginFrame() = 0;																	// Prepares the Renderer for a new frame
 		virtual void EndFrame() = 0;																	// Finalizes the rendering process for the current frame
 
 		virtual std::shared_ptr<Texture> CreateRenderTarget(int width, int height) = 0;					// Creates an off-screen render target
 		virtual void SetRenderTarget(Texture* pTarget) = 0;												// Sets the current render target to the default backbuffer
 
+		virtual bool GetOutputSize(int& outWidth, int& outHeight) const = 0;							// Returns the size of the current render target (the window when none is set), in pixels
+		virtual void SetClipRect(const RectInt* pRect) = 0;												// Limits drawing to a rectangle of the current render target (nullptr = no limit)
+
 		virtual void RenderTexture(Texture* pTexture, RectInt* pSrc, RectFloat* pDest) = 0;				// Renders a texture to the screen
+		virtual void RenderTextureRotated(Texture* pTexture, const RectInt* pSrc, const RectFloat& dest,
+			float angle, const Vector2f& center, bool flipHorizontal, bool flipVertical) = 0;			// Renders a texture rotated (degrees, clockwise on screen) around a point relative to dest's top-left
 		virtual std::shared_ptr<Texture> CreateTexture(Image* pImage) = 0;								// Creates a Texture from a loaded Image
 
 		virtual void SetTextureColorMod(Texture* pTexture, uint8_t r,

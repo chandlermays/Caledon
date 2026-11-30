@@ -56,11 +56,11 @@ namespace CaledonEditor
 		SceneDocument(const SceneDocument&) = delete;																		// Prevent copy-construction
 		SceneDocument& operator=(const SceneDocument&) = delete;															// Prevent copy-assignment
 
-		void New();																											// Opens an empty, untitled scene
+		void New();																											// Opens an untitled scene with only a Main Camera
 		bool Open(const CaledonEngine::AssetPath& path, std::string& outError);												// Opens a scene file (the open scene stays if it can't be read)
 		bool Save(std::string& outError);																					// Saves to the scene's file (untitled scenes need SaveAs)
 		bool SaveAs(const CaledonEngine::AssetPath& path, std::string& outError);											// Saves to a new file, which becomes the scene's file
-		bool CreateSceneFile(const CaledonEngine::AssetPath& path, std::string& outError) const;							// Writes a new, empty scene file without opening it
+		bool CreateSceneFile(const CaledonEngine::AssetPath& path, std::string& outError) const;							// Writes a new scene file (only a Main Camera) without opening it
 
 		CaledonEngine::Scene* GetScene() const noexcept;																	// Returns the open scene
 		const CaledonEngine::AssetPath& GetPath() const noexcept;															// Returns its file (empty = untitled)

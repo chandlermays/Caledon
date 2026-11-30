@@ -2,9 +2,36 @@
 	"formatVersion": 1,
 	"name": "Sandbox5",
 	"physics": {
-		"gravity": [0.0, 1500.0]
+		"gravity": [0.0, -15.0]
 	},
 	"gameObjects": [
+		{
+			"id": "d7e0e71f78378230",
+			"name": "Main Camera",
+			"tag": "MainCamera",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, 0.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "Camera2D",
+					"active": true,
+					"properties": {
+						"OrthographicSize": 3.6,
+						"BackgroundColor": [49, 77, 121, 255],
+						"IsMain": true
+					}
+				}
+			]
+		},
 		{
 			"id": "de30c63d2a5fc24a",
 			"name": "Player",
@@ -16,8 +43,8 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [120.0, 630.0],
-						"Rotation": 12.5,
+						"Position": [-5.2, -2.7],
+						"Rotation": -12.5,
 						"Scale": [1.0, 1.0]
 					}
 				},
@@ -27,6 +54,7 @@
 					"properties": {
 						"Shape": "Circle",
 						"Size": [100.0, 100.0],
+						"PixelsPerUnit": 100,
 						"Color": [255, 255, 0, 255],
 						"Tint": [200, 210, 220, 128],
 						"Layer": 2,
@@ -37,9 +65,9 @@
 					"type": "CircleCollider2D",
 					"active": true,
 					"properties": {
-						"Radius": 50.0,
+						"Radius": 0.5,
 						"IsTrigger": false,
-						"Offset": [0.5, -0.25],
+						"Offset": [0.005, 0.0025],
 						"Density": 1.0,
 						"Friction": 0.1,
 						"FrictionCombine": "Maximum",
@@ -69,7 +97,7 @@
 					"type": "MovementComponent",
 					"active": true,
 					"properties": {
-						"Speed": 333.25,
+						"Speed": 3.3325,
 						"Direction": [1.0, 0.0]
 					}
 				}
@@ -87,7 +115,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [0.0, -40.0],
+						"Position": [0.0, 0.4],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -124,7 +152,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [640.0, 700.0],
+						"Position": [0.0, -3.4],
 						"Rotation": 0.0,
 						"Scale": [12.8, 0.4]
 					}
@@ -133,8 +161,8 @@
 					"type": "BoxCollider2D",
 					"active": false,
 					"properties": {
-						"Size": [100.0, 100.0],
-						"EdgeRadius": 0.05,
+						"Size": [1.0, 1.0],
+						"EdgeRadius": 0.0005,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
 						"Density": 1.0,
@@ -157,7 +185,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [800.0, 655.0],
+						"Position": [1.6, -2.95],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -166,7 +194,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -208,7 +236,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [851.0, 655.0],
+						"Position": [2.11, -2.95],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -217,7 +245,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -259,7 +287,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [902.0, 655.0],
+						"Position": [2.62, -2.95],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -268,7 +296,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -310,7 +338,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [953.0, 655.0],
+						"Position": [3.13, -2.95],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -319,7 +347,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -361,7 +389,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [1004.0, 655.0],
+						"Position": [3.64, -2.95],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -370,7 +398,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -412,7 +440,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [800.0, 604.0],
+						"Position": [1.6, -2.44],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -421,7 +449,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -463,7 +491,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [851.0, 604.0],
+						"Position": [2.11, -2.44],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -472,7 +500,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -514,7 +542,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [902.0, 604.0],
+						"Position": [2.62, -2.44],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -523,7 +551,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -565,7 +593,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [953.0, 604.0],
+						"Position": [3.13, -2.44],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -574,7 +602,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -616,7 +644,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [1004.0, 604.0],
+						"Position": [3.64, -2.44],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -625,7 +653,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -667,7 +695,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [800.0, 553.0],
+						"Position": [1.6, -1.93],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -676,7 +704,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -718,7 +746,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [851.0, 553.0],
+						"Position": [2.11, -1.93],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -727,7 +755,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -769,7 +797,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [902.0, 553.0],
+						"Position": [2.62, -1.93],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -778,7 +806,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -820,7 +848,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [953.0, 553.0],
+						"Position": [3.13, -1.93],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -829,7 +857,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],
@@ -871,7 +899,7 @@
 					"type": "Transform",
 					"active": true,
 					"properties": {
-						"Position": [1004.0, 553.0],
+						"Position": [3.64, -1.93],
 						"Rotation": 0.0,
 						"Scale": [1.0, 1.0]
 					}
@@ -880,7 +908,7 @@
 					"type": "BoxCollider2D",
 					"active": true,
 					"properties": {
-						"Size": [50.0, 50.0],
+						"Size": [0.5, 0.5],
 						"EdgeRadius": 0.0,
 						"IsTrigger": false,
 						"Offset": [0.0, 0.0],

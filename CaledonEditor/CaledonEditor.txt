@@ -1,21 +1,17 @@
 [LOG] [Engine] Initialized subsystem 'Logging'
-[DISPLAY] [Window] Opened window 'Caledon Editor - PacMan' (1600x900)
+[DISPLAY] [Window] Opened window 'Caledon Editor - TestProject' (1600x900)
 [LOG] [Engine] Initialized subsystem 'Window'
 [LOG] [Engine] Initialized subsystem 'Input'
 [DISPLAY] [Rendering] Renderer started (SDL)
 [LOG] [Engine] Initialized subsystem 'Rendering'
 [LOG] [Engine] Initialized subsystem 'Physics2D'
 [LOG] [Engine] Initialized subsystem 'ComponentRegistry'
-[DISPLAY] [Module] Loaded 'C:\Users\chand\OneDrive\Documents\Github Projects\Caledon\PacMan\Binaries\Debug\PacManModule.dll' (2 components)
-[LOG] [Engine] Initialized subsystem 'Module'
 [LOG] [Engine] Initialized subsystem 'Scene'
-[WARNING] [SceneSerializer] 'Player': SpriteComponent.Texture refers to 'Assets/ball.png', which was not found (the path is kept)
-[DISPLAY] [Editor] Editor ready for 'PacMan' (ImGui 1.93.0 WIP)
+[DISPLAY] [Editor] Editor ready for 'TestProject' (ImGui 1.93.0 WIP)
 [LOG] [Engine] Initialized subsystem 'Editor'
 [LOG] [Input] Quit event received: passed to the quit handler
 [LOG] [Engine] Shutting down subsystem 'Editor'
 [LOG] [Engine] Shutting down subsystem 'Scene'
-[LOG] [Engine] Shutting down subsystem 'Module'
 [LOG] [Engine] Shutting down subsystem 'ComponentRegistry'
 [LOG] [Engine] Shutting down subsystem 'Physics2D'
 [LOG] [Engine] Shutting down subsystem 'Rendering'

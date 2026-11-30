@@ -138,7 +138,7 @@ void CaledonEditor::EditorGUI::EndFrame()
 
 	ImGui::Render();
 
-	// The RenderingSubsystem has already drawn the scene this frame and presents in its EndFrame, so ImGui draws on top of it
+	// The Scene and Game panels drew into their own render targets while the frame was built; ImGui draws the window, and the RenderingSubsystem presents it in its EndFrame
 	SDL_Renderer* pRenderer = static_cast<SDL_Renderer*>(m_pNativeRenderer);
 	ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), pRenderer);
 }
@@ -160,8 +160,8 @@ void CaledonEditor::EditorGUI::DrawDockspace(const std::function<void(unsigned i
 		buildDefaultLayout(dockspaceId);
 	}
 
-	// PassthruCentralNode leaves the empty middle see-through, so the scene shows until the Viewport panel exists (Stage 5h)
-	ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+	// The Scene and Game panels draw the scene now, so the middle is an ordinary dock node (no PassthruCentralNode)
+	ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(), ImGuiDockNodeFlags_None);
 }
 
 /*--------------------------------------------------------------------------------------------
