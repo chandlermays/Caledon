@@ -9,13 +9,20 @@
 #include <string>
 #include <memory>
 
-/*--------------------------------------------------------------------------------------------------
-| --- InputActionMap: Groups named input actions into a map, typically for a specific context  --- |
-| ---                 such as gameplay or UI, and controls their enabled state.                --- |
---------------------------------------------------------------------------------------------------*/
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| InputActionMap
+	| ------------------------------------
+	| Role:
+	|	Organizes named InputActions into a map representing a specific input context, such as gameplay
+	|	or UI.
+	|
+	| Responsibility:
+	|	Stores, retrieves, and removes InputActions by name, while controlling whether the map is enabled
+	|	or disabled. Provides access to its contained actions and maintains the map's name and enabled
+	|	state, allowing input contexts to be managed independently.
+	---------------------------------------------------------------------------------------------------*/
 	class InputActionMap
 	{
 	private:

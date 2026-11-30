@@ -15,6 +15,9 @@ namespace
 {
 	using namespace CaledonEngine;
 
+	/*-------------------------------------------------------------------------
+	| --- Segment: Represents a line segment defined by its two endpoints --- |
+	-------------------------------------------------------------------------*/
 	struct Segment
 	{
 		Vector2f a;

@@ -8,10 +8,17 @@
 
 namespace CaledonEngine
 {
-	/*---------------------------------------------------------------------------------
-	| --- DynamicLibrary: Loads a shared library (.dll) and looks up its exported --- |
-	| ---                 functions. The library is unloaded on destruction       --- |
-	---------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| DynamicLibrary
+	| ------------------------------------
+	| Role:
+	|	Acts as a wrapper around the operating system's shared-library loading mechanism, managing the
+	|	lifetime of a dynamically loaded library.
+	|
+	| Responsibility:
+	|	Loads and unloads shared libraries (.dll), retrieves addresses of exported functions, and retains
+	|	the OS error code from a failed load attempt. Ensures the library is unloaded upon destruction.
+	---------------------------------------------------------------------------------------------------*/
 	class DynamicLibrary
 	{
 	private:

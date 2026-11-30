@@ -1,5 +1,5 @@
 /*------------------------------
-| File: InputManager.cpp
+| File: InputSubsystem.cpp
 | Author: Chandler Mays
 ------------------------------*/
 #include "InputManager.h"
@@ -64,10 +64,9 @@ void CaledonEngine::InputSubsystem::Shutdown() noexcept
 	m_pContext = nullptr;
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- Update: Processes events. When the OS asks to quit, the quit handler decides (the Editor --- |
-| ---         asks about unsaved changes first); without one the engine is asked to stop       --- |
---------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------------
+| --- Update: Processes input events and routes quit requests to the configured handler or engine shutdown --- |
+--------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::InputSubsystem::Update([[maybe_unused]] float deltaTime)
 {
 	if (!ProcessEvents() || !m_pContext)

@@ -9,6 +9,9 @@
 
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------------
+	| --- AABB2D: Represents a two-dimensional axis-aligned bounding box using minimum and maximum points --- |
+	---------------------------------------------------------------------------------------------------------*/
 	struct AABB2D
 	{
 		Vector2f min;																													// The minimum point of the bounding box

@@ -5,6 +5,9 @@
 
 namespace CaledonEngine::Math
 {
+	/*------------------------------------------------------------------------------------------
+	| --- Constants: Defines arithmetic concepts and compile-=time numeric limit constants --- |
+	------------------------------------------------------------------------------------------*/
 	template<typename T>
 	concept Arithmetic		=	std::is_arithmetic_v<T>;
 

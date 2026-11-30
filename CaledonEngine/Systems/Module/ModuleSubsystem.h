@@ -56,18 +56,18 @@ namespace CaledonEngine
 
 	const char* ToString(ModuleStatus status) noexcept;										// Returns the status's name, for logs and the Editor
 
-	/*--------------------------------------------------------------------------------------------------
-	| --- ModuleSubsystem: Loads the game module (.dll) and connects it to the engine. The module  --- |
-	| ---                  exports a version, a register and an unregister function; on load it    --- |
-	| ---                  is given a Host of callbacks it uses to register its Components and     --- |
-	| ---                  hand over its InputActions. Teardown undoes all of it before the        --- |
-	| ---                  library is unloaded, so nothing in the engine points into unloaded code --- |
-	| ---                                                                                          --- |
-	| ---                  A module that is Missing or Failed is torn down and its status and      --- |
-	| ---                  failure are kept. If it isRequired (the Game), Initialize then fails    --- |
-	| ---                  and the engine stops; if not (the Editor), Initialize succeeds so the   --- |
-	| ---                  project still opens, with the module's Components as MissingComponents  --- |
-	--------------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| ModuleSubsystem
+	| ------------------------------------
+	| Role:
+	|	Serves as the engine's integration point for a dynamically loaded game module.
+	|
+	| Responsibility:
+	|	Loads and validates the game module, establishes the module interface, and facilitates the
+	|	registration of game Components and InputActions with the engine. Manages the module's lifecycle,
+	|	including registration cleanup and library unloading, while handling load and initialization failures
+	|	according to whether the module is required.
+	---------------------------------------------------------------------------------------------------*/
 	class ModuleSubsystem : public ISubsystem
 	{
 	private:
@@ -84,9 +84,14 @@ namespace CaledonEngine
 		ModuleStatus m_status;																// What happened in Initialize
 		ModuleFailure m_failure;															// Why the module didn't load (step None if it did)
 
-		static bool HostRegisterComponent(void* user, const char* name, Component* (*create)(), ModuleInterface::DescribeFunc describe);	// Host callback: registers one of the module's Components and its properties
+		static bool HostRegisterComponent(void* user, const char* name,
+			Component* (*create)(), ModuleInterface::DescribeFunc describe);				// Host callback: registers one of the module's Components and its properties
+		
 		static void HostSetInputActions(void* user, InputActions* pActions);				// Host callback: hands the module's InputActions to the InputSubsystem
-		bool Fail(ModuleStatus status, ModuleFailureStep step, std::string message, unsigned long osErrorCode = 0, std::uint32_t moduleVersion = 0);	// Records a failure, tears down, and returns what Initialize should
+		
+		bool Fail(ModuleStatus status, ModuleFailureStep step, std::string message,
+			unsigned long osErrorCode = 0, std::uint32_t moduleVersion = 0);				// Records a failure, tears down, and returns what Initialize should
+		
 		void Teardown() noexcept;															// Undoes everything the module registered and unloads it
 
 	public:

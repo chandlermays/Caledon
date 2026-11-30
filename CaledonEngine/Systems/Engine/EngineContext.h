@@ -16,13 +16,20 @@ namespace CaledonEngine
 {
 	class EngineManager;
 
-	/*-----------------------------------------------------------------------------------------------
-	| --- EngineContext: Gives subsystems and game modules one explicit handle to the engine.  	--- |
-	| ---                This avoids global/singleton state, which is duplicated when           --- |
-	| ---                CaledonEngine is linked as a static library into multiple binaries.   	--- |
-	| ---                Subsystems are looked up by name, not RTTI or per-type static IDs,    	--- |
-	| ---                since those may differ across DLL boundaries.                         	--- |
-	-----------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| EngineContext
+	| ------------------------------------
+	| Role:
+	|	Provides subsystems and game modules with an explicit access point to engine services and
+	|	state without relying on global or singleton access.
+	|
+	| Responsibility:
+	|	Maintains the engine configuration, simulation state, and quit-request state while providing
+	|	name-based lookup of initialized and published subsystems. Manages subsystem publication and
+	|	retraction, exposes engine state and configuration to its consumers, and provides a mechanism
+	|	for requesting engine shutdown. Supports subsystem access across DLL boundaries without relying
+	|	on RTTI or per-type static identifiers.
+	---------------------------------------------------------------------------------------------------*/
 	class EngineContext
 	{
 	private:

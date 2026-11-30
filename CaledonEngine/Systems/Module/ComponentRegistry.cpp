@@ -4,8 +4,8 @@
 ------------------------------*/
 #include "ComponentRegistry.h"
 
-#include "../Reflection/BuiltInComponents.h"
-#include "../Scene/Component.h"
+#include "Systems/Reflection/BuiltInComponents.h"
+#include "Systems/Scene/Component.h"
 
 #include <algorithm>
 

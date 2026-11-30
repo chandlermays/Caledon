@@ -10,20 +10,23 @@
 #include <vector>
 #include <span>
 
-// Represents a group of PhysicsShape2D and their geometry
-// 
-// A shape group represents multiple PhysicsShape2D of the same or mixed PhysicsShapeType2D along with their geometry. It is comprised of a single list of vertices (GetShapeVertices)
-// along with a list of PhysicsShape2D which refer to specific ranges of those vertices i.e. they index into the list of vertices
-// Some shape types use a fixed number of vertices and some use a variable number of vertices therefore this sinle vertices list is a compact
-// and efficient representation for multiple PhysicsShape2D in a group
-//
-// The shape group can be created by using the following methods:
-// * Calling Collider2D.GetShapes where it would then represent all the shapes produced by that Collider2D
-// * Calling RigidBody2D.GetShapes where it would then represent all the shapes produced by all the Collider2D attached to that RigidBody2D
-// * Manually populating with custom shapes by calling AddCircle, AddCapsule, AddPolygon, AddBox, or AddEdges
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| PhysicsShapeGroup2D
+	| ------------------------------------
+	| Role:
+	|	Organizes multiple PhysicsShape2D instances and their associated geometry into a compact
+	|	collection used by the Physics2D system.
+	|
+	| Responsibility:
+	|	Maintains a collection of physics shapes alongside a shared vertex buffer, with each shape
+	|	referencing its corresponding geometry through vertex indices. Provides methods for generating
+	|	and adding primitive, polygon, and edge shapes, combining shape groups, modifying existing shape
+	|	geometry, and removing individual shapes. Exposes shape and vertex data through indexed access,
+	|	spans, and copying operations, allowing collider geometry to be consolidated, manipulated, and
+	|	consumed by collision detection, physics queries, and simulation systems.
+	---------------------------------------------------------------------------------------------------*/
 	class PhysicsShapeGroup2D
 	{
 	private:

@@ -16,56 +16,70 @@
 
 namespace CaledonEngine
 {
-	/*------------------------------------------------------------------------------------------------
-	| --- EngineManager: Owns every subsystem and runs the main loop. Subsystems are             --- |
-	| ---                registered before Initialize, initialized in registration order, and    --- |
-	| ---                shut down and destroyed in reverse order. A subsystem is published to   --- |
-	| ---                the EngineContext only once it has initialized, so lookups never find a --- |
-	| ---                half-built one                                                          --- |
-	| ---                                                                                        --- |
-	| ---                Each frame runs the fixed steps first (so Update sees the freshest      --- |
-	| ---                physics state), then Update, then BeginFrame/Render/EndFrame across     --- |
-	| ---                every renderable subsystem                                              --- |
-	------------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| EngineManager
+	| ------------------------------------
+	| Role:
+	|	Serves as the engine's central lifecycle manager and main loop controller, owning and coordinating
+	|	the engine's registered subsystems.
+	|
+	| Responsibility:
+	|	Registers, initializes, updates, renders, and shuts down subsystems according to their supported
+	|	interfaces and the engine's lifecycle. Manages the main loop, including frame pacing, fixed-rate
+	|	simulation updates, per-frame updates, rendering, and quit requests. Publishes initialized
+	|	subsystems through EngineContext and ensures subsystems are shut down and destroyed in reverse
+	|	registration order.
+	---------------------------------------------------------------------------------------------------*/
 	class EngineManager
 	{
 	private:
+		/*------------------------------------------------------------
+		| --- State: Tracks the engine manager's lifecycle stage --- |
+		------------------------------------------------------------*/
 		enum class State
 		{
-			Created,																				// Constructed; subsystems can still be registered
-			Initialized,																			// Every subsystem initialized; ready to Run
-			Running,																				// Inside the main loop
-			Shutdown																				// Every subsystem shut down and destroyed
+			Created,																					// Constructed; subsystems can still be registered
+			Initialized,																				// Every subsystem initialized; ready to Run
+			Running,																					// Inside the main loop
+			Shutdown																					// Every subsystem shut down and destroyed
 		};
 
+		/*--------------------------------------------------------------------------------------
+		| --- SubsystemEntry: Owns a subsystem and records whether it has been initialized --- |
+		--------------------------------------------------------------------------------------*/
 		struct SubsystemEntry
 		{
-			std::unique_ptr<ISubsystem> pSubsystem;													// The owned subsystem
-			bool isInitialized;																		// Whether the subsystem was initialized (and so must be shut down)
+			std::unique_ptr<ISubsystem> pSubsystem;														// The owned subsystem
+			bool isInitialized;																			// Whether the subsystem was initialized (and so must be shut down)
 		};
 
-		EngineContext m_context;																	// The handle subsystems use to reach the engine
-		std::vector<SubsystemEntry> m_entries;														// Every registered subsystem, in registration order
-		std::vector<IFixedUpdatable*> m_pFixedUpdatables;											// Non-owning pointers to the subsystems ticked at the fixed rate
-		std::vector<IUpdatable*> m_pUpdatables;														// Non-owning pointers to the subsystems ticked once per frame
-		std::vector<IRenderable*> m_pRenderables;													// Non-owning pointers to the subsystems that render each frame
-		State m_state;																				// The current lifecycle state of the engine
+		EngineContext m_context;																		// The handle subsystems use to reach the engine
+		std::vector<SubsystemEntry> m_entries;															// Every registered subsystem, in registration order
+		std::vector<IFixedUpdatable*> m_pFixedUpdatables;												// Non-owning pointers to the subsystems ticked at the fixed rate
+		std::vector<IUpdatable*> m_pUpdatables;															// Non-owning pointers to the subsystems ticked once per frame
+		std::vector<IRenderable*> m_pRenderables;														// Non-owning pointers to the subsystems that render each frame
+		State m_state;																					// The current lifecycle state of the engine
 
-		bool AddSubsystem(std::unique_ptr<ISubsystem> pSubsystem, IFixedUpdatable* pFixedUpdatable, IUpdatable* pUpdatable, IRenderable* pRenderable);	// Stores a subsystem and the interfaces it implements
-		void FixedUpdate(float fixedDeltaTime);														// Ticks every fixed-rate subsystem once
-		void Update(float deltaTime);																// Ticks every per-frame subsystem
-		void Render();																				// Runs BeginFrame, Render and EndFrame across every renderable subsystem
+		bool AddSubsystem(std::unique_ptr<ISubsystem> pSubsystem, IFixedUpdatable* pFixedUpdatable,
+			IUpdatable* pUpdatable, IRenderable* pRenderable);											// Stores a subsystem and the interfaces it implements
+		
+		void FixedUpdate(float fixedDeltaTime);															// Ticks every fixed-rate subsystem once
+		void Update(float deltaTime);																	// Ticks every per-frame subsystem
+		void Render();																					// Runs BeginFrame, Render and EndFrame across every renderable subsystem
 
 	public:
-		explicit EngineManager(const EngineConfig& config = EngineConfig{});						// Constructor
-		~EngineManager();																			// Destructor
-		EngineManager(const EngineManager&) = delete;												// Prevent copy-construction
-		EngineManager& operator=(const EngineManager&) = delete;									// Prevent copy-assignment
-		EngineManager(EngineManager&&) = delete;													// Prevent move-construction
-		EngineManager& operator=(EngineManager&&) = delete;											// Prevent move-assignment
+		explicit EngineManager(const EngineConfig& config = EngineConfig{});							// Constructor
+		~EngineManager();																				// Destructor
+		EngineManager(const EngineManager&) = delete;													// Prevent copy-construction
+		EngineManager& operator=(const EngineManager&) = delete;										// Prevent copy-assignment
+		EngineManager(EngineManager&&) = delete;														// Prevent move-construction
+		EngineManager& operator=(EngineManager&&) = delete;												// Prevent move-assignment
 
+		/*-------------------------------------------------------------------------------------------------------------
+		| --- RegisterSubsystem: Takes ownership of a subsystem and records which update interfaces it implements --- |
+		-------------------------------------------------------------------------------------------------------------*/
 		template<typename T>
-		bool RegisterSubsystem(std::unique_ptr<T> pSubsystem)										// Takes ownership of a subsystem and records which update interfaces it implements
+		bool RegisterSubsystem(std::unique_ptr<T> pSubsystem)
 		{
 			static_assert(std::is_base_of_v<ISubsystem, T>, "RegisterSubsystem: T must derive from ISubsystem");
 

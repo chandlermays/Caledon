@@ -19,20 +19,6 @@
 #include <span>
 #include <vector>
 
-// The parent class for collider types used with 2D gameplay. Provides methods to define the shape and physical behavior
-// for 2D object interactions, used to detect collisions, and trigger events in 2D game environments.
-
-// The Collider2D class serves as a parent class for various two-dimenstional collider components that efine the physical boundaries of objects.
-// These colliders enable interaction with other objects in a 2D physics simulation. They play a key role in detecting collisions and managing
-// interactions, and setting up triggers for events when objects overlap or make contact with each other.
-
-// To use these collider components, add them to GameObjects and configure them to match physical boundaries. While they are not necessary for static
-// or trigger objects, you can add a Rigidbody2D components to enable dynamic interactions and movement. The recommended best practice is to properly
-// configure size, position, and type because it is crucial to avoid inaccurate collision detefction or unintended behavior.
-
-// These collider components work with Caledon's Physics2D system. They can be used with layers to optimize collision management and interactions.
-// They also facilitate efficient overlap and raycast operations, such as Physics2D.OverlapCircle and Physics2D.Raycast, for precise object detection.
-
 namespace CaledonEngine
 {
 	class CompositeCollider2D;
@@ -44,6 +30,22 @@ namespace CaledonEngine
 	class PhysicsScene2D;
 	class PhysicsShapeGroup2D;
 
+	/*---------------------------------------------------------------------------------------------------
+	| Collider2D
+	| ------------------------------------
+	| Role:
+	|	Defines the base Component for two-dimensional collision geometry and physical interaction
+	|	within the engine's Physics2D system.
+	|
+	| Responsibility:
+	|	Provides the shared interface and behavior for collider Components, including shape generation,
+	|	world-space bounds, contact filtering, and collision query operations. Manages physical
+	|	properties such as friction, bounciness, density, and trigger behavior, along with layer-based
+	|	contact rules and composite collider configuration. Integrates with PhysicsScene2D and an
+	|	optional RigidBody2D to participate in collision detection, contact reporting, and physics
+	|	simulation. Exposes virtual collision and trigger callbacks for derived collider types and
+	|	game-specific behavior.
+	---------------------------------------------------------------------------------------------------*/
 	class Collider2D : public Component
 	{
 	public:

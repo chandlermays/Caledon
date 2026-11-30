@@ -9,6 +9,9 @@
 
 namespace CaledonEngine
 {
+	/*-----------------------------------------------------------------------------
+	| --- Rect: Represents an arithmetic rectangle by position and dimensions --- |
+	-----------------------------------------------------------------------------*/
 	template <typename T>
 	struct Rect
 	{
@@ -60,8 +63,7 @@ namespace CaledonEngine
 		---------------------------------------------------------------------------------------*/
 		constexpr bool Contains(T pointX, T pointY) const
 		{
-			return pointX >= m_x && pointX < m_x + m_width &&
-				pointY >= m_y && pointY < m_y + m_height;
+			return pointX >= m_x && pointX < m_x + m_width && pointY >= m_y && pointY < m_y + m_height;
 		}
 
 		/*-----------------------------------------------------------------------------------------
@@ -77,8 +79,7 @@ namespace CaledonEngine
 		---------------------------------------------------------------------------------------------*/
 		constexpr bool Contains(const Rect& other) const
 		{
-			return other.m_x >= m_x && other.Right() <= Right() &&
-				other.m_y >= m_y && other.Bottom() <= Bottom();
+			return other.m_x >= m_x && other.Right() <= Right() && other.m_y >= m_y && other.Bottom() <= Bottom();
 		}
 
 		/*------------------------------------------------------------------------------------------
@@ -86,8 +87,7 @@ namespace CaledonEngine
 		------------------------------------------------------------------------------------------*/
 		constexpr bool Intersects(const Rect& other) const
 		{
-			return !(Right() <= other.Left() || Left() >= other.Right() ||
-				Bottom() <= other.Top() || Top() >= other.Bottom());
+			return !(Right() <= other.Left() || Left() >= other.Right() || Bottom() <= other.Top() || Top() >= other.Bottom());
 		}
 
 		/*----------------------------------------------------------------------------
@@ -104,8 +104,7 @@ namespace CaledonEngine
 		----------------------------------------------------------------------------------*/
 		std::string ToString() const
 		{
-			return "{x:" + std::to_string(m_x) + ", y:" + std::to_string(m_y) +
-				", w:" + std::to_string(m_width) + ", h:" + std::to_string(m_height) + "}";
+			return "{x:" + std::to_string(m_x) + ", y:" + std::to_string(m_y) + ", w:" + std::to_string(m_width) + ", h:" + std::to_string(m_height) + "}";
 		}
 	};
 

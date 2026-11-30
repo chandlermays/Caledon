@@ -6,9 +6,16 @@
 
 namespace CaledonEngine
 {
-	/*----------------------------------------------------------------------------------
-	| --- IFixedUpdatable: Implemented by a subsystem that ticks at the fixed rate --- |
-	----------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| IFixedUpdatable
+	| ------------------------------------
+	| Role:
+	|	Defines an interface for subsystems that require updates at a fixed simulation rate.
+	|
+	| Responsibility:
+	|	Establishes the contract for fixed-rate updates by requiring implementing subsystems to provide
+	|	a FixedUpdate method that receives the fixed timestep duration for each simulation step.
+	---------------------------------------------------------------------------------------------------*/
 	class IFixedUpdatable
 	{
 	public:

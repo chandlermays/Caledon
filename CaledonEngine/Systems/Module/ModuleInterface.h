@@ -18,11 +18,18 @@ namespace CaledonEngine
 	class InputActions;
 	struct ComponentTypeDescriptor;
 
-	/*---------------------------------------------------------------------------------
-	| --- ModuleInterface: The contract between the engine and a game module. It  --- |
-	| ---                  uses only C-compatible types and function pointers, so --- |
-	| ---                  it holds across the DLL boundary                       --- |
-	---------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| ModuleInterface
+	| ------------------------------------
+	| Role:
+	|	Defines the contract between Caledon Engine and dynamically loaded game modules.
+	|
+	| Responsibility:
+	|	Establishes a versioned interface through which game modules interact with the engine using
+	|	exported function signatures, callbacks, and a shared Host structure. Provides the means for modules
+	|	to register their Component types and supply input actions while maintaining a defined interface
+	|	across the DLL boundary.
+	---------------------------------------------------------------------------------------------------*/
 	namespace ModuleInterface
 	{
 		inline constexpr std::uint32_t kVersion = 2;												// Version of the Host layout; bumped when it changes (2: RegisterComponent takes a describe callback)

@@ -6,10 +6,21 @@
 
 #include "Systems/Physics/Components/Collider2D.h"
 
-// Collider for 2D physics representing an axis-aligned rectangle
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| BoxCollider2D
+	| ------------------------------------
+	| Role:
+	|	Provides a concrete Collider2D Component representing rectangular collision geometry in the
+	|	two-dimensional physics system.
+	|
+	| Responsibility:
+	|	Maintains the dimensions and edge radius of its rectangular collision shape, allowing the
+	|	collider's geometry to be configured at runtime. Generates a box shape using its configured size,
+	|	offset, and edge radius, adding it to the physics shape group for use by the Physics2D system.
+	|	Refreshes its world-space bounds when its dimensions or edge radius change.
+	---------------------------------------------------------------------------------------------------*/
 	class BoxCollider2D : public Collider2D
 	{
 	private:

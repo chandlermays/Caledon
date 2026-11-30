@@ -1,3 +1,7 @@
+/*------------------------------
+| File: InputSubsystem.h
+| Author: Chandler Mays
+------------------------------*/
 #pragma once
 #include "Systems/Engine/ISubsystem.h"
 #include "Systems/Engine/IUpdatable.h"
@@ -12,15 +16,19 @@ namespace CaledonEngine
 {
 	class EngineContext;
 
-	/*----------------------------------------------------------------------------------
-	| --- InputSubsystem: Reads input through the platform backend once per frame  --- |
-	| ---                 and drives the active InputActions from it. A quit event --- |
-	| ---                 from the OS (e.g. the window closing) asks the engine to --- |
-	| ---                 stop, unless a quit handler is set (the Editor's, which  --- |
-	| ---                 first asks about unsaved changes). The InputActions are  --- |
-	| ---                 owned by the game module, which hands them over through  --- |
-	| ---                 the ModuleSubsystem                                      --- |
-	----------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| InputSubsystem
+	| ------------------------------------
+	| Role:
+	|	Serves as the engine's input processing subsystem, bridging the platform input backend with the
+	|	engine's InputActions system.
+	|
+	| Responsibility:
+	|	Processes platform input events each frame, evaluates the bindings of enabled InputActions, and
+	|	updates their states across enabled InputActionMaps. Handles OS quit requests by either invoking
+	|	a configured quit handler or requesting engine shutdown. Manages the lifecycle of the platform
+	|	input backend and provides access to the active InputActions supplied by the game module.
+	---------------------------------------------------------------------------------------------------*/
 	class InputSubsystem : public ISubsystem, public IUpdatable
 	{
 	private:

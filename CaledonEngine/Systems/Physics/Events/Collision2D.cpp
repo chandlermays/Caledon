@@ -1,3 +1,7 @@
+/*------------------------------
+| File: Collision2D.cpp
+| Author: Chandler Mays
+------------------------------*/
 #include "Collision2D.h"
 
 #include "Systems/Physics/Components/Collider2D.h"

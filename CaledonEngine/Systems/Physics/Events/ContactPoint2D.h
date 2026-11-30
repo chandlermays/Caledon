@@ -6,17 +6,26 @@
 
 #include "Utilities/Math/Vector2.h"
 
-// Details about a specific point of contact involved in a 2D physics collision
-// A contact point described a point of intersection between two Collider2D
-//
-// 'collider', 'otherCollider', 'rigidbody' and 'otherRigidbody' are non-owning pointers into the Scene, valid for the
-// duration of the callback that delivered this contact. Don't keep a ContactPoint2D across frames.
-
 namespace CaledonEngine
 {
 	class Collider2D;
 	class RigidBody2D;
 
+	/*---------------------------------------------------------------------------------------------------
+	| ContactPoint2D
+	| ------------------------------------
+	| Role:
+	|	Represents an individual point of contact between two Collider2D Components during a two-
+	|	dimensional physics collision.
+	|
+	| Responsibility:
+	|	Provides access to the colliders and associated rigid bodies involved in the contact, along
+	|	with the contact point's world-space position, normal, relative velocity, and separation.
+	|	Stores the effective friction and bounciness, as well as the normal and tangent impulses
+	|	applied at the contact point. Allows collision callbacks to enable or disable individual
+	|	contact points, controlling whether they participate in the collision response. Maintains
+	|	non-owning references to scene objects that are valid only for the duration of the callback.
+	---------------------------------------------------------------------------------------------------*/
 	struct ContactPoint2D
 	{
 		Collider2D* pCollider = nullptr;													// The incoming Collider2D involved in this ContactPoint2D

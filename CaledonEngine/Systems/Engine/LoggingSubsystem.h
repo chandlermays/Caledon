@@ -19,18 +19,26 @@ namespace CaledonEngine
 	----------------------------------------------------------------------*/
 	enum class LogLevel
 	{
-		Error,															// Something failed
-		Warning,														// Something looks wrong but execution continues
-		Display,														// Information worth showing the user
-		Log																// General diagnostic output
+		Error,													// Something failed
+		Warning,												// Something looks wrong but execution continues
+		Display,												// Information worth showing the user
+		Log														// General diagnostic output
 	};
 
-	/*------------------------------------------------------------------------------------------
-	| --- LoggingSubsystem: Writes engine messages to the console and a log file.          --- |
-	| ---                   Logging only happens in debug builds; in release builds the    --- |
-	| ---                   CE_LOG macro compiles to nothing, so its arguments are never   --- |
-	| ---                   evaluated. Writes are guarded by a mutex so any thread can log --- |
-	------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------------------------------
+	| LoggingSubsystem
+	| ------------------------------------
+	| Role:
+	|	Provides the engine with a centralized, thread-safe logging service for diagnostic and
+	|	user-facing messages.
+	|
+	| Responsibility:
+	|	Accepts raw and formatted log messages, optionally tagging them with a severity level and
+	|	category. Writes messages to the console and, when configured, a log file. Synchronizes output
+	|	across threads and manages the log file's lifecycle through subsystem initialization and shutdown.
+	|	Restricts logging functionality to debug builds, allowing logging calls and their arguments to
+	|	be compiled out of release builds through the CE_LOG macro.
+	---------------------------------------------------------------------------------------------------*/
 	class LoggingSubsystem final : public ISubsystem
 	{
 	private:

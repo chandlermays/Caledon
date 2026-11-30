@@ -8,21 +8,22 @@
 
 #include <string>
 
-// In 2D spaces, this is a line segment that extends from a point in space in a specified direction.
-
 namespace CaledonEngine
 {
+	/*-----------------------------------------------------------------------------------------------------------------
+	| --- Ray2D: In 2D spaces, this is a line segment that extends from a point in space in a specified direction --- |
+	-----------------------------------------------------------------------------------------------------------------*/
 	struct Ray2D
 	{
-		Vector2f m_direction;												// The direction of the ray in world space
-		Vector2f m_origin;													// The starting point of the ray in world space
+		Vector2f m_direction;													// The direction of the ray in world space
+		Vector2f m_origin;														// The starting point of the ray in world space
 
-		Ray2D()																// Constructor
+		Ray2D()																	// Constructor
 			: m_origin(Vector2f::Zero())
 			, m_direction(Vector2f::Up())
 		{ }
 
-		Ray2D(const Vector2f& origin, const Vector2f& direction)			// Parameterized Constructor
+		Ray2D(const Vector2f& origin, const Vector2f& direction)				// Parameterized Constructor
 			: m_origin{ origin }
 			, m_direction{ direction }
 		{ }

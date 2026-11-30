@@ -5,13 +5,23 @@
 #pragma once
 #include "PhysicsMaterialCombine2D.h"
 
-// Defines shared surface properties, including friction and bounciness, used in collision response.
-// Colliders and rigid bodies can share a material via std::shared_ptr.
-// Colliders without a material use the PhysicsSubsystem's default, avoiding a global static
-// that could create separate instances across executables or DLLs.
-
 namespace CaledonEngine
 {
+	/*---------------------------------------------------------------------------------------------------
+	| PhysicsMaterial2D
+	| ------------------------------------
+	| Role:
+	|	Defines the friction and bounciness properties used to determine the physical response between
+	|	interacting Collider2D Components.
+	|
+	| Responsibility:
+	|	Maintains the coefficients of friction and bounciness, along with their respective combine
+	|	modes, allowing surface properties to be configured and shared between colliders and rigid
+	|	bodies. Provides access to and modification of these properties, as well as a mechanism for
+	|	calculating the effective friction or bounciness between two materials based on their
+	|	combination rules. Supports shared material instances to maintain consistent surface
+	|	properties across collision interactions.
+	---------------------------------------------------------------------------------------------------*/
 	class PhysicsMaterial2D
 	{
 	private:
