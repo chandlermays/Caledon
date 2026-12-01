@@ -21,11 +21,13 @@
   <ItemGroup>
     <ClInclude Include="Components\MovementComponent.h" />
     <ClInclude Include="Components\PacmanController.h" />
+    <ClInclude Include="Components\SandboxLauncher.h" />
     <ClInclude Include="Input\PacmanInputActions.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Components\MovementComponent.cpp" />
     <ClCompile Include="Components\PacmanController.cpp" />
+    <ClCompile Include="Components\SandboxLauncher.cpp" />
     <ClCompile Include="Input\PacmanInputActions.cpp" />
     <ClCompile Include="PacmanModule.cpp" />
   </ItemGroup>

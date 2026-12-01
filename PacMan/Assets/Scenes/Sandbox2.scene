@@ -1,0 +1,145 @@
+{
+	"formatVersion": 1,
+	"name": "Sandbox2",
+	"physics": {
+		"gravity": [0.0, -15.0]
+	},
+	"gameObjects": [
+		{
+			"id": "f365df87ca889dad",
+			"name": "Main Camera",
+			"tag": "MainCamera",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, 0.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "Camera2D",
+					"active": true,
+					"properties": {
+						"OrthographicSize": 3.6,
+						"BackgroundColor": [49, 77, 121, 255],
+						"IsMain": true
+					}
+				}
+			]
+		},
+		{
+			"id": "5f533889ffa399e4",
+			"name": "Player",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, 2.6],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "SpriteComponent",
+					"active": true,
+					"properties": {
+						"Shape": "Circle",
+						"Size": [100.0, 100.0],
+						"PixelsPerUnit": 100,
+						"Color": [255, 255, 255, 255],
+						"Tint": [255, 255, 0, 255],
+						"Layer": 0,
+						"Texture": ""
+					}
+				},
+				{
+					"type": "CircleCollider2D",
+					"active": true,
+					"properties": {
+						"Radius": 0.5,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 1.0,
+						"FreezeRotation": true,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				}
+			]
+		},
+		{
+			"id": "331973f64e137181",
+			"name": "Floor",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, -3.4],
+						"Rotation": 0.0,
+						"Scale": [12.8, 0.4]
+					}
+				},
+				{
+					"type": "SpriteComponent",
+					"active": true,
+					"properties": {
+						"Shape": "Square",
+						"Size": [100.0, 100.0],
+						"PixelsPerUnit": 100,
+						"Color": [255, 255, 255, 255],
+						"Tint": [128, 128, 128, 255],
+						"Layer": 0,
+						"Texture": ""
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [1.0, 1.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				}
+			]
+		}
+	]
+}

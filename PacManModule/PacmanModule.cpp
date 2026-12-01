@@ -7,6 +7,7 @@
 
 #include "Components/PacmanController.h"
 #include "Components/MovementComponent.h"
+#include "Components/SandboxLauncher.h"
 #include "Input/PacmanInputActions.h"
 
 #include <memory>
@@ -18,7 +19,8 @@
 |	Provides the module interface through which the PacMan game integrates with CaledonEngine.
 |
 | Responsibility:
-|	Reports the module interface version and registers the game's Components and their Editor
+|	Reports the module interface version and registers the game's Components (MovementComponent,
+|	PacmanController and the temporary SandboxLauncher) and their Editor
 |	descriptors with the engine. Creates and initializes the shared PacmanInputActions instance,
 |	provides it to newly created PacmanControllers, and exposes it to the engine through the
 |	module host. Releases the shared input actions when registration fails or the module unloads.
@@ -33,7 +35,7 @@ namespace
 	CaledonEngine::Component* CreateMovementComponent()
 	{
 		auto* pMovement = new PacmanModule::MovementComponent();
-		pMovement->SetSpeed(250.0f);
+		pMovement->SetSpeed(2.5f);				// Units per second (250 pixels at 100 pixels per unit)
 		return pMovement;
 	}
 
@@ -47,9 +49,29 @@ namespace
 		CaledonEngine::ComponentTypeBuilder<MovementComponent> builder{ descriptor };
 		builder.Category("PacMan");
 		builder.Property<float>("Speed", &MovementComponent::GetSpeed, &MovementComponent::SetSpeed).Min(0.0f).Step(1.0f)
-			.Tooltip("In pixels per second");
+			.Tooltip("In units per second");
 		builder.Property<CaledonEngine::Vector2f>("Direction", &MovementComponent::GetDirection, &MovementComponent::SetDirection).Range(-1.0f, 1.0f)
 			.Tooltip("The PacmanController sets this from the input");
+	}
+
+	/*----------------------------------------------------------------------------------
+	| --- CreateSandboxLauncher: Creates a SandboxLauncher at rest (TEMPORARY, M5) --- |
+	----------------------------------------------------------------------------------*/
+	CaledonEngine::Component* CreateSandboxLauncher()
+	{
+		return new PacmanModule::SandboxLauncher();
+	}
+
+	/*---------------------------------------------------------------------------------------------------
+	| --- DescribeSandboxLauncher: Describes SandboxLauncher's properties for the Editor and scenes --- |
+	---------------------------------------------------------------------------------------------------*/
+	void DescribeSandboxLauncher(CaledonEngine::ComponentTypeDescriptor& descriptor)
+	{
+		using PacmanModule::SandboxLauncher;
+		CaledonEngine::ComponentTypeBuilder<SandboxLauncher> builder{ descriptor };
+		builder.Category("PacMan");
+		builder.Property<CaledonEngine::Vector2f>("Velocity", &SandboxLauncher::GetVelocity, &SandboxLauncher::SetVelocity).Step(0.1f)
+			.Tooltip("Set on the RigidBody2D on the first Update in Play, in units per second (TEMPORARY: Sandbox scenes only)");
 	}
 
 	/*---------------------------------------------------------------------------------------------
@@ -83,7 +105,8 @@ CALEDON_MODULE_API bool CaledonModule_Register(const CaledonEngine::ModuleInterf
 	g_pInputActions->Initialize();
 
 	if (!pHost->RegisterComponent(pHost->user, "MovementComponent", &CreateMovementComponent, &DescribeMovementComponent)
-		|| !pHost->RegisterComponent(pHost->user, "PacmanController", &CreatePacmanController, nullptr))
+		|| !pHost->RegisterComponent(pHost->user, "PacmanController", &CreatePacmanController, nullptr)
+		|| !pHost->RegisterComponent(pHost->user, "SandboxLauncher", &CreateSandboxLauncher, &DescribeSandboxLauncher))		// TEMPORARY (Milestone 5)
 	{
 		g_pInputActions.reset();
 		return false;

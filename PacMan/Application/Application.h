@@ -3,7 +3,9 @@
 | Author: Chandler Mays
 ------------------------------*/
 #pragma once
+#include <filesystem>
 #include <memory>
+#include <string>
 
 namespace CaledonEngine
 {
@@ -16,30 +18,36 @@ namespace Game
 	| Application
 	| ------------------------------------
 	| Role:
-	|	Serves as the game's entry point into the CaledonEngine runtime.
+	|	Serves as the game's entry point into the CaledonEngine runtime: the standalone player for
+	|	a Caledon project.
 	|
 	| Responsibility:
-	|	Creates and configures the EngineManager, registers the subsystems required by the game in
-	|	initialization order, and initializes the engine. Loads the PacMan game module through the
-	|	ModuleSubsystem, registers the Sandbox subsystem, and starts the engine's main loop. Handles
-	|	engine shutdown and resource cleanup, including automatic cleanup when the Application is
-	|	destroyed.
+	|	Finds the project manifest the way shipped engines do (Unity's <Game>_Data folder): a
+	|	--project <path> argument first, for development, then <ExeDir>/<ExeName>_Data/<ExeName>.caledon,
+	|	never the working directory. Loads the manifest, whose folder is the content root. Creates
+	|	and configures the EngineManager from it: the window title, the physics settings and
+	|	gravity, the reference resolution, and the required game module at its manifest path.
+	|	Registers the subsystems in initialization order, including the temporary
+	|	DebugSceneSwitcher that plays the manifest's scenes, then runs the main loop. Shuts the
+	|	engine down, also when the Application is destroyed.
 	--------------------------------------------------------------------------------------------------*/
 	class Application
 	{
 	private:
-		std::unique_ptr<CaledonEngine::EngineManager> m_pEngineManager;							// The engine that owns and runs every subsystem
+		std::unique_ptr<CaledonEngine::EngineManager> m_pEngineManager;									// Engine that runs the game, or nullptr before initialization
 
 	public:
-		Application();																			// Constructor
-		~Application();																			// Destructor
-		Application(const Application&) = delete;												// Prevent copy-construction
-		Application& operator=(const Application&) = delete;									// Prevent copy-assignment
-		Application(Application&&) = delete;													// Prevent move-construction
-		Application& operator=(Application&&) = delete;											// Prevent move-assignment
+		Application();																					// Constructor
+		~Application();																					// Destructor
+		Application(const Application&) = delete;														// Prevent copy-construction
+		Application& operator=(const Application&) = delete;											// Prevent copy-assignment
+		Application(Application&&) = delete;															// Prevent move-construction
+		Application& operator=(Application&&) = delete;													// Prevent move-assignment
 
-		bool Initialize();																		// Registers the game's subsystems and initializes the engine
-		void Run();																				// Runs the engine's main loop
-		void Shutdown();																		// Shuts down and destroys the engine
+		static std::filesystem::path FindProject(int argc, char* argv[], std::string& outError);		// Returns the manifest from --project or the shipped <ExeName>_Data folder
+
+		bool Initialize(const std::filesystem::path& manifestPath, std::string& outError);				// Loads the project, then creates, configures, and starts the engine
+		void Run();																						// Runs the engine's main loop
+		void Shutdown();																				// Shuts the engine down and destroys it
 	};
 }

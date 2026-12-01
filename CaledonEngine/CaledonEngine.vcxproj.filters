@@ -86,6 +86,9 @@
     <Filter Include="Source Files\Systems\Assets">
       <UniqueIdentifier>{68e30ff2-4cd3-4770-8463-4d264a00c747}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Systems\Platform">
+      <UniqueIdentifier>{63717bc7-ea7e-40c0-8d30-9653ab348b41}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Systems\Engine\EngineManager.h">
@@ -403,6 +406,9 @@
     <ClInclude Include="Systems\Rendering\Camera\CameraView2D.h">
       <Filter>Source Files\Systems\Rendering\Camera</Filter>
     </ClInclude>
+    <ClInclude Include="Systems\Platform\Platform.h">
+      <Filter>Source Files\Systems\Platform</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Systems\Engine\EngineManager.cpp">
@@ -596,6 +602,9 @@
     </ClCompile>
     <ClCompile Include="Systems\Rendering\Camera\CameraView2D.cpp">
       <Filter>Source Files\Systems\Rendering\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="API\SDL\SDLPlatform.cpp">
+      <Filter>Source Files\API\SDL</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

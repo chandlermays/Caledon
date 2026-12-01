@@ -1,0 +1,204 @@
+{
+	"formatVersion": 1,
+	"name": "Sandbox1",
+	"physics": {
+		"gravity": [0.0, 0.0]
+	},
+	"gameObjects": [
+		{
+			"id": "96407ba84e264298",
+			"name": "Main Camera",
+			"tag": "MainCamera",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, 0.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "Camera2D",
+					"active": true,
+					"properties": {
+						"OrthographicSize": 3.6,
+						"BackgroundColor": [49, 77, 121, 255],
+						"IsMain": true
+					}
+				}
+			]
+		},
+		{
+			"id": "87fc60dcce5dd153",
+			"name": "Player",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [0.0, 0.0],
+						"Rotation": 0.0,
+						"Scale": [1.0, 1.0]
+					}
+				},
+				{
+					"type": "SpriteComponent",
+					"active": true,
+					"properties": {
+						"Shape": "Circle",
+						"Size": [100.0, 100.0],
+						"PixelsPerUnit": 100,
+						"Color": [255, 255, 255, 255],
+						"Tint": [255, 255, 0, 255],
+						"Layer": 0,
+						"Texture": ""
+					}
+				},
+				{
+					"type": "CircleCollider2D",
+					"active": true,
+					"properties": {
+						"Radius": 0.5,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				},
+				{
+					"type": "RigidBody2D",
+					"active": true,
+					"properties": {
+						"BodyType": "Dynamic",
+						"Simulated": true,
+						"UseAutoMass": false,
+						"Mass": 1.0,
+						"LinearDamping": 0.0,
+						"AngularDamping": 0.05,
+						"GravityScale": 0.0,
+						"FreezeRotation": true,
+						"CollisionDetection": "Discrete",
+						"SleepMode": "StartAwake",
+						"Interpolation": "None",
+						"UseFullKinematicContacts": false
+					}
+				},
+				{
+					"type": "MovementComponent",
+					"active": true,
+					"properties": {
+						"Speed": 2.5,
+						"Direction": [0.0, 0.0]
+					}
+				},
+				{
+					"type": "PacmanController",
+					"active": true,
+					"properties": {}
+				}
+			]
+		},
+		{
+			"id": "b6419a5ae5666e8a",
+			"name": "Wall01",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [3.2, 0.0],
+						"Rotation": 0.0,
+						"Scale": [0.4, 3.0]
+					}
+				},
+				{
+					"type": "SpriteComponent",
+					"active": true,
+					"properties": {
+						"Shape": "Square",
+						"Size": [100.0, 100.0],
+						"PixelsPerUnit": 100,
+						"Color": [255, 255, 255, 255],
+						"Tint": [128, 128, 128, 255],
+						"Layer": 0,
+						"Texture": ""
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [1.0, 1.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				}
+			]
+		},
+		{
+			"id": "27a6c98ff2c89c34",
+			"name": "Wall02",
+			"tag": "Untagged",
+			"layer": 0,
+			"active": true,
+			"components": [
+				{
+					"type": "Transform",
+					"active": true,
+					"properties": {
+						"Position": [-3.2, 0.0],
+						"Rotation": 0.0,
+						"Scale": [0.4, 3.0]
+					}
+				},
+				{
+					"type": "SpriteComponent",
+					"active": true,
+					"properties": {
+						"Shape": "Square",
+						"Size": [100.0, 100.0],
+						"PixelsPerUnit": 100,
+						"Color": [255, 255, 255, 255],
+						"Tint": [128, 128, 128, 255],
+						"Layer": 0,
+						"Texture": ""
+					}
+				},
+				{
+					"type": "BoxCollider2D",
+					"active": true,
+					"properties": {
+						"Size": [1.0, 1.0],
+						"EdgeRadius": 0.0,
+						"IsTrigger": false,
+						"Offset": [0.0, 0.0],
+						"Density": 1.0,
+						"Friction": 0.4,
+						"FrictionCombine": "Mean",
+						"Bounciness": 0.0,
+						"BounceCombine": "Maximum"
+					}
+				}
+			]
+		}
+	]
+}

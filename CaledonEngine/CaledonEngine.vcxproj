@@ -90,6 +90,7 @@
     <ClInclude Include="Systems\Physics\Types\SimulationMode2D.h" />
     <ClInclude Include="Systems\Physics\Types\SlideConfig2D.h" />
     <ClInclude Include="Systems\Physics\Types\SlideResults2D.h" />
+    <ClInclude Include="Systems\Platform\Platform.h" />
     <ClInclude Include="Systems\Project\Project.h" />
     <ClInclude Include="Systems\Reflection\BuiltInComponents.h" />
     <ClInclude Include="Systems\Reflection\ComponentTypeDescriptor.h" />
@@ -128,6 +129,7 @@
   <ItemGroup>
     <ClCompile Include="API\SDL\SDLImage.cpp" />
     <ClCompile Include="API\SDL\SDLInput.cpp" />
+    <ClCompile Include="API\SDL\SDLPlatform.cpp" />
     <ClCompile Include="API\SDL\SDLRenderer.cpp" />
     <ClCompile Include="API\SDL\SDLTexture.cpp" />
     <ClCompile Include="API\SDL\SDLWindow.cpp" />

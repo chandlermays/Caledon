@@ -9,23 +9,42 @@
 |	Serves as the entry point for the standalone CaledonEngine game executable.
 |
 | Responsibility:
-|	Creates the Game::Application, initializes the engine and its required subsystems, and runs
-|	the main loop. Returns an error code if initialization fails and allows the Application
-|	destructor to handle engine shutdown when execution ends.
+|	Finds the project to play (--project <path>, else <ExeDir>/<ExeName>_Data/<ExeName>.caledon),
+|	creates the Game::Application from it and runs the main loop. Any failure before the game
+|	runs is shown in an error message box and returns a non-zero exit code. The Application's
+|	destructor shuts the engine down when execution ends.
 --------------------------------------------------------------------------------------------------*/
 #include "Application.h"
+
+#include "CaledonEngine/Systems/Platform/Platform.h"
+
+#include <string>
+
+namespace
+{
+	constexpr const char* kErrorTitle = "PacMan";
+}
 
 /*----------------------------------------------
 | --- Main: Entry point of the application --- |
 ----------------------------------------------*/
-int main()
+int main(int argc, char* argv[])
 {
-	Game::Application app;
+	std::string error;
+	const std::filesystem::path manifestPath = Game::Application::FindProject(argc, argv, error);
+	if (manifestPath.empty())
+	{
+		CaledonEngine::Platform::ShowErrorMessage(kErrorTitle, error);
+		return 1;
+	}
 
-	if (!app.Initialize())
-		return -1;
+	Game::Application app;
+	if (!app.Initialize(manifestPath, error))
+	{
+		CaledonEngine::Platform::ShowErrorMessage(kErrorTitle, error);
+		return 1;
+	}
 
 	app.Run();
-
 	return 0;
 }

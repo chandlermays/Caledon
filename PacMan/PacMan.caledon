@@ -3,7 +3,7 @@
 	"name": "PacMan",
 	"engineVersion": "2.0.0",
 	"module": "Binaries/{Configuration}/PacManModule.dll",
-	"scenes": ["Assets/Scenes/TestScene.scene"],
+	"scenes": ["Assets/Scenes/Sandbox1.scene", "Assets/Scenes/Sandbox2.scene", "Assets/Scenes/Sandbox3.scene", "Assets/Scenes/Sandbox4.scene", "Assets/Scenes/Sandbox5.scene", "Assets/Scenes/TestScene.scene"],
 	"referenceResolution": [1920, 1080],
 	"physics": {
 		"gravity": [0.0, -9.81],
@@ -18,7 +18,7 @@
 		"linearSleepTolerance": 0.01,
 		"maxAngularCorrection": 8.0,
 		"maxLinearCorrection": 0.2,
-		"maxRotationSpeed": 360.0,
+		"maxRotationSpeed": 3000.0,
 		"maxTranslationSpeed": 100.0,
 		"minSubStepFPS": 30.0,
 		"timeToSleep": 0.5,

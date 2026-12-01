@@ -5,8 +5,7 @@
 [DISPLAY] [Rendering] Renderer started (SDL)
 [LOG] [Engine] Initialized subsystem 'Rendering'
 [LOG] [Engine] Initialized subsystem 'Hub'
-[DISPLAY] [Hub] Created 'C:\Users\chand\OneDrive\Documents\Github Projects\Caledon\TestProject\TestProject.caledon'
-[DISPLAY] [Hub] Opening 'TestProject'
+[DISPLAY] [Hub] Opening 'PacMan'
 [LOG] [Engine] Shutting down subsystem 'Hub'
 [LOG] [Engine] Shutting down subsystem 'Rendering'
 [LOG] [Engine] Shutting down subsystem 'Input'

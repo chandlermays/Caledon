@@ -8,6 +8,7 @@
 #include "Systems/Engine/EngineContext.h"
 #include "Systems/Engine/LoggingSubsystem.h"
 
+#include <algorithm>
 #include <format>
 #include <utility>
 
@@ -20,6 +21,7 @@
 CaledonEngine::InputSubsystem::InputSubsystem()
 	: m_pInputAPI{ nullptr }
 	, m_pInputActions{ nullptr }
+	, m_extraInputActions{}
 	, m_pContext{ nullptr }
 	, m_quitHandler{}
 	, m_isActionInputEnabled{ true }
@@ -62,6 +64,7 @@ void CaledonEngine::InputSubsystem::Shutdown() noexcept
 	}
 
 	m_quitHandler = nullptr;
+	m_extraInputActions.clear();
 	m_pContext = nullptr;
 }
 
@@ -134,6 +137,25 @@ void CaledonEngine::InputSubsystem::SetInputActions(InputActions* pInputActions)
 	m_pInputActions = pInputActions;
 }
 
+/*------------------------------------------------------------
+| --- AddInputActions: Adds more InputActions to process --- |
+------------------------------------------------------------*/
+void CaledonEngine::InputSubsystem::AddInputActions(InputActions* pInputActions)
+{
+	if (pInputActions && std::find(m_extraInputActions.begin(), m_extraInputActions.end(), pInputActions) == m_extraInputActions.end())
+	{
+		m_extraInputActions.push_back(pInputActions);
+	}
+}
+
+/*--------------------------------------------------------------------------------------
+| --- RemoveInputActions: Stops processing InputActions added with AddInputActions --- |
+--------------------------------------------------------------------------------------*/
+void CaledonEngine::InputSubsystem::RemoveInputActions(InputActions* pInputActions)
+{
+	std::erase(m_extraInputActions, pInputActions);
+}
+
 /*---------------------------------------------------------
 | --- GetInputAPI: Returns the platform input backend --- |
 ---------------------------------------------------------*/
@@ -155,15 +177,30 @@ CaledonEngine::InputActions* CaledonEngine::InputSubsystem::GetInputActions() co
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*-------------------------------------------------------------------------------------
-| --- ProcessInputActions: Processes every action in every enabled InputActionMap --- |
--------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------
+| --- ProcessInputActions: Processes the game module's InputActions, then any the host added --- |
+------------------------------------------------------------------------------------------------*/
 void CaledonEngine::InputSubsystem::ProcessInputActions()
 {
-	if (!m_pInputActions || !m_pInputActions->IsEnabled())
+	ProcessInputActions(m_pInputActions);
+
+	// A copy: an action's callback may add or remove InputActions
+	const std::vector<InputActions*> extraInputActions = m_extraInputActions;
+	for (InputActions* pInputActions : extraInputActions)
+	{
+		ProcessInputActions(pInputActions);
+	}
+}
+
+/*--------------------------------------------------------------------------------------------------
+| --- ProcessInputActions: Processes every action in one InputActions' enabled InputActionMaps --- |
+--------------------------------------------------------------------------------------------------*/
+void CaledonEngine::InputSubsystem::ProcessInputActions(InputActions* pInputActions)
+{
+	if (!pInputActions || !pInputActions->IsEnabled())
 		return;
 
-	const auto& actionMaps = m_pInputActions->GetInputActionMaps();
+	const auto& actionMaps = pInputActions->GetInputActionMaps();
 
 	for (const auto& [mapName, pActionMap] : actionMaps)
 	{
