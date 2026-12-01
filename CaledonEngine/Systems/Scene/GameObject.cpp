@@ -69,10 +69,9 @@ bool CaledonEngine::GameObject::Initialize()
 	return success;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- Update: Updates this GameObject and its components. It walks copies of the lists, so a    --- |
-| ---         Component may add Components, reparent or destroy objects without invalidating it --- |
----------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------
+| --- Update: Updates this GameObject and its components --- |
+------------------------------------------------------------*/
 void CaledonEngine::GameObject::Update(float deltaTime)
 {
 	if (!m_isActive || IsPendingDestroy())
@@ -136,9 +135,9 @@ CaledonEngine::Scene* CaledonEngine::GameObject::GetScene() const
 	return m_pScene;
 }
 
-/*--------------------------------------------------------
-| --- SetScene: Sets the Scene this GameObject is in --- |
---------------------------------------------------------*/
+/*---------------------------------------------------------------------------
+| --- SetScene: Sets the Scene this GameObject (and its children) is in --- |
+---------------------------------------------------------------------------*/
 void CaledonEngine::GameObject::SetScene(Scene* pScene)
 {
 	m_pScene = pScene;
@@ -156,13 +155,9 @@ CaledonEngine::GameObject* CaledonEngine::GameObject::GetParent() const
 	return m_pParent;
 }
 
-/*------------------------------------------------------------------------------------------------------
-| --- SetParent: Moves this GameObject under a new parent (nullptr = scene root). Ownership moves  --- |
-| ---            with it, nothing is destroyed. With worldPositionStays the world pose is kept and --- |
-| ---            the local pose is recalculated; otherwise the local pose is kept                  --- |
-| ---            Fails if the new parent is this GameObject or one of its children, or is in a     --- |
-| ---            different Scene. siblingIndex places it among its new siblings (-1 = last)        --- |
-------------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------------------------------------------------------------
+| --- SetParent: Moves this GameObject under a new parent (nullptr = scene root) at a sibling index (-1 = last), keeping its world pose by default --- |
+------------------------------------------------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::GameObject::SetParent(GameObject* pNewParent, bool worldPositionStays, int siblingIndex)
 {
 	if (pNewParent == m_pParent)
@@ -250,10 +245,9 @@ const std::vector<std::unique_ptr<CaledonEngine::GameObject>>& CaledonEngine::Ga
 	return m_children;
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- GetSiblingIndex: Returns its place among its parent's children, or among the Scene's --- |
-| ---                  roots; -1 if it isn't in a hierarchy (loose, or still queued)       --- |
-----------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------------------------------------
+| --- GetSiblingIndex: Returns its place among its parent's children (or the Scene's roots); -1 if it isn't in a hierarchy --- |
+------------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::GameObject::GetSiblingIndex() const
 {
 	const std::vector<std::unique_ptr<GameObject>>* pSiblings = m_pParent ? &m_pParent->m_children : (m_pScene ? &m_pScene->m_gameObjects : nullptr);
@@ -264,10 +258,9 @@ int CaledonEngine::GameObject::GetSiblingIndex() const
 	return (it == pSiblings->end()) ? -1 : static_cast<int>(it - pSiblings->begin());
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- SetSiblingIndex: Moves it to a place among its siblings (clamped; -1 = last). The order --- |
-| ---                  is the Hierarchy's order and the order scenes are saved in             --- |
--------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------
+| --- SetSiblingIndex: Moves it to a place among its siblings (clamped; -1 = last) --- |
+--------------------------------------------------------------------------------------*/
 bool CaledonEngine::GameObject::SetSiblingIndex(int index)
 {
 	std::vector<std::unique_ptr<GameObject>>* pSiblings = m_pParent ? &m_pParent->m_children : (m_pScene ? &m_pScene->m_gameObjects : nullptr);
@@ -288,10 +281,9 @@ bool CaledonEngine::GameObject::SetSiblingIndex(int index)
 	return true;
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- AddChild: Adds a new child to this GameObject. While the Scene is updating it is queued    --- |
-| ---           and added at the end of the frame. In a loaded Scene it is initialized on adding --- |
-----------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------------------
+| --- AddChild: Adds a new child (deferred to the end of the frame while its Scene is updating) --- |
+---------------------------------------------------------------------------------------------------*/
 CaledonEngine::GameObject* CaledonEngine::GameObject::AddChild(std::unique_ptr<GameObject> pChild)
 {
 	if (!pChild || pChild.get() == this)
@@ -305,11 +297,9 @@ CaledonEngine::GameObject* CaledonEngine::GameObject::AddChild(std::unique_ptr<G
 	return pRaw;
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- DetachChildren: Moves every child to the scene root, keeping their world poses (Unity's    --- |
-| ---                 DetachChildren). Detaching one child is SetParent(nullptr). Needs a Scene, --- |
-| ---                 since a root can only live in one                                          --- |
-----------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------------------
+| --- DetachChildren: Moves every child to the scene root, keeping their world poses (Unity's DetachChildren) --- |
+-----------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::GameObject::DetachChildren()
 {
 	std::vector<GameObject*> children;
@@ -341,9 +331,9 @@ void CaledonEngine::GameObject::SetName(const std::string& name)
 	m_name = name;
 }
 
-/*---------------------------------------------------
-| --- GetTag: Returns the tag of the GameObject --- |
----------------------------------------------------*/
+/*----------------------------------------------------
+| --- GetTag: Returns the tag of this GameObject --- |
+----------------------------------------------------*/
 const std::string& CaledonEngine::GameObject::GetTag() const
 {
 	return m_tag;
@@ -365,9 +355,9 @@ int CaledonEngine::GameObject::GetLayer() const noexcept
 	return m_layer;
 }
 
-/*--------------------------------------------------------------------
-| --- IsActive: Returns whether this GameObject is active or not --- |
---------------------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- SetLayer: Sets the physics layer of this GameObject --- |
+-------------------------------------------------------------*/
 void CaledonEngine::GameObject::SetLayer(int layer) noexcept
 {
 	m_layer = std::clamp(layer, 0, 31);
@@ -389,10 +379,9 @@ void CaledonEngine::GameObject::SetActive(bool isActive)
 	m_isActive = isActive;
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- IsActiveInHierarchy: Returns whether it and every parent are active. An inactive       --- |
-| ---                      parent switches off its children: physics and rendering skip them --- |
-------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------------------------
+| --- IsActiveInHierarchy: Returns whether it and every parent are active (an inactive parent switches off its children) --- |
+----------------------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::GameObject::IsActiveInHierarchy() const
 {
 	for (const GameObject* pCurrent = this; pCurrent != nullptr; pCurrent = pCurrent->m_pParent)
@@ -429,10 +418,9 @@ const std::vector<std::unique_ptr<CaledonEngine::Component>>& CaledonEngine::Gam
 	return m_components;
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- AddComponent: Adds a component to this GameObject. When the GameObject is already in a  --- |
-| ---               loaded Scene the Component is initialized now (e.g. a collider registers) --- |
--------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------------------------------
+| --- AddComponent: Adds a component to this GameObject at a place in its list (-1 = last; the Transform stays first) --- |
+-------------------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::GameObject::AddComponent(std::unique_ptr<Component> pComponent, int index)
 {
 	if (!pComponent)
@@ -454,11 +442,9 @@ void CaledonEngine::GameObject::AddComponent(std::unique_ptr<Component> pCompone
 	}
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- RemoveComponent: Marks a Component for removal at the end of the frame. It stays valid     --- |
-| ---                  until then but no longer updates or draws. The Transform can't be removed --- |
-| ---                  A GameObject that is not in a Scene removes it right away                 --- |
-----------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------------------
+| --- RemoveComponent: Marks a component for removal at the end of the frame (the Transform can't be removed) --- |
+-----------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::GameObject::RemoveComponent(Component* pComponent)
 {
 	if (pComponent == nullptr || pComponent == m_pTransform || pComponent->m_pOwner != this || pComponent->m_isPendingDestroy)
@@ -474,11 +460,9 @@ void CaledonEngine::GameObject::RemoveComponent(Component* pComponent)
 	m_pScene->QueueDestroy(pComponent);
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- Destroy: Marks this GameObject (and so its children) for destruction at the end of the     --- |
-| ---          frame. It stays valid until then but is skipped by Update, rendering and the      --- |
-| ---          Hierarchy. A GameObject that is not in a Scene is only marked; its owner frees it --- |
-----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------
+| --- Destroy: Marks this GameObject and its children for destruction at the end of the frame --- |
+-------------------------------------------------------------------------------------------------*/
 void CaledonEngine::GameObject::Destroy()
 {
 	if (m_isPendingDestroy)
@@ -508,10 +492,9 @@ bool CaledonEngine::GameObject::IsPendingDestroy() const noexcept
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*-------------------------------------------------------------------------------------------------
-| --- GenerateID: Returns a new random, non-zero 64-bit identifier. With 2^64 values, two IDs --- |
-| ---             colliding is vanishingly unlikely, which is how GUIDs work                  --- |
--------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- GenerateID: Returns a new random, non-zero 64-bit identifier --- |
+----------------------------------------------------------------------*/
 std::uint64_t CaledonEngine::GameObject::GenerateID()
 {
 	static std::mt19937_64 generator{ std::random_device{}() ^ static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) };
@@ -524,9 +507,9 @@ std::uint64_t CaledonEngine::GameObject::GenerateID()
 	return id;
 }
 
-/*---------------------------------------------------------------------------------------------------------
-| --- AttachChild: Takes ownership of a child (no initialization; used by AddChild, SetParent, Scene) --- |
----------------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------------
+| --- AttachChild: Takes ownership of a child (no initialization; used by AddChild, SetParent and the Scene) --- |
+----------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::GameObject::AttachChild(std::unique_ptr<GameObject> pChild)
 {
 	if (!pChild)
@@ -576,13 +559,9 @@ std::unique_ptr<CaledonEngine::Component> CaledonEngine::GameObject::ReleaseComp
 	return pReleased;
 }
 
-/*---------------------------------------------------------------------------------------------------------
-| --- DestroyImmediate: Destroys the children and Components right away. Only the destructor and the  --- |
-| ---                   Scene's end-of-frame flush use it; gameplay code calls Destroy() instead      --- |
-| ---                   Each list is emptied back to front with pop_back, because std::vector doesn't --- |
-| ---                   promise an order when it is cleared. The Transform is element 0, so it goes   --- |
-| ---                   last and the other Components can still read it while they are destroyed      --- |
----------------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------------------
+| --- DestroyImmediate: Destroys the children and Components right away (destructor and end-of-frame flush only) --- |
+--------------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::GameObject::DestroyImmediate() noexcept
 {
 	while (!m_children.empty())

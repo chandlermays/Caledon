@@ -2,17 +2,17 @@
 | File: Main.cpp
 | Author: Chandler Mays
 ------------------------------*/
-/*-------------------------------------------------------------------------------------------------
-| Entry Point: Application (Standalone Player)
+/*--------------------------------------------------------------------------------------------------
+| Entry Point: Standalone Player
 | ------------------------------------
-| Lightweight runtime executable for running compiled CaledonEngine games (similar to Unity Player).
+| Role:
+|	Serves as the entry point for the standalone CaledonEngine game executable.
 |
-| Responsibilities:
-| - Serves as a Visual Studio startup project for testing standalone performance and release builds.
-| - Dynamically loads the project's game assembly and executes the main loop.
-| - 
-| - 
--------------------------------------------------------------------------------------------------*/
+| Responsibility:
+|	Creates the Game::Application, initializes the engine and its required subsystems, and runs
+|	the main loop. Returns an error code if initialization fails and allows the Application
+|	destructor to handle engine shutdown when execution ends.
+--------------------------------------------------------------------------------------------------*/
 #include "Application.h"
 
 /*----------------------------------------------

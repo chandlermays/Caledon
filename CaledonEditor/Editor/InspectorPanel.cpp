@@ -31,10 +31,9 @@ namespace
 
 	const ImVec4 kMissingColor{ 0.95f, 0.40f, 0.40f, 1.0f };
 
-	/*-------------------------------------------------------------------------------------------
-	| --- InputString: An ImGui text field over a std::string (it grows as you type), using --- |
-	| ---              ImGui's resize callback (see imgui_stdlib.cpp)                       --- |
-	-------------------------------------------------------------------------------------------*/
+	/*----------------------------------------------------------------------------
+	| --- ResizeCallback: Grows a std::string as ImGui's text field fills it --- |
+	----------------------------------------------------------------------------*/
 	int ResizeCallback(ImGuiInputTextCallbackData* pData)
 	{
 		if (pData->EventFlag == ImGuiInputTextFlags_CallbackResize)
@@ -46,14 +45,17 @@ namespace
 		return 0;
 	}
 
+	/*----------------------------------------------------------------
+	| --- InputString: Draws a text field bound to a std::string --- |
+	----------------------------------------------------------------*/
 	bool InputString(const char* label, std::string& text, ImGuiInputTextFlags flags = 0)
 	{
 		return ImGui::InputText(label, text.data(), text.capacity() + 1, flags | ImGuiInputTextFlags_CallbackResize, &ResizeCallback, &text);
 	}
 
-	/*---------------------------------------------------------------------------------------------
-	| --- DisplayName: Turns a type name into words ("SpriteComponent" -> "Sprite Component") --- |
-	---------------------------------------------------------------------------------------------*/
+	/*-----------------------------------------------------------
+	| --- DisplayName: Returns a name formatted for display --- |
+	-----------------------------------------------------------*/
 	std::string DisplayName(const std::string& name)
 	{
 		PropertyDescriptor display;
@@ -61,17 +63,17 @@ namespace
 		return display.GetDisplayName();
 	}
 
-	/*-------------------------------------------------------------------------
-	| --- IsMixed: Checks if the values differ (several objects selected) --- |
-	-------------------------------------------------------------------------*/
+	/*----------------------------------------------------
+	| --- IsMixed: Returns whether the values differ --- |
+	----------------------------------------------------*/
 	bool IsMixed(const std::vector<PropertyValue>& values)
 	{
 		return std::any_of(values.begin(), values.end(), [&values](const PropertyValue& value) { return !(value == values.front()); });
 	}
 
-	/*---------------------------------------------------------------------------------------------
-	| --- BeginRow: Starts a two-column row: the label (with its tooltip) and the widget cell --- |
-	---------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------
+	| --- BeginRow: Starts a labeled table row and sizes its control --- |
+	--------------------------------------------------------------------*/
 	void BeginRow(const std::string& label, const std::string& tooltip)
 	{
 		ImGui::TableNextRow();
@@ -85,9 +87,9 @@ namespace
 		ImGui::SetNextItemWidth(-FLT_MIN);
 	}
 
-	/*-------------------------------------------------------------------------------
-	| --- ToFloats / FromFloats: Converts a Color to the 0-1 floats ImGui edits --- |
-	-------------------------------------------------------------------------------*/
+	/*--------------------------------------------------
+	| --- ToFloats: Converts a Color to 0-1 floats --- |
+	--------------------------------------------------*/
 	void ToFloats(const Color& color, float(&out)[4])
 	{
 		out[0] = color.r / 255.0f;
@@ -96,22 +98,26 @@ namespace
 		out[3] = color.a / 255.0f;
 	}
 
+	/*----------------------------------------------------
+	| --- FromFloats: Converts 0-1 floats to a Color --- |
+	----------------------------------------------------*/
 	Color FromFloats(const float(&in)[4])
 	{
 		const auto channel = [](float value) { return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f); };
 		return Color{ channel(in[0]), channel(in[1]), channel(in[2]), channel(in[3]) };
 	}
 
-	/*-------------------------------------------------------------------------------------------
-	| --- KeyOf: Names a widget by the Component it edits and the property, so an edit that --- |
-	| ---        lasts several frames is recognised again                                   --- |
-	-------------------------------------------------------------------------------------------*/
+	/*-----------------------------------------------------------------
+	| --- KeyOf: Returns a key identifying a Component's property --- |
+	-----------------------------------------------------------------*/
 	std::string KeyOf(const Component& component, const std::string& property)
 	{
 		const CaledonEditor::ComponentRef ref = CaledonEditor::ComponentRef::Of(component);
 		return std::to_string(ref.objectId) + "/" + ref.typeName + "/" + std::to_string(ref.occurrence) + "/" + property;
 	}
 }
+
+
 
 /*-----------------------------------
 | --- Public Method Definitions --- |
@@ -134,10 +140,9 @@ CaledonEditor::InspectorPanel::InspectorPanel(SceneDocument& document, EditorSel
 	LoadSettings();
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- Draw: Draws the selected objects. Adding and removing Components run after drawing, --- |
-| ---       so the Component lists don't change while they are walked                     --- |
----------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- Draw: Draws the Inspector and runs any pending Component change --- |
+-------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::Draw(bool* pIsOpen)
 {
 	// An edit whose widget is no longer active (it was closed or scrolled away mid-drag) is recorded now
@@ -180,13 +185,14 @@ void CaledonEditor::InspectorPanel::Draw(bool* pIsOpen)
 	}
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*---------------------------------------------------------------------------------------------------
-| --- DrawObjectHeader: The active flag and name (one object), or the count (several), then tag --- |
-| ---                   and layer. Differing values are shown as mixed                          --- |
----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- DrawObjectHeader: Draws the active, name, tag, and layer fields --- |
+-------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::DrawObjectHeader(const std::vector<GameObject*>& objects)
 {
 	using Field = GameObjectFieldCommand::Field;
@@ -279,10 +285,9 @@ void CaledonEditor::InspectorPanel::DrawObjectHeader(const std::vector<GameObjec
 	ImGui::EndTable();
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- DrawComponents: Draws every Component the selected objects all have (matched by type and --- |
-| ---                 which one of that type it is), in the first object's order               --- |
---------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- DrawComponents: Draws the Components shared by every selected GameObject --- |
+----------------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::DrawComponents(const std::vector<GameObject*>& objects)
 {
 	const ComponentRegistry& registry = m_document.GetRegistry();
@@ -385,11 +390,9 @@ void CaledonEditor::InspectorPanel::DrawComponents(const std::vector<GameObject*
 	}
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- DrawTransform: The Transform, as local values (what files store) or world values. World    --- |
-| ---                Position and Rotation are edited through the world setters, but the command --- |
-| ---                still records the resulting local values; world Scale is read-only (lossy)  --- |
-----------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- DrawTransform: Draws the Transform in local or world space --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::DrawTransform(const std::vector<Component*>& transforms)
 {
 	const bool isOpen = ImGui::CollapsingHeader("Transform###Header", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_AllowOverlap);
@@ -483,11 +486,9 @@ void CaledonEditor::InspectorPanel::DrawTransform(const std::vector<Component*>&
 	ImGui::EndTable();
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- DrawMissing: A Component whose type isn't registered: "Missing: <Type>", why (the module's --- |
-| ---              load failure, when there is one), and Remove. Its values are kept and saved   --- |
-| ---              back unchanged                                                                --- |
-----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------
+| --- DrawMissing: Draws a MissingComponent and why its type is unavailable --- |
+-------------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::DrawMissing(const std::vector<Component*>& components)
 {
 	const auto* pMissing = static_cast<const MissingComponent*>(components.front());
@@ -526,12 +527,9 @@ void CaledonEditor::InspectorPanel::DrawMissing(const std::vector<Component*>& c
 	}
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- DrawProperty: One property's label and widget, chosen by its PropertyType. Read-only ones --- |
-| ---               (and ones whose EnabledWhen is false) are greyed out; differing values are  --- |
-| ---               shown as mixed. Drags and typing are tracked as one edit; clicks, menus and --- |
-| ---               drops apply at once                                                         --- |
----------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- DrawProperty: Draws a property's control across the selection --- |
+-----------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::DrawProperty(const PropertyDescriptor& property, const std::vector<Component*>& components)
 {
 	std::vector<PropertyValue> values;
@@ -677,11 +675,9 @@ void CaledonEditor::InspectorPanel::DrawProperty(const PropertyDescriptor& prope
 	ImGui::PopID();
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- DrawAddComponent: The Add Component button. Its menu lists the registered types by       --- |
-| ---                   category (filtered by the search text); a type that allows only one is --- |
-| ---                   added only to the selected objects that don't have it yet              --- |
---------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- DrawAddComponent: Draws the Add Component button and popup --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::DrawAddComponent(const std::vector<GameObject*>& objects)
 {
 	if (ImGui::Button("Add Component", ImVec2(-FLT_MIN, 0.0f)))
@@ -743,11 +739,9 @@ void CaledonEditor::InspectorPanel::DrawAddComponent(const std::vector<GameObjec
 	ImGui::EndPopup();
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- TrackEdit: The drag protocol. On a widget's first change the old values are kept; each   --- |
-| ---            change is applied live; the edit becomes one command when the widget lets go  --- |
-| ---            (IsItemDeactivatedAfterEdit), or at once for a change made without holding it --- |
---------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------
+| --- TrackEdit: Applies a live property edit and records it when the widget is released --- |
+--------------------------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::TrackEdit(const std::string& key, bool hasChanged, const PropertyDescriptor& property, const std::vector<Component*>& components,
 	const std::vector<PropertyValue>& before, const std::function<void(Component&)>& applyLive)
 {
@@ -778,10 +772,9 @@ void CaledonEditor::InspectorPanel::TrackEdit(const std::string& key, bool hasCh
 		CommitEdit();
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- CommitEdit: Records the edit in progress (already applied) as one command, from each       --- |
-| ---             Component's old value to its value now; nothing is recorded if nothing changed --- |
-----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- CommitEdit: Records the property edit in progress as an undoable command --- |
+----------------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::CommitEdit()
 {
 	if (!m_edit)
@@ -815,10 +808,9 @@ void CaledonEditor::InspectorPanel::CommitEdit()
 		m_document.PushApplied(std::move(pCompound));
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- TrackFieldEdit: The same protocol for a GameObject's name or tag (typed, so recorded --- |
-| ---                 when the field lets go)                                              --- |
-----------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------
+| --- TrackFieldEdit: Applies a live name or tag edit and records it when the widget is released --- |
+----------------------------------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::TrackFieldEdit(const std::string& key, bool hasChanged, GameObjectFieldCommand::Field field, const std::vector<GameObject*>& objects,
 	const std::vector<PropertyValue>& before, const PropertyValue& newValue)
 {
@@ -856,9 +848,9 @@ void CaledonEditor::InspectorPanel::TrackFieldEdit(const std::string& key, bool 
 		CommitFieldEdit();
 }
 
-/*----------------------------------------------------------------------------------
-| --- CommitFieldEdit: Records the name or tag edit in progress as one command --- |
-----------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------
+| --- CommitFieldEdit: Records the name or tag edit in progress as an undoable command --- |
+------------------------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::CommitFieldEdit()
 {
 	if (!m_fieldEdit)
@@ -887,9 +879,9 @@ void CaledonEditor::InspectorPanel::CommitFieldEdit()
 		m_document.PushApplied(std::move(pCompound));
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- ApplyNow: Sets a value on every Component as one command (a click, a menu or a drop) --- |
-----------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------
+| --- ApplyNow: Sets a property across the selection as one undoable command --- |
+--------------------------------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::ApplyNow(const PropertyDescriptor& property, const std::vector<Component*>& components, const PropertyValue& value)
 {
 	auto pCompound = std::make_unique<CompoundCommand>("Change " + property.GetDisplayName());
@@ -904,18 +896,18 @@ void CaledonEditor::InspectorPanel::ApplyNow(const PropertyDescriptor& property,
 		m_document.Execute(std::move(pCompound));
 }
 
-/*----------------------------------------------------------------
-| --- LoadSettings: Reads the Transform's Local/World choice --- |
-----------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- LoadSettings: Reads the Local/World preference --- |
+--------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::LoadSettings()
 {
 	const Json settings = EditorSettings::Load(m_document.GetProject(), "inspector");
 	m_showWorldTransform = settings.contains("transformSpace") && settings["transformSpace"].is_string() && settings["transformSpace"].get<std::string>() == "World";
 }
 
-/*-----------------------------------------------------------------
-| --- SaveSettings: Writes the Transform's Local/World choice --- |
------------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- SaveSettings: Saves the Local/World preference --- |
+--------------------------------------------------------*/
 void CaledonEditor::InspectorPanel::SaveSettings() const
 {
 	Json settings = Json::object();

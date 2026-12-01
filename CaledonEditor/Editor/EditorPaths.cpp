@@ -9,10 +9,9 @@
 
 namespace
 {
-	/*-------------------------------------------------------------------------------------------
-	| --- GetBaseFolder: Returns %LOCALAPPDATA% on Windows (XDG_DATA_HOME or ~/.local/share --- |
-	| ---                elsewhere), or the working directory if neither is set             --- |
-	-------------------------------------------------------------------------------------------*/
+	/*----------------------------------------------------------------------------------------------
+	| --- GetBaseFolder: Returns the platform's per-user data folder, or the working directory --- |
+	----------------------------------------------------------------------------------------------*/
 	std::filesystem::path GetBaseFolder()
 	{
 #ifdef _WIN32
@@ -37,9 +36,9 @@ namespace
 	}
 }
 
-/*-------------------------------------------------------------------------------
-| --- GetUserDataFolder: Returns the per-user folder, creating it if needed --- |
--------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------
+| --- GetUserDataFolder: Returns the Caledon data folder, creating it if needed --- |
+-----------------------------------------------------------------------------------*/
 std::filesystem::path CaledonEditor::EditorPaths::GetUserDataFolder()
 {
 	const std::filesystem::path folder = GetBaseFolder() / "Caledon";
@@ -49,17 +48,17 @@ std::filesystem::path CaledonEditor::EditorPaths::GetUserDataFolder()
 	return folder;
 }
 
-/*-----------------------------------------------------------------------------------------
-| --- GetRecentProjectsFile: Returns the file that lists the recently opened projects --- |
------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- GetRecentProjectsFile: Returns the path to the recent projects list --- |
+-----------------------------------------------------------------------------*/
 std::filesystem::path CaledonEditor::EditorPaths::GetRecentProjectsFile()
 {
 	return GetUserDataFolder() / "RecentProjects.json";
 }
 
-/*----------------------------------------------------------------------------------
-| --- GetLayoutFile: Returns the file ImGui saves the Editor's panel layout to --- |
-----------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- GetLayoutFile: Returns the path to the ImGui panel layout file --- |
+------------------------------------------------------------------------*/
 std::filesystem::path CaledonEditor::EditorPaths::GetLayoutFile()
 {
 	return GetUserDataFolder() / "imgui.ini";

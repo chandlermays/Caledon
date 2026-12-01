@@ -9,9 +9,19 @@
 
 namespace CaledonEngine
 {
-	/*-----------------------------------------------------------------------------
-	| --- Rect: Represents an arithmetic rectangle by position and dimensions --- |
-	-----------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| Rect
+	| ------------------------------------
+	| Role:
+	|	Represents a two-dimensional rectangle using an arithmetic type for its position and dimensions.
+	|
+	| Responsibility:
+	|	Stores the rectangle's position and size, providing access to its edges, center, and dimensions.
+	|	Supports point and rectangle containment tests, intersection checks, and scaling of its width
+	|	and height. Provides conversion of position, size, and center into Vector2 values, along with
+	|	a string representation for debugging and logging. Restricts template instantiations to
+	|	arithmetic types and provides common integer and floating-point aliases.
+	--------------------------------------------------------------------------------------------------*/
 	template <typename T>
 	struct Rect
 	{

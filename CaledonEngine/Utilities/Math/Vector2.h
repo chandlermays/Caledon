@@ -14,9 +14,21 @@
 
 namespace CaledonEngine
 {
-	/*----------------------------------------------------------------------------------
-	| --- Vector2: Represents a two-dimenstional vector with arithmetic components --- |
-	----------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| Vector2
+	| ------------------------------------
+	| Role:
+	|	Represents a two-dimensional vector with arithmetic components of a specified numeric type.
+	|
+	| Responsibility:
+	|	Stores and manipulates X and Y components through arithmetic operators and provides common
+	|	vector operations, including magnitude, normalization, dot and cross products, distance,
+	|	rotation, and angle calculations. Supports component-wise comparisons and arithmetic,
+	|	perpendicular vectors, clamping, reflection, interpolation, and movement toward target points.
+	|	Also provides utility functions for component access, rounding, and string conversion, along
+	|	with directional and identity constants. Restricts template instantiations to arithmetic types
+	|	and provides integer, float, and double aliases.
+	--------------------------------------------------------------------------------------------------*/
 	template <typename T>
 	class Vector2
 	{

@@ -13,8 +13,7 @@ namespace
 	using CaledonEngine::Json;
 
 	/*----------------------------------------------------------------------------------------------------
-	| --- WriteValue: Writes JSON with tabs, one key per line, and short arrays (vectors, colors) on --- |
-	| ---             one line, so files read well and change line by line in Git diffs              --- |
+	| --- WriteValue: Appends a JSON value to the text at an indent depth (Write's recursive helper) --- |
 	----------------------------------------------------------------------------------------------------*/
 	void WriteValue(const Json& value, int depth, std::string& out)
 	{
@@ -81,9 +80,9 @@ namespace
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------------
-| --- Write: Writes JSON with tabs, one key per line, and flat arrays (vectors, colors) on one line --- |
--------------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------
+| --- Write: Formats a JSON value as tab-indented text, keeping flat arrays on one line --- |
+-------------------------------------------------------------------------------------------*/
 std::string CaledonEngine::JsonFile::Write(const Json& value)
 {
 	std::string out;
@@ -91,9 +90,9 @@ std::string CaledonEngine::JsonFile::Write(const Json& value)
 	return out;
 }
 
-/*----------------------------------------------
-| --- ReadText: Reads a whole file as text --- |
-----------------------------------------------*/
+/*---------------------------------------------------------------------------------------------------
+| --- ReadText: Reads a whole file into a string; false (with the reason) if it can't be opened --- |
+---------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::JsonFile::ReadText(const std::filesystem::path& path, std::string& outText, std::string& outError)
 {
 	std::ifstream file{ path, std::ios::binary };
@@ -109,10 +108,9 @@ bool CaledonEngine::JsonFile::ReadText(const std::filesystem::path& path, std::s
 	return true;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- WriteTextAtomically: Writes a temporary file, then renames it over the old one, so a failed --- |
-| ---                      write never leaves a half-written file behind                          --- |
------------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------------------------------------------
+| --- WriteTextAtomically: Writes text through a temporary file and a rename, so a failed write never leaves a half-written file --- |
+------------------------------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::JsonFile::WriteTextAtomically(const std::filesystem::path& path, const std::string& text, std::string& outError)
 {
 	std::filesystem::path temporaryPath = path;
@@ -144,20 +142,18 @@ bool CaledonEngine::JsonFile::WriteTextAtomically(const std::filesystem::path& p
 	return true;
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- PathToText: Writes a path as UTF-8 text with '/' separators. path::string() would use --- |
-| ---             the Windows code page and lose characters it can't show (e.g. in a user's --- |
-| ---             name), and JSON strings must be UTF-8                                     --- |
------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------
+| --- PathToText: Converts a path to UTF-8 text with forward slashes (for saving in files) --- |
+----------------------------------------------------------------------------------------------*/
 std::string CaledonEngine::JsonFile::PathToText(const std::filesystem::path& path)
 {
 	const std::u8string text = path.generic_u8string();
 	return std::string{ text.begin(), text.end() };
 }
 
-/*----------------------------------------------------------
-| --- PathFromText: Reads a path written by PathToText --- |
-----------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------
+| --- PathFromText: Converts UTF-8 text with forward slashes back to a native path --- |
+--------------------------------------------------------------------------------------*/
 std::filesystem::path CaledonEngine::JsonFile::PathFromText(const std::string& text)
 {
 	return std::filesystem::path{ std::u8string{ text.begin(), text.end() } }.make_preferred();

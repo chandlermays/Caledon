@@ -9,12 +9,19 @@
 
 namespace PacmanModule
 {
-	/*----------------------------------------------------------------------------------
-	| --- MovementComponent: Moves its GameObject in a direction at a speed. With  --- |
-	| ---                    a RigidBody2D it sets the body's velocity, so physics --- |
-	| ---                    moves it and stops it at colliders; without one it    --- |
-	| ---                    moves the Transform directly                          --- |
-	----------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| MovementComponent
+	| ------------------------------------
+	| Role:
+	|	Controls the movement of its owning GameObject using a direction and movement speed.
+	|
+	| Responsibility:
+	|	Stores the movement direction and speed, applying movement during each update. When the
+	|	GameObject has a RigidBody2D, sets its linear velocity so the physics system handles movement
+	|	and collision response. Otherwise, updates the GameObject's Transform position directly using
+	|	the movement direction, speed, and frame delta time. Provides accessors for movement settings
+	|	and a method to stop movement by clearing the direction.
+	--------------------------------------------------------------------------------------------------*/
 	class MovementComponent : public CaledonEngine::Component
 	{
 	private:

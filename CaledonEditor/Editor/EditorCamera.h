@@ -10,43 +10,51 @@
 
 namespace CaledonEditor
 {
-	/*-------------------------------------------------------------------------------------------------
-	| --- EditorCamera: The Scene view's own camera (not a Component, and never in the scene). It --- |
-	| ---               is a world point to look at and a zoom: at zoom 1 one world unit is 100   --- |
-	| ---               screen pixels, the default pixels per unit, so sprites show at their size --- |
-	| ---               in pixels. Zooming keeps the world point under the cursor still           --- |
-	-------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| EditorCamera
+	| ------------------------------------
+	| Role:
+	|	Manages the Scene view's camera independently of the Scene's GameObjects and CameraComponents.
+	|
+	| Responsibility:
+	|	Stores the world-space center and zoom level used to construct the Scene view's CameraView2D.
+	|	Supports panning, cursor-centered zooming, resetting, and framing world-space bounds within
+	|	a viewport while maintaining margins and enforcing zoom limits. Calculates pixels per world
+	|	unit from the base reference resolution and current zoom level. Supports JSON serialization
+	|	and deserialization of its center and zoom settings, validating loaded values and retaining
+	|	defaults when serialized data is missing or invalid.
+	--------------------------------------------------------------------------------------------------*/
 	class EditorCamera
 	{
 	private:
-		CaledonEngine::Vector2f m_center;																		// The world point at the view's center
-		float m_zoom;																							// The magnification (1 = kBasePixelsPerUnit pixels per unit)
+		CaledonEngine::Vector2f m_center;																							// World-space point at the center of the Scene view
+		float m_zoom;																												// Zoom multiplier applied to the base pixels per unit
 
 	public:
-		static constexpr float kBasePixelsPerUnit = 100.0f;														// Screen pixels per unit at zoom 1 (the default sprite pixels per unit)
-		static constexpr float kMinZoom = 0.01f;																// Zoomed out: 1 pixel per unit
-		static constexpr float kMaxZoom = 100.0f;																// Zoomed in: 10000 pixels per unit
-		static constexpr float kZoomStep = 1.1f;																// How much one wheel notch zooms
-		static constexpr float kFrameMargin = 1.25f;															// How much room Frame leaves around what it frames
-		static constexpr float kMinFrameSize = 1.0f;															// The smallest area Frame zooms to, in units (a single point frames 1x1)
+		static constexpr float kBasePixelsPerUnit = 100.0f;																			// Screen pixels per world unit at zoom 1.0
+		static constexpr float kMinZoom = 0.01f;																					// Smallest allowed zoom multiplier
+		static constexpr float kMaxZoom = 100.0f;																					// Largest allowed zoom multiplier
+		static constexpr float kZoomStep = 1.1f;																					// Zoom factor applied per mouse wheel step
+		static constexpr float kFrameMargin = 1.25f;																				// Padding multiplier applied to framed bounds
+		static constexpr float kMinFrameSize = 1.0f;																				// Smallest world-space extent used when framing
 
-		EditorCamera();																							// Constructor (the origin at zoom 1)
+		EditorCamera();																												// Constructor
 
-		void Reset();																							// Looks at the origin at zoom 1
-		CaledonEngine::CameraView2D MakeView(const CaledonEngine::RectFloat& viewport) const;					// Returns the view drawn into a viewport (in render target pixels)
+		void Reset();																												// Restores the default center and zoom
+		CaledonEngine::CameraView2D MakeView(const CaledonEngine::RectFloat& viewport) const;										// Builds a CameraView2D for the given viewport
 
-		void Pan(const CaledonEngine::Vector2f& screenDelta);													// Moves the view with a mouse drag, so the world follows the cursor
-		void ZoomAt(const CaledonEngine::Vector2f& screenPoint, const CaledonEngine::RectFloat& viewport, float wheelSteps);	// Zooms by wheel notches, keeping the world point under screenPoint still
-		void Frame(const CaledonEngine::Vector2f& worldMin, const CaledonEngine::Vector2f& worldMax,
-			const CaledonEngine::RectFloat& viewport);															// Centers on an area and zooms so it fits, with a margin
+		void Pan(const CaledonEngine::Vector2f& screenDelta);																		// Moves the camera by a screen-space delta
+		void ZoomAt(const CaledonEngine::Vector2f& screenPoint, const CaledonEngine::RectFloat& viewport, float wheelSteps);		// Zooms while keeping the world point under the cursor fixed
+		void Frame(const CaledonEngine::Vector2f& worldMin, const CaledonEngine::Vector2f& worldMax,								// Centers and zooms the camera to fit world-space bounds in the viewport
+			const CaledonEngine::RectFloat& viewport);
 
-		const CaledonEngine::Vector2f& GetCenter() const noexcept;												// Returns the world point at the view's center
-		void SetCenter(const CaledonEngine::Vector2f& center);													// Sets the world point at the view's center
-		float GetZoom() const noexcept;																			// Returns the magnification
-		void SetZoom(float zoom);																				// Sets the magnification (clamped to kMinZoom..kMaxZoom)
-		float GetPixelsPerUnit() const noexcept;																// Returns the screen pixels per world unit
+		const CaledonEngine::Vector2f& GetCenter() const noexcept;																	// Returns the camera's world-space center
+		void SetCenter(const CaledonEngine::Vector2f& center);																		// Sets the camera's world-space center
+		float GetZoom() const noexcept;																								// Returns the current zoom multiplier
+		void SetZoom(float zoom);																									// Sets the zoom, clamped to limits, or resets it if non-finite
+		float GetPixelsPerUnit() const noexcept;																					// Returns screen pixels per world unit at the current zoom
 
-		CaledonEngine::Json ToJson() const;																		// Returns { "center": [x, y], "zoom": z }
-		void FromJson(const CaledonEngine::Json& json);															// Reads ToJson's object (missing or bad values keep their defaults)
+		CaledonEngine::Json ToJson() const;																							// Serializes the center and zoom to JSON
+		void FromJson(const CaledonEngine::Json& json);																				// Loads the center and zoom from JSON, keeping defaults for invalid data
 	};
 }

@@ -14,9 +14,9 @@
 
 namespace
 {
-	/*-----------------------------------------------------------------
-	| --- NowAsText: Returns the local time as "YYYY-MM-DD HH:MM" --- |
-	-----------------------------------------------------------------*/
+	/*------------------------------------------------------------
+	| --- NowAsText: Returns the local date and time as text --- |
+	------------------------------------------------------------*/
 	std::string NowAsText()
 	{
 		const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
@@ -31,9 +31,9 @@ namespace
 		return buffer;
 	}
 
-	/*---------------------------------------------------------------------------------
-	| --- IsSamePath: Compares two manifest paths (case-insensitively on Windows) --- |
-	---------------------------------------------------------------------------------*/
+	/*------------------------------------------------------------------
+	| --- IsSamePath: Returns whether two paths name the same file --- |
+	------------------------------------------------------------------*/
 	bool IsSamePath(const std::filesystem::path& a, const std::filesystem::path& b)
 	{
 		std::error_code error;
@@ -53,11 +53,13 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
 /*------------------------------------------------------------------------
-| --- Constructor: Constructs the list, saved to the given JSON file --- |
+| --- Constructor: Constructs the RecentProjects with default values --- |
 ------------------------------------------------------------------------*/
 CaledonEditor::RecentProjects::RecentProjects(std::filesystem::path file)
 	: m_file{ std::move(file) }
@@ -65,9 +67,9 @@ CaledonEditor::RecentProjects::RecentProjects(std::filesystem::path file)
 	, m_lastCreateFolder{}
 { }
 
-/*--------------------------------------------------------------------------
-| --- Load: Reads the list (a missing or broken file is an empty list) --- |
---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------
+| --- Load: Reads the list, starting empty if the file is missing or invalid --- |
+--------------------------------------------------------------------------------*/
 void CaledonEditor::RecentProjects::Load()
 {
 	using CaledonEngine::Json;
@@ -108,9 +110,9 @@ void CaledonEditor::RecentProjects::Load()
 	}
 }
 
-/*------------------------------------
-| --- Save: Writes the list back --- |
-------------------------------------*/
+/*------------------------------------------
+| --- Save: Writes the list atomically --- |
+------------------------------------------*/
 bool CaledonEditor::RecentProjects::Save() const
 {
 	using CaledonEngine::Json;
@@ -134,9 +136,9 @@ bool CaledonEditor::RecentProjects::Save() const
 	return CaledonEngine::JsonFile::WriteTextAtomically(m_file, CaledonEngine::JsonFile::Write(root), error);
 }
 
-/*--------------------------------------------------------------------------
-| --- Add: Moves a project to the top of the list, adding it if needed --- |
---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- Add: Moves a project to the top, adding it if needed --- |
+--------------------------------------------------------------*/
 void CaledonEditor::RecentProjects::Add(const std::filesystem::path& manifestPath, const std::string& name)
 {
 	std::error_code error;
@@ -152,9 +154,9 @@ void CaledonEditor::RecentProjects::Add(const std::filesystem::path& manifestPat
 	}
 }
 
-/*-------------------------------------------------------------------------
-| --- Remove: Takes a project off the list (its files are left alone) --- |
--------------------------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- Remove: Removes an entry without touching its files --- |
+-------------------------------------------------------------*/
 void CaledonEditor::RecentProjects::Remove(std::size_t index)
 {
 	if (index < m_entries.size())
@@ -163,16 +165,16 @@ void CaledonEditor::RecentProjects::Remove(std::size_t index)
 	}
 }
 
-/*--------------------------------------------------------
-| --- GetEntries: Returns the projects, newest first --- |
---------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- GetEntries: Returns the projects, most recent first --- |
+-------------------------------------------------------------*/
 const std::vector<CaledonEditor::RecentProjects::Entry>& CaledonEditor::RecentProjects::GetEntries() const noexcept
 {
 	return m_entries;
 }
 
 /*--------------------------------------------------------------------
-| --- IsMissing: Checks if a project's manifest no longer exists --- |
+| --- IsMissing: Returns whether an entry's project file is gone --- |
 --------------------------------------------------------------------*/
 bool CaledonEditor::RecentProjects::IsMissing(const Entry& entry)
 {
@@ -180,17 +182,17 @@ bool CaledonEditor::RecentProjects::IsMissing(const Entry& entry)
 	return !std::filesystem::is_regular_file(entry.manifestPath, error);
 }
 
-/*-------------------------------------------------------------------------------------
-| --- GetLastCreateFolder: Returns the folder the last new project was created in --- |
--------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------
+| --- GetLastCreateFolder: Returns the last creation folder --- |
+---------------------------------------------------------------*/
 const std::filesystem::path& CaledonEditor::RecentProjects::GetLastCreateFolder() const noexcept
 {
 	return m_lastCreateFolder;
 }
 
-/*--------------------------------------------------------------------------------
-| --- SetLastCreateFolder: Remembers the folder a new project was created in --- |
---------------------------------------------------------------------------------*/
+/*------------------------------------------------------------
+| --- SetLastCreateFolder: Sets the last creation folder --- |
+------------------------------------------------------------*/
 void CaledonEditor::RecentProjects::SetLastCreateFolder(const std::filesystem::path& folder)
 {
 	m_lastCreateFolder = folder;

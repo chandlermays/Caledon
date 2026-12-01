@@ -46,11 +46,22 @@ namespace CaledonEngine
 	class LoggingSubsystem;
 	class Scene;
 
-	/*-----------------------------------------------------------------------------------------------------
-	| --- SceneSerializer: Saves a Scene to JSON and builds a Scene back from it, using the Component --- |
-	| ---                  descriptors in the ComponentRegistry. A loaded Scene is not initialized:   --- |
-	| ---                  hand it to SceneSubsystem::AddScene, which gives it the PhysicsScene2D     --- |
-	-----------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| SceneSerializer
+	| ------------------------------------
+	| Role:
+	|	Serializes Scenes, GameObjects, and Components to and from JSON.
+	|
+	| Responsibility:
+	|	Saves and loads complete Scenes, GameObject hierarchy snapshots, and individual Component
+	|	snapshots using the descriptors provided by the ComponentRegistry. Preserves GameObject
+	|	identities and hierarchy relationships when loading, applies saved properties in descriptor
+	|	order, and retains unknown Component types as MissingComponents so their serialized data is
+	|	not lost. Reports invalid or unsupported data through warnings while allowing the remaining
+	|	content to load. Tracks the asset root for validating AssetPath references and optionally
+	|	logs warnings through the LoggingSubsystem. Loaded Scenes are not initialized; they must be
+	|	added through the SceneSubsystem to receive their PhysicsScene2D.
+	--------------------------------------------------------------------------------------------------*/
 	class SceneSerializer
 	{
 	private:

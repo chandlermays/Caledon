@@ -14,11 +14,18 @@ namespace CaledonEngine
 	class EngineContext;
 	class Window;
 
-	/*-------------------------------------------------------------------------------------
-	| --- WindowSubsystem: Owns the application window and opens it through the       --- |
-	| ---                  platform backend. The window is kept only once it has      --- |
-	| ---                  fully opened, so a failed Initialize leaves nothing behind --- |
-	-------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| WindowSubsystem
+	| ------------------------------------
+	| Role:
+	|	Owns and manages the application's platform window as an engine subsystem.
+	|
+	| Responsibility:
+	|	Stores the WindowConfig and creates the platform-specific Window implementation during
+	|	initialization. Retains ownership of the window only after successful initialization, reporting
+	|	failures through the LoggingSubsystem without keeping an unsuccessfully opened window. Provides
+	|	access to the active Window and handles its shutdown and destruction when the subsystem closes.
+	--------------------------------------------------------------------------------------------------*/
 	class WindowSubsystem final : public ISubsystem
 	{
 	private:

@@ -11,6 +11,18 @@
 
 #include <memory>
 
+/*--------------------------------------------------------------------------------------------------
+| Module: PacMan Game Module
+| ------------------------------------
+| Role:
+|	Provides the module interface through which the PacMan game integrates with CaledonEngine.
+|
+| Responsibility:
+|	Reports the module interface version and registers the game's Components and their Editor
+|	descriptors with the engine. Creates and initializes the shared PacmanInputActions instance,
+|	provides it to newly created PacmanControllers, and exposes it to the engine through the
+|	module host. Releases the shared input actions when registration fails or the module unloads.
+--------------------------------------------------------------------------------------------------*/
 namespace
 {
 	std::shared_ptr<PacmanModule::PacmanInputActions> g_pInputActions;								// The game's InputActions, shared by every PacmanController

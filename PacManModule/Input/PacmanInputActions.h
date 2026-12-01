@@ -6,15 +6,21 @@
 
 #include "CaledonEngine/Systems/Input/InputActions.h"
 
-// This 'PacmanInputActions' class acts as the instance of InputActions for the PacMan Project.
-// Here, we can set up the action maps, input actions, and their bindings specific to the Game.
-
 namespace PacmanModule
 {
-	/*------------------------------------------------------------------------------
-	| --- PacmanInputActions: The PacMan game's InputActions: its action maps, --- |
-	| ---                     actions and their key bindings                   --- |
-	------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| PacmanInputActions
+	| ------------------------------------
+	| Role:
+	|	Defines the input action maps and bindings used by the PacMan game.
+	|
+	| Responsibility:
+	|	Creates and configures the Gameplay action map with horizontal and vertical movement actions.
+	|	Binds keyboard controls for WASD and arrow-key movement, using axis-based input values to
+	|	represent positive and negative directions. Reuses an existing Gameplay action map when
+	|	available, prevents duplicate initialization, and provides access to the configured map
+	|	for gameplay Components to subscribe to its actions.
+	--------------------------------------------------------------------------------------------------*/
 	class PacmanInputActions : public CaledonEngine::InputActions
 	{
 	private:

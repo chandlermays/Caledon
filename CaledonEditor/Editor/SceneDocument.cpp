@@ -22,9 +22,9 @@ namespace
 {
 	using namespace CaledonEngine;
 
-	/*--------------------------------------------------------------------------------------------
-	| --- ForEachGameObject: Visits every GameObject in a Scene, children after their parent --- |
-	--------------------------------------------------------------------------------------------*/
+	/*-----------------------------------------------------------------
+	| --- ForEachGameObject: Visits every GameObject in the Scene --- |
+	-----------------------------------------------------------------*/
 	template<typename Visit>
 	void ForEachGameObject(const Scene& scene, Visit&& visit)
 	{
@@ -49,10 +49,9 @@ namespace
 		}
 	}
 
-	/*--------------------------------------------------------------------------------------------
-	| --- RefersTo: Checks a scene file's component properties for a string naming the path, --- |
-	| ---           or something inside it (property values only, not GameObject names)      --- |
-	--------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------
+	| --- RefersTo: Returns whether JSON holds a path at or under the asset --- |
+	---------------------------------------------------------------------------*/
 	bool RefersTo(const Json& value, const AssetPath& path)
 	{
 		if (value.is_string())
@@ -70,12 +69,14 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*------------------------------------------------------------------
-| --- Constructor: Constructs the SceneDocument (no scene yet) --- |
-------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- Constructor: Constructs the SceneDocument with default values --- |
+-----------------------------------------------------------------------*/
 CaledonEditor::SceneDocument::SceneDocument(CaledonEngine::Project& project, CaledonEngine::SceneSubsystem& scenes, const CaledonEngine::ComponentRegistry& registry, CaledonEngine::LoggingSubsystem* pLogging)
 	: m_project{ project }
 	, m_scenes{ scenes }
@@ -84,12 +85,11 @@ CaledonEditor::SceneDocument::SceneDocument(CaledonEngine::Project& project, Cal
 	, m_pScene{ nullptr }
 	, m_path{}
 	, m_hasReportedMissingFile{ false }
-{
-}
+{ }
 
-/*--------------------------------------------------------------------
-| --- New: Opens an untitled scene with only a Main Camera in it --- |
---------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- New: Opens an untitled Scene with a main camera --- |
+---------------------------------------------------------*/
 void CaledonEditor::SceneDocument::New()
 {
 	auto pScene = std::make_unique<Scene>();
@@ -98,10 +98,9 @@ void CaledonEditor::SceneDocument::New()
 	Replace(std::move(pScene), AssetPath{});
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- Open: Opens a scene file in place of the open scene. If it can't be read, the open scene --- |
-| ---       stays and the reason is returned (warnings about its contents are only logged)     --- |
---------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------
+| --- Open: Loads a Scene from a file --- |
+-----------------------------------------*/
 bool CaledonEditor::SceneDocument::Open(const AssetPath& path, std::string& outError)
 {
 	SceneSerializer serializer{ m_registry, m_pLogging };
@@ -118,9 +117,9 @@ bool CaledonEditor::SceneDocument::Open(const AssetPath& path, std::string& outE
 	return true;
 }
 
-/*----------------------------------------------------------------------------------
-| --- Save: Saves to the scene's file (an untitled scene has none: use SaveAs) --- |
-----------------------------------------------------------------------------------*/
+/*-------------------------------------------
+| --- Save: Saves the Scene to its file --- |
+-------------------------------------------*/
 bool CaledonEditor::SceneDocument::Save(std::string& outError)
 {
 	if (!m_pScene)
@@ -148,10 +147,9 @@ bool CaledonEditor::SceneDocument::Save(std::string& outError)
 	return true;
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- SaveAs: Saves to a new file, which becomes the scene's file and name. The first scene --- |
-| ---         saved in a project with an empty scene list becomes its startup scene         --- |
------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------
+| --- SaveAs: Saves the Scene to a new file --- |
+-----------------------------------------------*/
 bool CaledonEditor::SceneDocument::SaveAs(const AssetPath& path, std::string& outError)
 {
 	if (!m_pScene)
@@ -186,10 +184,9 @@ bool CaledonEditor::SceneDocument::SaveAs(const AssetPath& path, std::string& ou
 	return true;
 }
 
-/*------------------------------------------------------------------------------------------
-| --- CreateSceneFile: Writes a new scene file (only a Main Camera) without opening it --- |
-| ---                  (the Project panel's New Scene)                                 --- |
-------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- CreateSceneFile: Writes a new Scene file without opening it --- |
+---------------------------------------------------------------------*/
 bool CaledonEditor::SceneDocument::CreateSceneFile(const AssetPath& path, std::string& outError) const
 {
 	Scene scene;
@@ -206,59 +203,57 @@ bool CaledonEditor::SceneDocument::CreateSceneFile(const AssetPath& path, std::s
 }
 
 /*------------------------------------------
-| --- GetScene: Returns the open scene --- |
+| --- GetScene: Returns the open Scene --- |
 ------------------------------------------*/
 CaledonEngine::Scene* CaledonEditor::SceneDocument::GetScene() const noexcept
 {
 	return m_pScene;
 }
 
-/*--------------------------------------------------------------
-| --- GetPath: Returns the scene's file (empty = untitled) --- |
---------------------------------------------------------------*/
+/*------------------------------------------------
+| --- GetPath: Returns the open Scene's file --- |
+------------------------------------------------*/
 const CaledonEngine::AssetPath& CaledonEditor::SceneDocument::GetPath() const noexcept
 {
 	return m_path;
 }
 
-/*-----------------------------------------------------
-| --- HasFile: Checks if the scene was ever saved --- |
------------------------------------------------------*/
+/*-------------------------------------------------------
+| --- HasFile: Returns whether the Scene has a file --- |
+-------------------------------------------------------*/
 bool CaledonEditor::SceneDocument::HasFile() const noexcept
 {
 	return !m_path.IsEmpty();
 }
 
-/*--------------------------------------------------------------------------
-| --- GetDisplayName: Returns the scene's name ("Untitled" if no file) --- |
---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- GetDisplayName: Returns the Scene's file name, or Untitled --- |
+--------------------------------------------------------------------*/
 std::string CaledonEditor::SceneDocument::GetDisplayName() const
 {
 	return m_path.IsEmpty() ? std::string{ "Untitled" } : m_path.GetStem();
 }
 
-/*---------------------------------------------
-| --- IsDirty: Checks for unsaved changes --- |
----------------------------------------------*/
+/*----------------------------------------------------------------
+| --- IsDirty: Returns whether the Scene has unsaved changes --- |
+----------------------------------------------------------------*/
 bool CaledonEditor::SceneDocument::IsDirty() const
 {
 	return m_pScene != nullptr && (m_isDirtyOutsideHistory || !m_history.IsAtSavePoint());
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- MarkSceneDirty: Records an unsaved change. Every Editor edit goes through here, so --- |
-| ---                 undo/redo has one place to hook into later                         --- |
---------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- MarkSceneDirty: Marks a change made outside the undo history --- |
+----------------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::MarkSceneDirty()
 {
 	m_isDirtyOutsideHistory = true;
 	SyncDirtyFlag();
 }
 
-/*-------------------------------------------------------------------------------------------
-| --- Execute: Applies an edit and records it for undo; false (and nothing recorded) if --- |
-| ---          it couldn't apply                                                        --- |
--------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------
+| --- Execute: Applies a command and records it --- |
+---------------------------------------------------*/
 bool CaledonEditor::SceneDocument::Execute(std::unique_ptr<EditorCommand> pCommand)
 {
 	if (!m_pScene)
@@ -270,18 +265,18 @@ bool CaledonEditor::SceneDocument::Execute(std::unique_ptr<EditorCommand> pComma
 	return hasApplied;
 }
 
-/*-------------------------------------------------------------------------------------
-| --- PushApplied: Records an edit that is already applied (a drag, once it ends) --- |
--------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- PushApplied: Records a command that was already applied --- |
+-----------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::PushApplied(std::unique_ptr<EditorCommand> pCommand)
 {
 	m_history.PushApplied(std::move(pCommand));
 	SyncDirtyFlag();
 }
 
-/*-------------------------------------
-| --- Undo: Reverts the last edit --- |
--------------------------------------*/
+/*----------------------------------------
+| --- Undo: Reverts the last command --- |
+----------------------------------------*/
 bool CaledonEditor::SceneDocument::Undo()
 {
 	if (!m_pScene)
@@ -293,9 +288,9 @@ bool CaledonEditor::SceneDocument::Undo()
 	return hasUndone;
 }
 
-/*-----------------------------------------------
-| --- Redo: Re-applies the last undone edit --- |
------------------------------------------------*/
+/*------------------------------------------
+| --- Redo: Reapplies the next command --- |
+------------------------------------------*/
 bool CaledonEditor::SceneDocument::Redo()
 {
 	if (!m_pScene)
@@ -307,17 +302,17 @@ bool CaledonEditor::SceneDocument::Redo()
 	return hasRedone;
 }
 
-/*---------------------------------------------------------------------
-| --- GetHistory: Returns the undo/redo stack (for the Edit menu) --- |
----------------------------------------------------------------------*/
+/*----------------------------------------------
+| --- GetHistory: Returns the undo history --- |
+----------------------------------------------*/
 const CaledonEditor::CommandHistory& CaledonEditor::SceneDocument::GetHistory() const noexcept
 {
 	return m_history;
 }
 
-/*--------------------------------------------------------------------------------
-| --- MakeContext: Returns what commands work on (the open scene must exist) --- |
---------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- MakeContext: Returns the context commands run in --- |
+----------------------------------------------------------*/
 CaledonEditor::CommandContext CaledonEditor::SceneDocument::MakeContext() const
 {
 	return CommandContext{ *m_pScene, m_registry, m_pLogging };
@@ -331,20 +326,17 @@ const CaledonEngine::Project& CaledonEditor::SceneDocument::GetProject() const n
 	return m_project;
 }
 
-/*--------------------------------------------------------
-| --- GetRegistry: Returns the Component descriptors --- |
---------------------------------------------------------*/
+/*-----------------------------------------------------
+| --- GetRegistry: Returns the Component registry --- |
+-----------------------------------------------------*/
 const CaledonEngine::ComponentRegistry& CaledonEditor::SceneDocument::GetRegistry() const noexcept
 {
 	return m_registry;
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- OnAssetMoved: Follows a rename or move done in the Project panel. The open scene's file --- |
-| ---               and its AssetPath properties, and the manifest's scene list, are updated. --- |
-| ---               Other scene files are not rewritten yet: the ones that still refer to the --- |
-| ---               old path are returned, so the panel can warn about them                   --- |
--------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------------------
+| --- OnAssetMoved: Updates paths after an asset moves, returning other Scenes that refer to it --- |
+---------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::AssetPath> CaledonEditor::SceneDocument::OnAssetMoved(const AssetPath& from, const AssetPath& to)
 {
 	if (m_pScene && !m_path.IsEmpty())
@@ -372,11 +364,9 @@ std::vector<CaledonEngine::AssetPath> CaledonEditor::SceneDocument::OnAssetMoved
 	return FindScenesReferencing(from);
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- OnAssetDeleted: Follows a delete done in the Project panel. If the open scene's file went, --- |
-| ---                 an untitled empty scene replaces it; deleted scenes leave the scene list.  --- |
-| ---                 References to other deleted files keep their paths (shown as missing)      --- |
-----------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------
+| --- OnAssetDeleted: Updates the open Scene and Scene list after an asset is deleted --- |
+-----------------------------------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::OnAssetDeleted(const AssetPath& path)
 {
 	if (!m_path.IsEmpty() && m_path.IsSameOrUnder(path))
@@ -393,11 +383,9 @@ void CaledonEditor::SceneDocument::OnAssetDeleted(const AssetPath& path)
 	}
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- CheckFileStillExists: Called when the Editor regains focus. If the open scene's file was --- |
-| ---                       deleted or moved outside the Editor, the scene stays in memory and --- |
-| ---                       is marked dirty, so saving writes it back                          --- |
---------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- CheckFileStillExists: Marks the Scene dirty if its file was removed --- |
+-----------------------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::CheckFileStillExists()
 {
 	if (!m_pScene || m_path.IsEmpty())
@@ -418,10 +406,9 @@ void CaledonEditor::SceneDocument::CheckFileStillExists()
 	}
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- RebaseReferences: Updates every AssetPath property in the open scene that is 'from' or --- |
-| ---                   inside it; returns how many changed                                  --- |
-------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------
+| --- RebaseReferences: Updates AssetPath properties after a move, returning how many changed --- |
+-------------------------------------------------------------------------------------------------*/
 std::size_t CaledonEditor::SceneDocument::RebaseReferences(const AssetPath& from, const AssetPath& to)
 {
 	if (!m_pScene)
@@ -453,10 +440,9 @@ std::size_t CaledonEditor::SceneDocument::RebaseReferences(const AssetPath& from
 	return count;
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- FindScenesReferencing: Lists the scene files under Assets/ (other than the open one) whose --- |
-| ---                        component properties refer to the path or something inside it       --- |
-----------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- FindScenesReferencing: Returns other Scene files that refer to an asset --- |
+---------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::AssetPath> CaledonEditor::SceneDocument::FindScenesReferencing(const AssetPath& path) const
 {
 	std::vector<AssetPath> scenes;
@@ -499,13 +485,14 @@ std::vector<CaledonEngine::AssetPath> CaledonEditor::SceneDocument::FindScenesRe
 	return scenes;
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*-------------------------------------------------------------------------------------------------
-| --- Replace: Swaps the open scene for another. The old one leaves the SceneSubsystem first, --- |
-| ---          so the new one becomes current (and its gravity is applied)                    --- |
--------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- Replace: Swaps in a new Scene and resets the history --- |
+--------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::Replace(std::unique_ptr<Scene> pScene, AssetPath path)
 {
 	if (m_pScene)
@@ -531,10 +518,9 @@ void CaledonEditor::SceneDocument::Replace(std::unique_ptr<Scene> pScene, AssetP
 	SyncDirtyFlag();
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- SyncDirtyFlag: Copies IsDirty into the Scene's own flag, so engine code that reads --- |
-| ---                Scene::IsDirty agrees with the Editor                               --- |
---------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- SyncDirtyFlag: Copies the dirty state onto the Scene --- |
+--------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::SyncDirtyFlag()
 {
 	if (m_pScene)
@@ -543,9 +529,9 @@ void CaledonEditor::SceneDocument::SyncDirtyFlag()
 	}
 }
 
-/*----------------------------------------------------------------------------
-| --- SaveManifest: Writes the project file after its scene list changed --- |
-----------------------------------------------------------------------------*/
+/*----------------------------------------------
+| --- SaveManifest: Saves the project file --- |
+----------------------------------------------*/
 bool CaledonEditor::SceneDocument::SaveManifest(std::string& outError)
 {
 	if (m_project.Save())
@@ -555,9 +541,9 @@ bool CaledonEditor::SceneDocument::SaveManifest(std::string& outError)
 	return false;
 }
 
-/*--------------------------------------------------
-| --- Warn: Logs a warning (if there is a log) --- |
---------------------------------------------------*/
+/*------------------------------
+| --- Warn: Logs a warning --- |
+------------------------------*/
 void CaledonEditor::SceneDocument::Warn(const std::string& message) const
 {
 	if (m_pLogging)

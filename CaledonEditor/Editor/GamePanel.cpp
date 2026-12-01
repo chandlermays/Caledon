@@ -22,9 +22,9 @@
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*--------------------------------------------------------------------
-| --- Constructor: Constructs the Game panel with default values --- |
---------------------------------------------------------------------*/
+/*-------------------------------------------------------------------
+| --- Constructor: Constructs the GamePanel with default values --- |
+-------------------------------------------------------------------*/
 CaledonEditor::GamePanel::GamePanel(SceneDocument& document, CaledonEngine::RenderingSubsystem& rendering)
 	: m_document{ document }
 	, m_rendering{ rendering }
@@ -32,14 +32,11 @@ CaledonEditor::GamePanel::GamePanel(SceneDocument& document, CaledonEngine::Rend
 	, m_targetWidth{ 0 }
 	, m_targetHeight{ 0 }
 	, m_isFocused{ false }
-{
-}
+{ }
 
-/*--------------------------------------------------------------------------------------------------
-| --- Draw: Draws the panel: the main camera's view letterboxed into the whole panel (the bars --- |
-| ---       are black), with a note over it when the scene has no main camera or several. A    --- |
-| ---       hidden panel (another tab in front, or collapsed) renders nothing                  --- |
---------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------
+| --- Draw: Draws the game view through the Scene's main camera --- |
+-------------------------------------------------------------------*/
 void CaledonEditor::GamePanel::Draw(bool* pOpen)
 {
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
@@ -104,20 +101,22 @@ void CaledonEditor::GamePanel::Draw(bool* pOpen)
 	ImGui::End();
 }
 
-/*----------------------------------------------------------------------
-| --- IsFocused: Checks if the panel had keyboard focus this frame --- |
-----------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- IsFocused: Returns whether the panel is focused --- |
+---------------------------------------------------------*/
 bool CaledonEditor::GamePanel::IsFocused() const noexcept
 {
 	return m_isFocused;
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*----------------------------------------------------------------------------------------------
-| --- EnsureTarget: Remakes the render target when the panel's size changes (at least 1x1) --- |
-----------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- EnsureTarget: Recreates the render target when the panel's size changes --- |
+---------------------------------------------------------------------------------*/
 void CaledonEditor::GamePanel::EnsureTarget(int width, int height)
 {
 	if (m_pTarget && width == m_targetWidth && height == m_targetHeight)

@@ -12,6 +12,18 @@ namespace CaledonEngine
 	class Collision2D;
 	class GameObject;
 
+	/*--------------------------------------------------------------------------------------------------
+	| Component
+	| ------------------------------------
+	| Role:
+	|	Defines an abstract base class for behaviors and functionality attached to GameObjects.
+	|
+	| Responsibility:
+	|	Tracks the owning GameObject, unique identifier, active state, and pending destruction state.
+	|	Provides lifecycle hooks for initialization and updates, optional collision and trigger event
+	|	callbacks, and an interface for identifying derived component types. Also provides templated
+	|	accessors for retrieving components from the owning GameObject and its hierarchy.
+	--------------------------------------------------------------------------------------------------*/
 	class Component
 	{
 	protected:
@@ -33,12 +45,12 @@ namespace CaledonEngine
 		virtual bool Initialize() { return true; }											// Initializes the Component
 		virtual void Update(float) {};														// Updates the Component, if applicable
 
-		virtual void OnCollisionEnter2D(const Collision2D&) {}								//
-		virtual void OnCollisionStay2D(const Collision2D&) {}								//
-		virtual void OnCollisionExit2D(const Collision2D&) {}								//
-		virtual void OnTriggerEnter2D(Collider2D*) {}										//
-		virtual void OnTriggerStay2D(Collider2D*) {}										//
-		virtual void OnTriggerExit2D(Collider2D*) {}										//
+		virtual void OnCollisionEnter2D(const Collision2D&) {}								// Called when a collision with another Collider2D begins
+		virtual void OnCollisionStay2D(const Collision2D&) {}								// Called while a collision with another Collider2D continues
+		virtual void OnCollisionExit2D(const Collision2D&) {}								// Called when a collision with another Collider2D ends
+		virtual void OnTriggerEnter2D(Collider2D*) {}										// Called when another Collider2D enters this trigger
+		virtual void OnTriggerStay2D(Collider2D*) {}										// Called while another Collider2D remains inside this trigger
+		virtual void OnTriggerExit2D(Collider2D*) {}										// Called when another Collider2D exits this trigger
 
 		virtual const std::string& GetTypeName() const = 0;									// Returns the type name of the Component
 

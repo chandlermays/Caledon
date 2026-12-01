@@ -12,36 +12,35 @@
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*----------------------------------------------------
-| --- Constructor: Constructs an empty selection --- |
-----------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- Constructor: Constructs an EditorSelection with default values --- |
+------------------------------------------------------------------------*/
 CaledonEditor::EditorSelection::EditorSelection()
 	: m_ids{}
 	, m_anchor{ 0 }
-{
-}
+{ }
 
-/*--------------------------------
-| --- Clear: Selects nothing --- |
---------------------------------*/
+/*-----------------------------------------------------------
+| --- Clear: Deselects everything and clears the anchor --- |
+-----------------------------------------------------------*/
 void CaledonEditor::EditorSelection::Clear() noexcept
 {
 	m_ids.clear();
 	m_anchor = 0;
 }
 
-/*--------------------------------------------------------------------
-| --- Select: Selects only this object (and makes it the anchor) --- |
---------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------
+| --- Select: Selects only the given GameObject and makes it the anchor --- |
+---------------------------------------------------------------------------*/
 void CaledonEditor::EditorSelection::Select(std::uint64_t id)
 {
 	m_ids.assign(1, id);
 	m_anchor = id;
 }
 
-/*--------------------------------------------------------------------------------
-| --- Toggle: Adds or removes one object (Ctrl+click); it becomes the anchor --- |
---------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- Toggle: Adds or removes a GameObject and makes it the anchor --- |
+----------------------------------------------------------------------*/
 void CaledonEditor::EditorSelection::Toggle(std::uint64_t id)
 {
 	const auto it = std::find(m_ids.begin(), m_ids.end(), id);
@@ -52,34 +51,34 @@ void CaledonEditor::EditorSelection::Toggle(std::uint64_t id)
 	m_anchor = id;
 }
 
-/*---------------------------------------------------------------------------
-| --- SetRange: Selects exactly these, keeping the anchor (Shift+click) --- |
----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- SetRange: Replaces the selection, keeping the current anchor --- |
+----------------------------------------------------------------------*/
 void CaledonEditor::EditorSelection::SetRange(const std::vector<std::uint64_t>& ids)
 {
 	m_ids = ids;
 }
 
-/*-------------------------------------------------------------------
-| --- Set: Selects exactly these (the first becomes the anchor) --- |
--------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- Set: Replaces the selection and anchors it at the first ID --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::EditorSelection::Set(const std::vector<std::uint64_t>& ids)
 {
 	m_ids = ids;
 	m_anchor = ids.empty() ? 0 : ids.front();
 }
 
-/*---------------------------------------------------
-| --- Contains: Checks if an object is selected --- |
----------------------------------------------------*/
+/*------------------------------------------------------------
+| --- Contains: Returns whether a GameObject is selected --- |
+------------------------------------------------------------*/
 bool CaledonEditor::EditorSelection::Contains(std::uint64_t id) const noexcept
 {
 	return std::find(m_ids.begin(), m_ids.end(), id) != m_ids.end();
 }
 
-/*------------------------------------------------
-| --- IsEmpty: Checks if nothing is selected --- |
-------------------------------------------------*/
+/*------------------------------------------------------
+| --- IsEmpty: Returns whether nothing is selected --- |
+------------------------------------------------------*/
 bool CaledonEditor::EditorSelection::IsEmpty() const noexcept
 {
 	return m_ids.empty();
@@ -93,26 +92,25 @@ const std::vector<std::uint64_t>& CaledonEditor::EditorSelection::GetIDs() const
 	return m_ids;
 }
 
-/*----------------------------------------------------------------------
-| --- GetAnchor: Returns where Shift+click ranges start (0 = none) --- |
-----------------------------------------------------------------------*/
+/*----------------------------------------------------------------
+| --- GetAnchor: Returns the range-selection anchor ID, or 0 --- |
+----------------------------------------------------------------*/
 std::uint64_t CaledonEditor::EditorSelection::GetAnchor() const noexcept
 {
 	return m_anchor;
 }
 
-/*----------------------------------------------------------------------
-| --- GetPrimary: Returns the most recently selected ID (0 = none) --- |
-----------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- GetPrimary: Returns the most recently selected ID, or 0 --- |
+-----------------------------------------------------------------*/
 std::uint64_t CaledonEditor::EditorSelection::GetPrimary() const noexcept
 {
 	return m_ids.empty() ? 0 : m_ids.back();
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- Prune: Drops IDs that aren't in the scene, or are waiting to be destroyed (no scene --- |
-| ---        clears everything)                                                           --- |
----------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- Prune: Removes IDs of GameObjects missing from or leaving the Scene --- |
+-----------------------------------------------------------------------------*/
 void CaledonEditor::EditorSelection::Prune(const CaledonEngine::Scene* pScene)
 {
 	if (!pScene)
@@ -135,9 +133,9 @@ void CaledonEditor::EditorSelection::Prune(const CaledonEngine::Scene* pScene)
 	}
 }
 
-/*---------------------------------------------------------------------
-| --- GetObjects: Returns the selected objects in selection order --- |
----------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------
+| --- GetObjects: Returns the live selected GameObjects in selection order --- |
+------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::GameObject*> CaledonEditor::EditorSelection::GetObjects(const CaledonEngine::Scene& scene) const
 {
 	std::vector<CaledonEngine::GameObject*> objects;
@@ -150,11 +148,9 @@ std::vector<CaledonEngine::GameObject*> CaledonEditor::EditorSelection::GetObjec
 	return objects;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- GetTopMost: Returns the selected objects that have no selected ancestor, in the Hierarchy's --- |
-| ---             order (so delete, duplicate and reparent treat a selected subtree as one item,  --- |
-| ---             and keep the order things appear in)                                            --- |
------------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------
+| --- GetTopMost: Returns selected GameObjects without selected ancestors, in hierarchy order --- |
+-------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::GameObject*> CaledonEditor::EditorSelection::GetTopMost(const CaledonEngine::Scene& scene) const
 {
 	std::vector<CaledonEngine::GameObject*> result;
@@ -174,7 +170,8 @@ std::vector<CaledonEngine::GameObject*> CaledonEditor::EditorSelection::GetTopMo
 
 		if (Contains(pObject->GetID()))
 		{
-			result.push_back(pObject);			// Its children are inside it, so they aren't visited
+			// Its children are inside it, so they aren't visited
+			result.push_back(pObject);
 			continue;
 		}
 

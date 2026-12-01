@@ -10,41 +10,63 @@
 
 namespace CaledonEditor
 {
-	/*-------------------------------------------------------------------------------------------
-	| --- RecentProjects: The Project Hub's list of recently opened projects, newest first, --- |
-	| ---                 saved as JSON in the per-user folder. It also remembers the last  --- |
-	| ---                 folder a project was created in, so New Project starts there      --- |
-	-------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| RecentProjects
+	| ------------------------------------
+	| Role:
+	|	Maintains the Project Hub's persistent list of recently opened projects and the last folder
+	|	used when creating a project.
+	|
+	| Responsibility:
+	|	Loads and saves project entries and the last creation folder to a per-user JSON file. Stores
+	|	project manifest paths, names, and local last-opened timestamps, keeping the most recently
+	|	opened project first and limiting the list to 20 entries. Moves an existing project to the
+	|	top when it is opened again, identifying duplicate manifest paths with platform-appropriate
+	|	path comparison. Supports removing entries without affecting their project files and checking
+	|	whether a project's manifest still exists. Handles missing or invalid settings files by
+	|	starting with an empty list, and writes updates atomically.
+	--------------------------------------------------------------------------------------------------*/
 	class RecentProjects
 	{
 	public:
+		/*--------------------------------------------------------------------------------------------------
+		| Entry
+		| ------------------------------------
+		| Role:
+		|	Stores the information associated with a recently opened project.
+		|
+		| Responsibility:
+		|	Records the project's manifest path, display name, and local timestamp indicating when it was
+		|	last opened. Provides the data used to display and persist the Project Hub's recent projects
+		|	list.
+		--------------------------------------------------------------------------------------------------*/
 		struct Entry
 		{
-			std::filesystem::path manifestPath;														// The absolute path of the project's .caledon file
-			std::string name;																		// The project's name when it was last opened
-			std::string lastOpened;																	// When it was last opened (local time, "YYYY-MM-DD HH:MM")
+			std::filesystem::path manifestPath;														// Absolute path to the project file
+			std::string name;																		// Project name
+			std::string lastOpened;																	// Local time it was last opened
 		};
 
 	private:
-		std::filesystem::path m_file;																// The JSON file the list is saved to
-		std::vector<Entry> m_entries;																// The projects, newest first
-		std::filesystem::path m_lastCreateFolder;													// The folder the last new project was created in
+		std::filesystem::path m_file;																// Path to the recent projects file
+		std::vector<Entry> m_entries;																// Projects, most recently opened first
+		std::filesystem::path m_lastCreateFolder;													// Folder the last new project was created in
 
 	public:
-		static constexpr std::size_t kMaxEntries = 20;												// Older entries drop off the end
+		static constexpr std::size_t kMaxEntries = 20;												// Maximum number of projects kept
 
 		explicit RecentProjects(std::filesystem::path file);										// Constructor
 
-		void Load();																				// Reads the list (a missing or broken file is an empty list)
-		bool Save() const;																			// Writes the list back
+		void Load();																				// Reads the list, starting empty if the file is missing or invalid
+		bool Save() const;																			// Writes the list atomically
 
-		void Add(const std::filesystem::path& manifestPath, const std::string& name);				// Moves a project to the top of the list, adding it if needed
-		void Remove(std::size_t index);																// Takes a project off the list (its files are left alone)
+		void Add(const std::filesystem::path& manifestPath, const std::string& name);				// Moves a project to the top, adding it if needed
+		void Remove(std::size_t index);																// Removes an entry without touching its files
 
-		const std::vector<Entry>& GetEntries() const noexcept;										// Returns the projects, newest first
-		static bool IsMissing(const Entry& entry);													// Checks if a project's manifest no longer exists
+		const std::vector<Entry>& GetEntries() const noexcept;										// Returns the projects, most recent first
+		static bool IsMissing(const Entry& entry);													// Returns whether an entry's project file is gone
 
-		const std::filesystem::path& GetLastCreateFolder() const noexcept;							// Returns the folder the last new project was created in
-		void SetLastCreateFolder(const std::filesystem::path& folder);								// Remembers the folder a new project was created in
+		const std::filesystem::path& GetLastCreateFolder() const noexcept;							// Returns the last creation folder
+		void SetLastCreateFolder(const std::filesystem::path& folder);								// Sets the last creation folder
 	};
 }

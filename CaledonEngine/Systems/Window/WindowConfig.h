@@ -7,10 +7,17 @@
 
 namespace CaledonEngine
 {
-	/*--------------------------------------------------------------------------------------
-	| --- WindowConfig: How the WindowSubsystem opens its window. The defaults are the --- |
-	| ---               same values the Window used before, so the Game is unchanged   --- |
-	--------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| WindowConfig
+	| ------------------------------------
+	| Role:
+	|	Defines the initial configuration used when creating an engine window.
+	|
+	| Responsibility:
+	|	Stores the window's title, dimensions, fullscreen mode, and resizability settings. Provides
+	|	default values for each property so a Window can be initialized with a consistent configuration
+	|	without requiring every setting to be specified.
+	--------------------------------------------------------------------------------------------------*/
 	struct WindowConfig
 	{
 		std::string title = "Caledon Engine";								// The title of the window

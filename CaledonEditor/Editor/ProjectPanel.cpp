@@ -22,15 +22,31 @@ namespace
 {
 	using CaledonEngine::AssetPath;
 
-	enum class IconKind { Folder, Scene, Image, Other };
+	/*--------------------------------------------------------------------------------------------------
+	| IconKind
+	| ------------------------------------
+	| Role:
+	|	Identifies the type of icon displayed for an asset in the Project panel.
+	|
+	| Responsibility:
+	|	Distinguishes folders, Scenes, and other file types so the Project panel can select the
+	|	appropriate icon when drawing asset entries.
+	--------------------------------------------------------------------------------------------------*/
+	enum class IconKind
+	{
+		Folder,
+		Scene,
+		Image,
+		Other
+	};
 
 	const ImVec4 kErrorColor{ 0.95f, 0.40f, 0.40f, 1.0f };
 	const ImVec4 kWarningColor{ 0.95f, 0.75f, 0.30f, 1.0f };
 	const ImVec4 kOpenSceneColor{ 0.45f, 0.75f, 1.0f, 1.0f };
 
-	/*----------------------------------------------------------------------
-	| --- KindOf: Picks the icon for a file or folder by its extension --- |
-	----------------------------------------------------------------------*/
+	/*-------------------------------------------------
+	| --- KindOf: Returns which icon an item uses --- |
+	-------------------------------------------------*/
 	IconKind KindOf(const AssetPath& path, bool isFolder)
 	{
 		if (isFolder)
@@ -45,9 +61,9 @@ namespace
 		return IconKind::Other;
 	}
 
-	/*-------------------------------------------------------------------------
-	| --- TypeName: Describes a file or folder for the list's Type column --- |
-	-------------------------------------------------------------------------*/
+	/*------------------------------------------------------------
+	| --- TypeName: Returns an item's type for the list view --- |
+	------------------------------------------------------------*/
 	std::string TypeName(const AssetPath& path, bool isFolder)
 	{
 		switch (KindOf(path, isFolder))
@@ -61,10 +77,9 @@ namespace
 		return extension.empty() ? std::string{ "File" } : extension.substr(1) + " file";
 	}
 
-	/*------------------------------------------------------------------------------------------------
-	| --- DrawIcon: Draws a simple icon with shapes (textures aren't loaded yet): a folder, or a --- |
-	| ---           page with the file type's extension on it                                    --- |
-	------------------------------------------------------------------------------------------------*/
+	/*-------------------------------------------------------
+	| --- DrawIcon: Draws an item's folder or file icon --- |
+	-------------------------------------------------------*/
 	void DrawIcon(ImDrawList* pDrawList, ImVec2 min, float size, const AssetPath& path, bool isFolder)
 	{
 		const float pad = size * 0.14f;
@@ -101,17 +116,17 @@ namespace
 		pDrawList->AddText(ImVec2((a.x + b.x - textSize.x) * 0.5f, (a.y + b.y - textSize.y) * 0.5f), IM_COL32(255, 255, 255, 230), label.c_str());
 	}
 
-	/*-----------------------------------------------------------------------
-	| --- IsHidden: Hides dot-files and .tmp files (half-written saves) --- |
-	-----------------------------------------------------------------------*/
+	/*-----------------------------------------------------------------
+	| --- IsHidden: Returns whether a name is hidden or temporary --- |
+	-----------------------------------------------------------------*/
 	bool IsHidden(const std::string& name)
 	{
 		return name.empty() || name.front() == '.' || AssetPath{ name }.HasExtension(".tmp");
 	}
 
-	/*--------------------------------------------------------------
-	| --- ToText: Turns a file name into UTF-8 text for the UI --- |
-	--------------------------------------------------------------*/
+	/*----------------------------------------------
+	| --- ToText: Returns a path as UTF-8 text --- |
+	----------------------------------------------*/
 	std::string ToText(const std::filesystem::path& name)
 	{
 		const std::u8string text = name.u8string();
@@ -119,12 +134,14 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*------------------------------------------------------------------------------
-| --- Constructor: Constructs the panel and reads its per-project settings --- |
-------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- Constructor: Constructs the ProjectPanel with default values --- |
+----------------------------------------------------------------------*/
 CaledonEditor::ProjectPanel::ProjectPanel(CaledonEngine::Project& project, SceneDocument& document, CaledonEngine::LoggingSubsystem* pLogging, OpenSceneFunction openScene)
 	: m_project{ project }
 	, m_document{ document }
@@ -150,9 +167,9 @@ CaledonEditor::ProjectPanel::ProjectPanel(CaledonEngine::Project& project, Scene
 	Rescan();
 }
 
-/*-----------------------------------------------------------------------
-| --- Draw: Draws the panel (rescanning first if something changed) --- |
------------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- Draw: Draws the panel and runs any pending operation --- |
+--------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::Draw(bool* pIsOpen)
 {
 	if (m_needsRescan)
@@ -221,26 +238,25 @@ void CaledonEditor::ProjectPanel::Draw(bool* pIsOpen)
 	}
 }
 
-/*--------------------------------------------------------------
-| --- RequestRescan: Rescans at the start of the next Draw --- |
---------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- RequestRescan: Rescans the Assets folder before the next draw --- |
+-----------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::RequestRescan() noexcept
 {
 	m_needsRescan = true;
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- GetCurrentFolder: Returns the folder whose contents are shown (Save As saves there) --- |
----------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- GetCurrentFolder: Returns the folder being shown --- |
+----------------------------------------------------------*/
 const CaledonEngine::AssetPath& CaledonEditor::ProjectPanel::GetCurrentFolder() const noexcept
 {
 	return m_currentFolder;
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- FindFiles: Returns every file from the last scan with one of the extensions (with the --- |
-| ---            dot; empty = every file), sorted by path (the Inspector's asset picker)    --- |
------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------
+| --- FindFiles: Returns asset files with the given extensions, or all files --- |
+--------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::AssetPath> CaledonEditor::ProjectPanel::FindFiles(const std::vector<std::string>& extensions) const
 {
 	std::vector<AssetPath> files;
@@ -267,21 +283,22 @@ std::vector<CaledonEngine::AssetPath> CaledonEditor::ProjectPanel::FindFiles(con
 	return files;
 }
 
-/*-------------------------------------------------------------------------
-| --- GetSceneFiles: Returns every .scene file found by the last scan --- |
--------------------------------------------------------------------------*/
+/*-----------------------------------------------------------
+| --- GetSceneFiles: Returns every Scene file in Assets --- |
+-----------------------------------------------------------*/
 const std::vector<CaledonEngine::AssetPath>& CaledonEditor::ProjectPanel::GetSceneFiles() const noexcept
 {
 	return m_sceneFiles;
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*----------------------------------------------------------------------------------------------------
-| --- Rescan: Rebuilds the tree from disk. The selection, open folders and current folder are    --- |
-| ---         kept by path; if the current folder is gone, its nearest surviving parent is shown --- |
-----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- Rescan: Rebuilds the folder tree and fixes up paths that no longer exist --- |
+----------------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::Rescan()
 {
 	m_needsRescan = false;
@@ -321,10 +338,9 @@ void CaledonEditor::ProjectPanel::Rescan()
 	std::sort(m_sceneFiles.begin(), m_sceneFiles.end());
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- ScanFolder: Fills a folder's children (folders first, then files, each sorted by name), --- |
-| ---             leaving out dot-files and .tmp files                                        --- |
--------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------
+| --- ScanFolder: Adds a folder's visible contents to the tree, sorted --- |
+--------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::ScanFolder(Entry& folder, const std::filesystem::path& absolutePath)
 {
 	std::error_code error;
@@ -356,9 +372,9 @@ void CaledonEditor::ProjectPanel::ScanFolder(Entry& folder, const std::filesyste
 		});
 }
 
-/*-----------------------------------------------------------------------------------
-| --- Find: Finds an entry by path in the last scan (nullptr if it isn't there) --- |
------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- Find: Returns the tree entry for a path, or nullptr --- |
+-------------------------------------------------------------*/
 const CaledonEditor::ProjectPanel::Entry* CaledonEditor::ProjectPanel::Find(const AssetPath& path) const
 {
 	if (path == m_root.path)
@@ -385,9 +401,9 @@ const CaledonEditor::ProjectPanel::Entry* CaledonEditor::ProjectPanel::Find(cons
 	return nullptr;
 }
 
-/*-------------------------------------------------------
-| --- GetAssetsRoot: Returns the "Assets" AssetPath --- |
--------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- GetAssetsRoot: Returns the Assets folder's path --- |
+---------------------------------------------------------*/
 CaledonEngine::AssetPath CaledonEditor::ProjectPanel::GetAssetsRoot() const
 {
 	return AssetPath{ "Assets" };
@@ -415,9 +431,9 @@ void CaledonEditor::ProjectPanel::LoadSettings()
 	}
 }
 
-/*---------------------------------------------------------------
-| --- SaveSettings: Writes the view mode and current folder --- |
----------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- SaveSettings: Saves the view mode and current folder --- |
+--------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::SaveSettings() const
 {
 	CaledonEngine::Json panel = CaledonEngine::Json::object();
@@ -426,9 +442,9 @@ void CaledonEditor::ProjectPanel::SaveSettings() const
 	EditorSettings::Save(m_project, "projectPanel", std::move(panel));
 }
 
-/*----------------------------------------------------------------------------------------
-| --- DrawToolbar: Draws Refresh, New, the view toggle and the current folder's path --- |
-----------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------
+| --- DrawToolbar: Draws Refresh, New, the view toggle, and the folder path --- |
+-------------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawToolbar()
 {
 	if (ImGui::Button("Refresh"))
@@ -495,10 +511,9 @@ void CaledonEditor::ProjectPanel::DrawToolbar()
 	}
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- DrawFolderTree: Draws a folder and its subfolders. Clicking a folder shows its contents, --- |
-| ---                 the arrow opens it, and items can be dropped onto it                     --- |
---------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- DrawFolderTree: Draws a folder and its expanded subfolders --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawFolderTree(const Entry& folder)
 {
 	const bool hasSubfolders = std::any_of(folder.children.begin(), folder.children.end(), [](const Entry& child) { return child.isFolder; });
@@ -541,9 +556,9 @@ void CaledonEditor::ProjectPanel::DrawFolderTree(const Entry& folder)
 	ImGui::PopID();
 }
 
-/*-------------------------------------------------------------------------------
-| --- DrawContents: Draws the current folder's contents as a grid or a list --- |
--------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- DrawContents: Draws the current folder's contents as a grid or list --- |
+-----------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawContents()
 {
 	const Entry* pFolder = Find(m_currentFolder);
@@ -589,10 +604,9 @@ void CaledonEditor::ProjectPanel::DrawContents()
 	}
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- DrawGridItem: Draws one tile: the icon, the name under it (or the rename field), and for  --- |
-| ---               a scene in the manifest its place in the scene list (#0 is the startup one) --- |
----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------
+| --- DrawGridItem: Draws an item as a grid tile --- |
+----------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawGridItem(const Entry& entry, float tileSize)
 {
 	ImGui::PushID(entry.path.GetString().c_str());
@@ -647,9 +661,9 @@ void CaledonEditor::ProjectPanel::DrawGridItem(const Entry& entry, float tileSiz
 	ImGui::PopID();
 }
 
-/*-----------------------------------------------------------------------------------
-| --- DrawListItem: Draws one row: name (or the rename field), type, scene list --- |
------------------------------------------------------------------------------------*/
+/*---------------------------------------------------
+| --- DrawListItem: Draws an item as a list row --- |
+---------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawListItem(const Entry& entry)
 {
 	ImGui::PushID(entry.path.GetString().c_str());
@@ -688,9 +702,9 @@ void CaledonEditor::ProjectPanel::DrawListItem(const Entry& entry)
 	ImGui::PopID();
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- DrawRenameField: Draws the rename field. Enter or clicking away renames; Escape cancels --- |
--------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- DrawRenameField: Draws the inline rename field --- |
+--------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawRenameField(float width)
 {
 	if (m_shouldFocusRename)
@@ -707,18 +721,19 @@ void CaledonEditor::ProjectPanel::DrawRenameField(float width)
 	}
 	else if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 	{
-		m_renaming = AssetPath{};				// The field isn't drawn next frame, so ImGui lets go of it
+		// The field isn't drawn next frame, so ImGui lets go of it
+		m_renaming = AssetPath{};
 	}
 	else if (ImGui::IsItemDeactivated())
 	{
-		m_pendingAction = [this] { CommitRename(); };	// Clicking away keeps the typed name, as in Explorer
+		// Clicking away keeps the typed name, as in Explorer
+		m_pendingAction = [this] { CommitRename(); };
 	}
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- DrawItemContextMenu: Draws an item's right-click menu. The Assets folder itself can't --- |
-| ---                      be renamed, moved, duplicated or deleted                         --- |
------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------
+| --- DrawItemContextMenu: Draws an item's right-click menu --- |
+---------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawItemContextMenu(const Entry& entry)
 {
 	if (!ImGui::BeginPopupContextItem("##ItemMenu"))
@@ -776,9 +791,9 @@ void CaledonEditor::ProjectPanel::DrawItemContextMenu(const Entry& entry)
 	ImGui::EndPopup();
 }
 
-/*-----------------------------------------------------------------------------------
-| --- DrawFolderContextMenu: Draws the menu for the contents area's empty space --- |
------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------
+| --- DrawFolderContextMenu: Draws the right-click menu for empty space in a folder --- |
+---------------------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DrawFolderContextMenu(const AssetPath& folder)
 {
 	if (!ImGui::BeginPopupContextWindow("##FolderMenu", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
@@ -797,10 +812,9 @@ void CaledonEditor::ProjectPanel::DrawFolderContextMenu(const AssetPath& folder)
 	ImGui::EndPopup();
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- HandleItemInput: For the item just drawn: click selects, double-click opens, dragging   --- |
-| ---                  starts a move (the payload is its AssetPath), and folders accept drops --- |
--------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------
+| --- HandleItemInput: Handles selection, double-click, and drag-and-drop on an item --- |
+----------------------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::HandleItemInput(const Entry& entry)
 {
 	const AssetPath path = entry.path;
@@ -834,10 +848,9 @@ void CaledonEditor::ProjectPanel::HandleItemInput(const Entry& entry)
 	}
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- HandleShortcuts: While the panel has focus and no text field is active: F2 renames,         --- |
-| ---                  Delete deletes, Ctrl+D duplicates, Enter opens, Backspace goes up a folder --- |
------------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------
+| --- HandleShortcuts: Handles Backspace, Enter, F2, Delete, and Ctrl+D --- |
+---------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::HandleShortcuts()
 {
 	if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::IsAnyItemActive() || !m_renaming.IsEmpty() || m_pendingAction)
@@ -875,9 +888,9 @@ void CaledonEditor::ProjectPanel::HandleShortcuts()
 	}
 }
 
-/*----------------------------------------------------------------------------------------
-| --- Navigate: Shows a folder's contents and opens it (and its parents) in the tree --- |
-----------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- Navigate: Shows a folder's contents and expands its parents --- |
+---------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::Navigate(const AssetPath& folder)
 {
 	const Entry* pFolder = Find(folder);
@@ -892,9 +905,9 @@ void CaledonEditor::ProjectPanel::Navigate(const AssetPath& folder)
 	SaveSettings();
 }
 
-/*----------------------------------------------------------------------
-| --- Activate: Opens a folder, or asks the Editor to open a scene --- |
-----------------------------------------------------------------------*/
+/*-------------------------------------------
+| --- Activate: Opens a folder or Scene --- |
+-------------------------------------------*/
 void CaledonEditor::ProjectPanel::Activate(const Entry& entry)
 {
 	if (entry.isFolder)
@@ -907,10 +920,9 @@ void CaledonEditor::ProjectPanel::Activate(const Entry& entry)
 	}
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- StartRename: Shows the rename field for an item, filled with its name (a file's stem, --- |
-| ---              so its extension can't be changed by accident)                           --- |
------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- StartRename: Opens the rename field for an item --- |
+---------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::StartRename(const AssetPath& path)
 {
 	const Entry* pEntry = Find(path);
@@ -927,11 +939,9 @@ void CaledonEditor::ProjectPanel::StartRename(const AssetPath& path)
 	m_shouldFocusRename = true;
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- CommitRename: Renames the item to the typed name. The name must suit every system      --- |
-| ---               (Project::IsValidName), a file keeps its extension, and nothing else may --- |
-| ---               already have the name                                                    --- |
-------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- CommitRename: Renames the item to the typed name --- |
+----------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::CommitRename()
 {
 	const AssetPath from = m_renaming;
@@ -955,11 +965,9 @@ void CaledonEditor::ProjectPanel::CommitRename()
 	ApplyMove(from, from.GetParent() / newName, "Renamed");
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- ApplyMove: Renames or moves on disk, then has the SceneDocument update the open scene's --- |
-| ---            references and the scene list. Other scenes that still use the old path are  --- |
-| ---            named in the status line (they aren't rewritten yet)                         --- |
--------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------
+| --- ApplyMove: Moves an item on disk and updates everything that refers to it --- |
+-----------------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::ApplyMove(const AssetPath& from, const AssetPath& to, const char* verb)
 {
 	std::string error;
@@ -1003,9 +1011,9 @@ void CaledonEditor::ProjectPanel::ApplyMove(const AssetPath& from, const AssetPa
 	RequestRescan();
 }
 
-/*---------------------------------------------------------------------------------------
-| --- DoMove: Moves an item into a folder (a drop). A folder can't go inside itself --- |
----------------------------------------------------------------------------------------*/
+/*---------------------------------------------
+| --- DoMove: Moves an item into a folder --- |
+---------------------------------------------*/
 void CaledonEditor::ProjectPanel::DoMove(const AssetPath& item, const AssetPath& folder)
 {
 	if (item == m_root.path || item.GetParent() == folder)
@@ -1020,9 +1028,9 @@ void CaledonEditor::ProjectPanel::DoMove(const AssetPath& item, const AssetPath&
 	ApplyMove(item, folder / item.GetFileName(), "Moved");
 }
 
-/*--------------------------------------------------------------------
-| --- DoDuplicate: Copies an item next to itself as "Name 1.ext" --- |
---------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- DoDuplicate: Copies an item beside itself under a unique name --- |
+-----------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DoDuplicate(const AssetPath& item)
 {
 	if (item == m_root.path)
@@ -1043,10 +1051,9 @@ void CaledonEditor::ProjectPanel::DoDuplicate(const AssetPath& item)
 	RequestRescan();
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- DoDelete: Moves an item to the Recycle Bin. The SceneDocument closes the open scene if it --- |
-| ---           went with it, and takes deleted scenes off the scene list                       --- |
----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------
+| --- DoDelete: Sends an item to the Recycle Bin --- |
+----------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DoDelete(const AssetPath& item)
 {
 	if (item == m_root.path)
@@ -1069,9 +1076,9 @@ void CaledonEditor::ProjectPanel::DoDelete(const AssetPath& item)
 	RequestRescan();
 }
 
-/*----------------------------------------------------------------------------
-| --- DoNewFolder: Makes "New Folder" in a folder and starts renaming it --- |
-----------------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- DoNewFolder: Creates a folder and starts renaming it --- |
+--------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DoNewFolder(const AssetPath& parent)
 {
 	const std::filesystem::path folder = FileOperations::MakeUniquePath(m_project.Resolve(parent / "New Folder"));
@@ -1089,9 +1096,9 @@ void CaledonEditor::ProjectPanel::DoNewFolder(const AssetPath& parent)
 	StartRename(m_project.MakeAssetPath(folder));
 }
 
-/*--------------------------------------------------------------------------------
-| --- DoNewScene: Makes "New Scene.scene" in a folder and starts renaming it --- |
---------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- DoNewScene: Creates a Scene file and starts renaming it --- |
+-----------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DoNewScene(const AssetPath& parent)
 {
 	const AssetPath scene = m_project.MakeAssetPath(FileOperations::MakeUniquePath(m_project.Resolve(parent / "New Scene.scene")));
@@ -1108,9 +1115,9 @@ void CaledonEditor::ProjectPanel::DoNewScene(const AssetPath& parent)
 	StartRename(scene);
 }
 
-/*-------------------------------------------------------------------------
-| --- SaveManifest: Writes the project file after a scene list change --- |
--------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------
+| --- SaveManifest: Saves the project file, reporting a failure --- |
+-------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::SaveManifest()
 {
 	if (!m_project.Save())
@@ -1119,9 +1126,9 @@ void CaledonEditor::ProjectPanel::SaveManifest()
 	}
 }
 
-/*-----------------------------------------------------------
-| --- SetStatus: Shows (and logs) an operation's result --- |
------------------------------------------------------------*/
+/*-------------------------------------------------------------------
+| --- SetStatus: Logs a message and shows it in the status line --- |
+-------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::SetStatus(std::string message, bool isError)
 {
 	if (m_pLogging)

@@ -13,19 +13,17 @@ namespace
 {
 	using CaledonEngine::Vector2f;
 
-	/*--------------------------------------------------------------------------------------------------
-	| --- IsMirrored: Returns whether a scale flips space (exactly one negative axis), which turns --- |
-	| ---             rotations the other way                                                      --- |
-	--------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------------------------------
+	| --- IsMirrored: Returns whether a scale flips space (exactly one negative axis), which turns rotations the other way --- |
+	--------------------------------------------------------------------------------------------------------------------------*/
 	bool IsMirrored(const Vector2f& scale)
 	{
 		return (scale.x < 0.0f) != (scale.y < 0.0f);
 	}
 
-	/*---------------------------------------------------------------------------------------------------
-	| --- SafeDivide: Divides by a scale axis, keeping the fallback when the axis is (nearly) zero, --- |
-	| ---             since a zero scale squashes every value onto one point and can't be undone    --- |
-	---------------------------------------------------------------------------------------------------*/
+	/*------------------------------------------------------------------------------------------------
+	| --- SafeDivide: Returns value / divisor, or the fallback when the divisor is (nearly) zero --- |
+	------------------------------------------------------------------------------------------------*/
 	float SafeDivide(float value, float divisor, float fallback)
 	{
 		return (std::abs(divisor) > CaledonEngine::Math::Epsilon) ? value / divisor : fallback;
@@ -55,8 +53,7 @@ CaledonEngine::Transform::Transform(const Vector2f& localPosition, float localRo
 	, m_worldRotation{ localRotation }
 	, m_worldLinear{ 1.0f, 0.0f, 0.0f, 1.0f }
 	, m_isWorldDirty{ true }
-{
-}
+{ }
 
 /*-------------------------------------------------------------
 | --- GetTypeName: Returns the type name of the Component --- |
@@ -92,8 +89,10 @@ void CaledonEngine::Transform::SetPosition(const Vector2f& position)
 	pParent->UpdateWorld();
 	const float* w = pParent->m_worldLinear;
 	const float determinant = w[0] * w[3] - w[2] * w[1];
+
+	// A zero-scale parent squashes everything onto one point; keep the current local position
 	if (std::abs(determinant) <= CaledonEngine::Math::Epsilon)
-		return;																					// A zero-scale parent squashes everything onto one point; keep the current local position
+		return;
 
 	const Vector2f offset = position - pParent->m_worldPosition;
 	SetLocalPosition(Vector2f{
@@ -126,9 +125,9 @@ void CaledonEngine::Transform::SetRotation(float rotation)
 	SetLocalRotation(IsMirrored(pParent->GetScale()) ? parentRotation - rotation : rotation - parentRotation);
 }
 
-/*-----------------------------------------------------------------
-| --- GetScale: Returns the world (lossy) scale of the object --- |
------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- GetScale: Returns the world scale of the object --- |
+---------------------------------------------------------*/
 const CaledonEngine::Vector2f& CaledonEngine::Transform::GetScale() const
 {
 	UpdateWorld();
@@ -229,10 +228,9 @@ CaledonEngine::Vector2f CaledonEngine::Transform::InverseTransformPoint(const Ve
 	return Vector2f{ (w[3] * offset.x - w[2] * offset.y) / determinant, (-w[1] * offset.x + w[0] * offset.y) / determinant };
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- MarkWorldDirty: Flags the cached world pose (and every child's) to be recalculated. A dirty --- |
-| ---                 Transform always has dirty children, so an already dirty one can stop here  --- |
------------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------
+| --- MarkWorldDirty: Flags the cached world pose (and every child's) to be recalculated --- |
+--------------------------------------------------------------------------------------------*/
 void CaledonEngine::Transform::MarkWorldDirty() const
 {
 	if (m_isWorldDirty)
@@ -252,6 +250,8 @@ void CaledonEngine::Transform::MarkWorldDirty() const
 	}
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
@@ -264,13 +264,9 @@ const CaledonEngine::Transform* CaledonEngine::Transform::GetParentTransform() c
 	return pParent ? &pParent->GetTransform() : nullptr;
 }
 
-/*------------------------------------------------------------------------------------------------------
-| --- UpdateWorld: Recalculates the cached world pose from the parent's world pose                 --- |
-| ---              matrix   = parentMatrix * R(localRotation) * S(localScale)   (exact, may shear) --- |
-| ---              position = parentPosition + parentMatrix * localPosition       (exact)          --- |
-| ---              rotation = parentRotation +/- localRotation (minus when the parent mirrors)     --- |
-| ---              scale    = parentScale * localScale (per axis; lossy, see the class banner)     --- |
-------------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------
+| --- UpdateWorld: Recalculates the cached world pose from the parent's world pose --- |
+--------------------------------------------------------------------------------------*/
 void CaledonEngine::Transform::UpdateWorld() const
 {
 	if (!m_isWorldDirty)

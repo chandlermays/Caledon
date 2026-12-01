@@ -9,13 +9,18 @@
 
 namespace CaledonEngine
 {
-	/*-------------------------------------------------------------------------------------------------------
-	| --- MissingComponent: Stands in for a Component whose type isn't registered when a scene loads    --- |
-	| ---                   (e.g. the game module isn't loaded, or the type was renamed). It keeps the  --- |
-	| ---                   component's entry from the scene file exactly as it was, and the            --- |
-	| ---                   SceneSerializer writes it back unchanged, so saving the scene loses nothing --- |
-	| ---                   (Unity's "missing script" does the same). It does nothing at runtime        --- |
-	-------------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| GameObject
+	| ------------------------------------
+	| Role:
+	|	Represents an object within a Scene hierarchy and serves as the container for Components.
+	|
+	| Responsibility:
+	|	Maintains its identity, name, tag, physics layer, active state, and pending destruction state.
+	|	Manages parent-child relationships, sibling ordering, and ownership of child GameObjects and
+	|	attached Components. Provides lifecycle management, deferred destruction, Transform access,
+	|	and templated methods for retrieving Components from itself and its hierarchy.
+	--------------------------------------------------------------------------------------------------*/
 	class MissingComponent final : public Component
 	{
 	private:

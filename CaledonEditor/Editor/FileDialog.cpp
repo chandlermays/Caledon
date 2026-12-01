@@ -10,39 +10,49 @@
 
 #include <mutex>
 
-/*--------------------------------------------------------------------------------------
-| --- SharedState: What the SDL callback writes and the Editor reads on its thread --- |
---------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------
+| SharedState
+| ------------------------------------
+| Role:
+|	Stores the state shared between the FileDialog and SDL's asynchronous completion callback.
+|
+| Responsibility:
+|	Protects the dialog's open status, selected path, and error message with a mutex. Retains
+|	the starting directory and filter strings for as long as SDL may reference them, allowing
+|	the callback to safely publish its result even after the owning FileDialog is destroyed.
+--------------------------------------------------------------------------------------------------*/
 struct CaledonEditor::FileDialog::SharedState
 {
-	std::mutex mutex;																// Guards everything below
-	bool isOpen = false;															// A dialog is waiting for the user
-	std::optional<std::filesystem::path> result;									// The accepted path, until it is taken
-	std::string error;																// Why the dialog failed, until it is taken
-	std::string startFolder;														// Kept alive for SDL while the dialog is open
-	SDL_DialogFileFilter filter{};													// SDL requires the filter to stay valid until the callback
-	std::string filterName;															// The text the filter points at
-	std::string filterPattern;														// The text the filter points at
+	std::mutex mutex;														// Guards the fields below across threads
+	bool isOpen = false;													// Whether a dialog is currently open
+	std::optional<std::filesystem::path> result;							// Path the user accepted, if any
+	std::string error;														// Error reported by SDL, if any
+	std::string startFolder;												// Starting directory kept alive for SDL
+	SDL_DialogFileFilter filter{};											// File filter passed to SDL
+	std::string filterName;													// Filter's display name kept alive for SDL
+	std::string filterPattern;												// Filter's extension pattern kept alive for SDL
 };
+
+
 
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
 /*--------------------------------------------------------------------
-| --- Constructor: Constructs the FileDialog with no dialog open --- |
+| --- Constructor: Constructs the FileDialog with default values --- |
 --------------------------------------------------------------------*/
 CaledonEditor::FileDialog::FileDialog()
 	: m_pState{ std::make_shared<SharedState>() }
 { }
 
 /*------------------------------------------------------------------------------------------
-| --- Destructor: An open dialog keeps its own reference to the state, so this is safe --- |
+| --- Destructor: Destroys the FileDialog; an open dialog keeps the shared state alive --- |
 ------------------------------------------------------------------------------------------*/
 CaledonEditor::FileDialog::~FileDialog() = default;
 
-/*----------------------------------------------------------------------------------------------------
-| --- ShowOpenFile: Asks for one existing file with the given extension (no dot, e.g. "caledon") --- |
-----------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------
+| --- ShowOpenFile: Opens a native dialog for choosing a file with the given extension --- |
+------------------------------------------------------------------------------------------*/
 void CaledonEditor::FileDialog::ShowOpenFile(void* pNativeWindow, const char* filterName, const char* extension, const std::filesystem::path& startFolder)
 {
 	if (!Begin())
@@ -62,9 +72,9 @@ void CaledonEditor::FileDialog::ShowOpenFile(void* pNativeWindow, const char* fi
 	SDL_ShowOpenFileDialog(&FileDialog::OnDialogClosed, pHandle, static_cast<SDL_Window*>(pNativeWindow), &m_pState->filter, 1, pStart, false);
 }
 
-/*---------------------------------------------
-| --- ShowOpenFolder: Asks for one folder --- |
----------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- ShowOpenFolder: Opens a native dialog for choosing a folder --- |
+---------------------------------------------------------------------*/
 void CaledonEditor::FileDialog::ShowOpenFolder(void* pNativeWindow, const std::filesystem::path& startFolder)
 {
 	if (!Begin())
@@ -81,18 +91,18 @@ void CaledonEditor::FileDialog::ShowOpenFolder(void* pNativeWindow, const std::f
 	SDL_ShowOpenFolderDialog(&FileDialog::OnDialogClosed, pHandle, static_cast<SDL_Window*>(pNativeWindow), pStart, false);
 }
 
-/*------------------------------------------------------------
-| --- IsOpen: Checks if a dialog is waiting for the user --- |
-------------------------------------------------------------*/
+/*--------------------------------------------------
+| --- IsOpen: Returns whether a dialog is open --- |
+--------------------------------------------------*/
 bool CaledonEditor::FileDialog::IsOpen() const
 {
 	std::lock_guard lock{ m_pState->mutex };
 	return m_pState->isOpen;
 }
 
-/*-----------------------------------------------------------------------------------------
-| --- TakeResult: Returns the chosen path once, after the user accepts (else nullopt) --- |
------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- TakeResult: Returns the accepted path once, then clears it --- |
+--------------------------------------------------------------------*/
 std::optional<std::filesystem::path> CaledonEditor::FileDialog::TakeResult()
 {
 	std::lock_guard lock{ m_pState->mutex };
@@ -101,9 +111,9 @@ std::optional<std::filesystem::path> CaledonEditor::FileDialog::TakeResult()
 	return result;
 }
 
-/*------------------------------------------------------------------------------------
-| --- TakeError: Returns why the last dialog failed to open (empty if it didn't) --- |
-------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- TakeError: Returns the dialog's error once, then clears it --- |
+--------------------------------------------------------------------*/
 std::string CaledonEditor::FileDialog::TakeError()
 {
 	std::lock_guard lock{ m_pState->mutex };
@@ -112,12 +122,14 @@ std::string CaledonEditor::FileDialog::TakeError()
 	return error;
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*----------------------------------------------------------------
-| --- Begin: Marks a dialog as open; false if one already is --- |
-----------------------------------------------------------------*/
+/*--------------------------------------------------------------------------
+| --- Begin: Marks a dialog as open, returning false if one already is --- |
+--------------------------------------------------------------------------*/
 bool CaledonEditor::FileDialog::Begin()
 {
 	std::lock_guard lock{ m_pState->mutex };
@@ -130,11 +142,9 @@ bool CaledonEditor::FileDialog::Begin()
 	return true;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- OnDialogClosed: SDL's callback. filelist is null on an error, empty on a cancel, else the --- |
-| ---                 chosen paths (UTF-8). userdata is a heap copy of the shared pointer, so   --- |
-| ---                 the state is still alive even if the FileDialog was destroyed             --- |
----------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- OnDialogClosed: Receives SDL's result and stores it in the shared state --- |
+---------------------------------------------------------------------------------*/
 void CaledonEditor::FileDialog::OnDialogClosed(void* userdata, const char* const* filelist, int /*filter*/)
 {
 	std::shared_ptr<SharedState>* pHandle = static_cast<std::shared_ptr<SharedState>*>(userdata);

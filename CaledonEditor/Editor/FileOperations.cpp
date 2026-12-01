@@ -20,9 +20,9 @@
 
 namespace
 {
-	/*----------------------------------------------------------------------------------
-	| --- Describe: Turns a path into text for messages (UTF-8, system separators) --- |
-	----------------------------------------------------------------------------------*/
+	/*-----------------------------------------------------------------------
+	| --- Describe: Returns the path's file name in quotes for messages --- |
+	-----------------------------------------------------------------------*/
 	std::string Describe(const std::filesystem::path& path)
 	{
 		const std::u8string text = path.filename().u8string();
@@ -30,9 +30,9 @@ namespace
 	}
 }
 
-/*-------------------------------------------------
-| --- CreateFolder: Makes a new, empty folder --- |
--------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- CreateFolder: Creates a folder, failing if anything already exists there --- |
+----------------------------------------------------------------------------------*/
 bool CaledonEditor::FileOperations::CreateFolder(const std::filesystem::path& folder, std::string& outError)
 {
 	std::error_code error;
@@ -49,11 +49,9 @@ bool CaledonEditor::FileOperations::CreateFolder(const std::filesystem::path& fo
 	return true;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- Rename: Renames or moves a file or folder. It refuses to replace anything else, but lets  --- |
-| ---         a name change only its case ("ball.png" -> "Ball.png"), which Windows sees as the --- |
-| ---         same file                                                                         --- |
----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- Rename: Renames or moves an item, refusing to replace another item --- |
+----------------------------------------------------------------------------*/
 bool CaledonEditor::FileOperations::Rename(const std::filesystem::path& from, const std::filesystem::path& to, std::string& outError)
 {
 	std::error_code error;
@@ -72,9 +70,9 @@ bool CaledonEditor::FileOperations::Rename(const std::filesystem::path& from, co
 	return true;
 }
 
-/*----------------------------------------------------------------
-| --- Copy: Copies a file, or a folder with everything in it --- |
-----------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- Copy: Copies a file or folder tree, refusing to replace an existing item --- |
+----------------------------------------------------------------------------------*/
 bool CaledonEditor::FileOperations::Copy(const std::filesystem::path& from, const std::filesystem::path& to, std::string& outError)
 {
 	std::error_code error;
@@ -93,11 +91,9 @@ bool CaledonEditor::FileOperations::Copy(const std::filesystem::path& from, cons
 	return true;
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- MoveToRecycleBin: Deletes through the Windows shell's IFileOperation with                --- |
-| ---                   FOFX_RECYCLEONDELETE, so the file or folder can be restored. Elsewhere --- |
-| ---                   (the headless tests) it is removed permanently                         --- |
---------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------
+| --- MoveToRecycleBin: Sends an item to the Recycle Bin on Windows, or deletes it elsewhere --- |
+------------------------------------------------------------------------------------------------*/
 bool CaledonEditor::FileOperations::MoveToRecycleBin(const std::filesystem::path& path, std::string& outError)
 {
 #ifdef _WIN32
@@ -160,9 +156,9 @@ bool CaledonEditor::FileOperations::MoveToRecycleBin(const std::filesystem::path
 #endif
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- ShowInExplorer: Opens Explorer with the file or folder selected (explorer /select) --- |
---------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------
+| --- ShowInExplorer: Opens Explorer with the item selected (Windows only) --- |
+------------------------------------------------------------------------------*/
 bool CaledonEditor::FileOperations::ShowInExplorer(const std::filesystem::path& path)
 {
 #ifdef _WIN32
@@ -175,9 +171,9 @@ bool CaledonEditor::FileOperations::ShowInExplorer(const std::filesystem::path& 
 #endif
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- MakeUniquePath: Returns the path if it is free, else "Name 1.ext", "Name 2.ext", ... --- |
-----------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------
+| --- MakeUniquePath: Returns the path, or the first numbered variant that doesn't exist --- |
+--------------------------------------------------------------------------------------------*/
 std::filesystem::path CaledonEditor::FileOperations::MakeUniquePath(const std::filesystem::path& wanted)
 {
 	std::error_code error;

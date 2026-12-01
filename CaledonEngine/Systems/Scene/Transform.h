@@ -8,22 +8,20 @@
 
 namespace CaledonEngine
 {
-	/*---------------------------------------------------------------------------------------------------
-	| --- Transform: Stores the pose relative to the parent GameObject (local) and works out the    --- |
-	| ---            world pose from the parents when it is asked for, caching it until something   --- |
-	| ---            above it changes. GetPosition/SetPosition (and rotation, scale) are WORLD, so  --- |
-	| ---            physics and rendering read the same values as before parenting existed         --- |
-	| ---                                                                                           --- |
-	| ---            World position is exact: it goes through the parents' full 2x2 matrices, so it --- |
-	| ---            stays right even when a parent's non-uniform scale shears its children.        --- |
-	| ---            World rotation is the parents' rotations added up (Unity composes rotations    --- |
-	| ---            the same way). World scale is "lossy" (Unity's lossyScale): the per-axis       --- |
-	| ---            product of the parents' scales, ignoring rotation, because a shear can't be    --- |
-	| ---            held by position/rotation/scale. Rotation and scale are exact when every       --- |
-	| ---            parent's scale is uniform in size (e.g. 2x2 or -1x1) or nothing is rotated.    --- |
-	| ---            A parent with one negative scale axis mirrors its children, so their rotation  --- |
-	| ---            turns the other way (worldRotation = parent - local)                           --- |
-	---------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| Transform
+	| ------------------------------------
+	| Role:
+	|	Manages a GameObject's position, rotation, and scale relative to its parent and in world space.
+	|
+	| Responsibility:
+	|	Stores the local transform and calculates the corresponding world transform through the
+	|	GameObject hierarchy. Caches world position, rotation, scale, and the full 2D transformation
+	|	matrix, including shear introduced by non-uniform parent scaling. Invalidates cached world
+	|	transforms when local values change and propagates invalidation to child GameObjects. Provides
+	|	world and local transform accessors, setters, and methods for converting points between local
+	|	and world space.
+	--------------------------------------------------------------------------------------------------*/
 	class Transform : public Component
 	{
 	private:
@@ -32,7 +30,7 @@ namespace CaledonEngine
 		float m_localRotation;																				// The rotation relative to the parent, in degrees
 
 		mutable Vector2f m_worldPosition;																	// Cached world position (valid while m_isWorldDirty is false)
-		mutable Vector2f m_worldScale;																		// Cached world (lossy) scale
+		mutable Vector2f m_worldScale;																		// Cached world scale
 		mutable float m_worldRotation;																		// Cached world rotation, in degrees
 		mutable float m_worldLinear[4];																		// Cached world 2x2 matrix (rotation, scale and any shear) as { a, b, c, d } = [a c; b d]
 		mutable bool m_isWorldDirty;																		// Flag to indicate the cached world pose must be recalculated
@@ -42,7 +40,7 @@ namespace CaledonEngine
 
 	public:
 		Transform();																						// Constructor
-		Transform(const Vector2f& localPosition, float localRotation, const Vector2f& localScale);			// Parameterized Constructor (local values)
+		Transform(const Vector2f& localPosition, float localRotation, const Vector2f& localScale);			// Parameterized Constructor
 		~Transform() override = default;																	// Destructor
 		Transform(const Transform&) = delete;																// Prevent copy-construction
 		Transform& operator=(const Transform&) = delete;													// Prevent copy-assignment
@@ -55,7 +53,7 @@ namespace CaledonEngine
 		void SetPosition(const Vector2f& position);															// Sets the world position of the object
 		float GetRotation() const;																			// Returns the world rotation of the object, in degrees
 		void SetRotation(float rotation);																	// Sets the world rotation of the object, in degrees
-		const Vector2f& GetScale() const;																	// Returns the world (lossy) scale of the object
+		const Vector2f& GetScale() const;																	// Returns the world scale of the object
 		void SetScale(const Vector2f& scale);																// Sets the world scale of the object
 
 		const Vector2f& GetLocalPosition() const noexcept;													// Returns the position relative to the parent

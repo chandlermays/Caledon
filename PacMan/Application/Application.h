@@ -12,12 +12,19 @@ namespace CaledonEngine
 
 namespace Game
 {
-	/*----------------------------------------------------------------------------------
-	| --- Application: The PacMan executable's entry point into the engine. It     --- |
-	| ---              registers the subsystems the game needs (in initialization  --- |
-	| ---              order), loads PacManModule.dll through the ModuleSubsystem, --- |
-	| ---              then runs the engine until a quit is requested              --- |
-	----------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| Application
+	| ------------------------------------
+	| Role:
+	|	Serves as the game's entry point into the CaledonEngine runtime.
+	|
+	| Responsibility:
+	|	Creates and configures the EngineManager, registers the subsystems required by the game in
+	|	initialization order, and initializes the engine. Loads the PacMan game module through the
+	|	ModuleSubsystem, registers the Sandbox subsystem, and starts the engine's main loop. Handles
+	|	engine shutdown and resource cleanup, including automatic cleanup when the Application is
+	|	destroyed.
+	--------------------------------------------------------------------------------------------------*/
 	class Application
 	{
 	private:

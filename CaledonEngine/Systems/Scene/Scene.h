@@ -17,16 +17,19 @@ namespace CaledonEngine
 	class GameObject;
 	class PhysicsScene2D;
 
-	/*--------------------------------------------------------------------------------
-	| --- Scene: Owns a hierarchy of GameObjects and updates them each frame.    --- |
-	| ---        Changes made while it is updating are deferred so the hierarchy --- |
-	| ---        never changes under the loop: new GameObjects are queued, and   --- |
-	| ---        Destroy() and RemoveComponent() only mark, until                --- |
-	| ---        FlushPendingChanges runs at the end of the frame                --- |
-	| ---                                                                        --- |
-	| ---        A Scene is handed a PhysicsScene2D, which its physics           --- |
-	| ---        components register with                                        --- |
-	--------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| Scene
+	| ------------------------------------
+	| Role:
+	|	Represents a collection of GameObjects and manages their lifecycle within a scene hierarchy.
+	|
+	| Responsibility:
+	|	Owns the root GameObjects and their hierarchies, manages Scene state and metadata, and
+	|	coordinates initialization and per-frame updates. Defers GameObject additions, destruction,
+	|	and Component removal while updating, then processes those changes through an end-of-frame
+	|	flush. Provides access to the Scene's PhysicsScene2D, optional gravity override, and
+	|	GameObjects through hierarchy queries and lookup methods.
+	--------------------------------------------------------------------------------------------------*/
 	class Scene
 	{
 	private:
@@ -39,6 +42,16 @@ namespace CaledonEngine
 		PhysicsScene2D* m_pPhysicsScene2D;																			// The PhyicsScene2D this Scene's physics components registers with
 		std::optional<Vector2f> m_gravityOverride;																	// This Scene's gravity, when it replaces the project's (saved in the scene file)
 
+		/*--------------------------------------------------------------------------------------------------
+		| PendingAdd
+		| ------------------------------------
+		| Role:
+		|	Stores a GameObject waiting to be added to the Scene hierarchy.
+		|
+		| Responsibility:
+		|	Owns the pending GameObject and records its intended parent, allowing the Scene to complete
+		|	the hierarchy insertion during the end-of-frame flush.
+		--------------------------------------------------------------------------------------------------*/
 		struct PendingAdd
 		{
 			std::unique_ptr<GameObject> pGameObject;																// The new GameObject waiting to join the hierarchy
@@ -84,7 +97,7 @@ namespace CaledonEngine
 		const std::string& GetFilePath() const;																		// Returns the file path this Scene was loaded from
 		void SetFilePath(const std::string& filePath);																// Sets the file path this Scene is saved to
 
-		const std::optional<Vector2f>& GetGravityOverride() const noexcept;										// Returns this Scene's gravity, if it replaces the project's
+		const std::optional<Vector2f>& GetGravityOverride() const noexcept;											// Returns this Scene's gravity, if it replaces the project's
 		void SetGravityOverride(const Vector2f& gravity);															// Gives this Scene its own gravity
 		void ClearGravityOverride() noexcept;																		// Goes back to the project's gravity
 

@@ -37,9 +37,9 @@ namespace
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*--------------------------------------------------------------------------
-| --- Constructor: Constructs the EditorSubsystem for a loaded project --- |
---------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- Constructor: Constructs the EditorSubsystem with default values --- |
+-------------------------------------------------------------------------*/
 CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, std::filesystem::path layoutFile, std::vector<std::string> startupWarnings, bool& outReturnToHub)
 	: m_pContext{ nullptr }
 	, m_pInput{ nullptr }
@@ -50,7 +50,6 @@ CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, 
 	, m_project{ std::move(project) }
 	, m_layoutFile{ std::move(layoutFile) }
 	, m_startupWarnings{ std::move(startupWarnings) }
-	, m_returnToHub{ outReturnToHub }
 	, m_pDocument{ nullptr }
 	, m_pProjectPanel{ nullptr }
 	, m_selection{}
@@ -59,6 +58,12 @@ CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, 
 	, m_pSceneView{ nullptr }
 	, m_pGamePanel{ nullptr }
 	, m_windowTitle{}
+	, m_returnToHub{ outReturnToHub }
+	, m_pendingAction{}
+	, m_afterSaveAsAction{}
+	, m_saveAsError{}
+	, m_errorMessage{}
+	, m_saveAsName{}
 	, m_showProjectPanel{ true }
 	, m_showHierarchy{ true }
 	, m_showInspector{ true }
@@ -69,11 +74,6 @@ CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, 
 	, m_shouldFocusSceneView{ false }
 	, m_showImGuiDemo{ false }
 	, m_isModuleBannerDismissed{ false }
-	, m_pendingAction{}
-	, m_afterSaveAsAction{}
-	, m_saveAsName{}
-	, m_saveAsError{}
-	, m_errorMessage{}
 	, m_requestDiscardPopup{ false }
 	, m_requestSaveAsPopup{ false }
 	, m_requestErrorPopup{ false }
@@ -81,26 +81,25 @@ CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, 
 	m_returnToHub = false;
 }
 
-/*------------------------------------------------------------
-| --- Destructor: Shuts the Editor down if still running --- |
-------------------------------------------------------------*/
+/*-------------------------------------------
+| --- Destructor: Shuts down the Editor --- |
+-------------------------------------------*/
 CaledonEditor::EditorSubsystem::~EditorSubsystem()
 {
 	Shutdown();
 }
 
 /*--------------------------------------------
-| --- Name: Returns the Subsystem's name --- |
+| --- Name: Returns the subsystem's name --- |
 --------------------------------------------*/
 std::string_view CaledonEditor::EditorSubsystem::Name() const noexcept
 {
 	return kName;
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- Initialize: Starts ImGui on the engine's window and renderer, takes over the window's   --- |
-| ---             close button (so unsaved changes can be saved), and opens the startup scene --- |
--------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------
+| --- Initialize: Starts ImGui, hooks into the engine, creates the panels, and loads the startup Scene --- |
+----------------------------------------------------------------------------------------------------------*/
 bool CaledonEditor::EditorSubsystem::Initialize(CaledonEngine::EngineContext& context)
 {
 	using namespace CaledonEngine;
@@ -173,9 +172,9 @@ bool CaledonEditor::EditorSubsystem::Initialize(CaledonEngine::EngineContext& co
 	return true;
 }
 
-/*-----------------------------------------------------------------------------
-| --- Shutdown: Gives back the window's close button and shuts ImGui down --- |
------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------
+| --- Shutdown: Unhooks from the engine, destroys the panels, and restores normal rendering --- |
+-----------------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::Shutdown() noexcept
 {
 	// The InputSubsystem outlives the Editor (it was registered first), so nothing it holds may point at a dead Editor
@@ -214,17 +213,17 @@ void CaledonEditor::EditorSubsystem::Shutdown() noexcept
 	m_pContext = nullptr;
 }
 
-/*-----------------------------------------------------
-| --- BeginFrame: Starts the Editor's ImGui frame --- |
------------------------------------------------------*/
+/*----------------------------------------------
+| --- BeginFrame: Starts a new ImGui frame --- |
+----------------------------------------------*/
 void CaledonEditor::EditorSubsystem::BeginFrame()
 {
 	m_gui.BeginFrame();
 }
 
-/*---------------------------------------------------------------------------
-| --- Render: Draws the Editor's windows and hands them to the renderer --- |
----------------------------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- Render: Draws the Editor's interface for this frame --- |
+-------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::Render()
 {
 	if (!m_gui.IsInitialized())
@@ -318,11 +317,9 @@ const CaledonEngine::Project& CaledonEditor::EditorSubsystem::GetProject() const
 	return m_project;
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- MarkSceneDirty: Records an unsaved change to the open scene. Every Editor edit (the  --- |
-| ---                 Hierarchy and Inspector from 5g) goes through here, so undo/redo has --- |
-| ---                 one place to hook in                                                 --- |
-----------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- MarkSceneDirty: Marks the open Scene as having unsaved changes --- |
+------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::MarkSceneDirty()
 {
 	if (m_pDocument)
@@ -331,14 +328,14 @@ void CaledonEditor::EditorSubsystem::MarkSceneDirty()
 	}
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*-------------------------------------------------------------------------------------------------
-| --- LoadStartupScene: Opens the project's scenes[0]. A project with no scenes, or a scene   --- |
-| ---                   that can't be read, opens an untitled scene instead, so a broken file --- |
-| ---                   is never overwritten by accident                                      --- |
--------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- LoadStartupScene: Opens the project's startup Scene, or an untitled one --- |
+---------------------------------------------------------------------------------*/
 bool CaledonEditor::EditorSubsystem::LoadStartupScene()
 {
 	using namespace CaledonEngine;
@@ -360,11 +357,9 @@ bool CaledonEditor::EditorSubsystem::LoadStartupScene()
 	return m_pDocument->GetScene() != nullptr;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- ConfirmDiscardChanges: The one gate in front of anything that replaces or abandons the      --- |
-| ---                        open scene. Without unsaved changes the action runs now; otherwise   --- |
-| ---                        it waits for Save (then runs), Don't Save (runs) or Cancel (dropped) --- |
------------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------
+| --- ConfirmDiscardChanges: Runs an action now, or after prompting if the Scene has unsaved changes --- |
+--------------------------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::ConfirmDiscardChanges(std::function<void()> action)
 {
 	if (!m_pDocument || !m_pDocument->IsDirty())
@@ -377,9 +372,9 @@ void CaledonEditor::EditorSubsystem::ConfirmDiscardChanges(std::function<void()>
 	m_requestDiscardPopup = true;
 }
 
-/*-----------------------------------------------------------------------------
-| --- RequestOpenScene: Opens a scene, asking about unsaved changes first --- |
------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------
+| --- RequestOpenScene: Opens a Scene after confirming unsaved changes --- |
+--------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestOpenScene(const CaledonEngine::AssetPath& path)
 {
 	if (path == m_pDocument->GetPath())
@@ -395,9 +390,9 @@ void CaledonEditor::EditorSubsystem::RequestOpenScene(const CaledonEngine::Asset
 		});
 }
 
-/*--------------------------------------------------------------------------------------
-| --- RequestNewScene: Opens an untitled scene, asking about unsaved changes first --- |
---------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------
+| --- RequestNewScene: Creates an untitled Scene after confirming unsaved changes --- |
+-------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestNewScene()
 {
 	ConfirmDiscardChanges([this]
@@ -407,9 +402,9 @@ void CaledonEditor::EditorSubsystem::RequestNewScene()
 		});
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- RequestCloseProject: Returns to the Project Hub, asking about unsaved changes first --- |
----------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- RequestCloseProject: Returns to the Hub after confirming unsaved changes --- |
+----------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestCloseProject()
 {
 	ConfirmDiscardChanges([this]
@@ -419,9 +414,9 @@ void CaledonEditor::EditorSubsystem::RequestCloseProject()
 		});
 }
 
-/*---------------------------------------------------------------------------
-| --- RequestExit: Quits the Editor, asking about unsaved changes first --- |
----------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- RequestExit: Quits the application after confirming unsaved changes --- |
+-----------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestExit()
 {
 	ConfirmDiscardChanges([this]
@@ -430,10 +425,9 @@ void CaledonEditor::EditorSubsystem::RequestExit()
 		});
 }
 
-/*-------------------------------------------------------------------------------------------
-| --- SaveScene: Saves the open scene. An untitled scene opens Save As instead, so this --- |
-| ---            returns false until that finishes                                      --- |
--------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- SaveScene: Saves the Scene to its file, or starts Save As if it has none --- |
+----------------------------------------------------------------------------------*/
 bool CaledonEditor::EditorSubsystem::SaveScene()
 {
 	if (!m_pDocument->HasFile())
@@ -453,10 +447,9 @@ bool CaledonEditor::EditorSubsystem::SaveScene()
 	return true;
 }
 
-/*-------------------------------------------------------------------------------------------
-| --- BeginSaveAs: Opens Save As (filled with the scene's name), running afterSave once --- |
-| ---              it succeeds                                                          --- |
--------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- BeginSaveAs: Opens the Save As popup with an action to run after saving --- |
+---------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::BeginSaveAs(std::function<void()> afterSave)
 {
 	const std::string name = m_pDocument->HasFile() ? m_pDocument->GetPath().GetStem() : std::string{ "New Scene" };
@@ -469,9 +462,9 @@ void CaledonEditor::EditorSubsystem::BeginSaveAs(std::function<void()> afterSave
 	m_requestSaveAsPopup = true;
 }
 
-/*---------------------------------------------------------------------
-| --- ShowError: Shows a message in the error popup (and logs it) --- |
----------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- ShowError: Logs an error and shows it in a popup --- |
+----------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::ShowError(std::string message)
 {
 	CE_LOG(*m_pContext, CaledonEngine::LogLevel::Error, "Editor", message);
@@ -479,10 +472,9 @@ void CaledonEditor::EditorSubsystem::ShowError(std::string message)
 	m_requestErrorPopup = true;
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- UpdateWindowTitle: Sets "Caledon Editor - <Project> - <Scene>*" (the "*" while there --- |
-| ---                    are unsaved changes), only when it changes                        --- |
-----------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------
+| --- UpdateWindowTitle: Sets the window title from the project, Scene, and dirty state --- |
+-------------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::UpdateWindowTitle()
 {
 	if (!m_pWindow || !m_pDocument)
@@ -496,11 +488,9 @@ void CaledonEditor::EditorSubsystem::UpdateWindowTitle()
 	}
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- HandleShortcuts: Ctrl+S saves, Ctrl+Shift+S is Save As, Ctrl+N is New Scene, Ctrl+Z undoes --- |
-| ---                  and Ctrl+Y (or Ctrl+Shift+Z) redoes; none while a popup is open, and not  --- |
-| ---                  undo/redo while a text field is typed in or a widget is held (a drag)     --- |
-----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- HandleShortcuts: Handles save, new Scene, undo, and redo shortcuts --- |
+----------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::HandleShortcuts()
 {
 	if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
@@ -532,12 +522,9 @@ void CaledonEditor::EditorSubsystem::HandleShortcuts()
 	}
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- BuildDefaultLayout: Docks the Hierarchy on the left, the Inspector on the right, the --- |
-| ---                     Project panel along the bottom, and the Scene and Game views as  --- |
-| ---                     tabs in the middle, Scene in front (ImGui's DockBuilder API,     --- |
-| ---                     imgui_internal.h)                                                --- |
-----------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- BuildDefaultLayout: Docks the panels into the default layout --- |
+----------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::BuildDefaultLayout(unsigned int dockspaceId)
 {
 	const ImGuiViewport* pViewport = ImGui::GetMainViewport();
@@ -566,12 +553,9 @@ void CaledonEditor::EditorSubsystem::BuildDefaultLayout(unsigned int dockspaceId
 	m_shouldFocusSceneView = true;
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- UpdateGameInput: Lets the game's input actions read the keyboard and mouse only while    --- |
-| ---                  the game runs (Play or Paused) in the focused Game panel, so typing in  --- |
-| ---                  a field or using the Scene view never drives the game, and nothing does --- |
-| ---                  in Edit (an action's callbacks could change the scene unrecorded)       --- |
---------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------
+| --- UpdateGameInput: Enables game input only while the game runs and the Game panel is focused --- |
+----------------------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::UpdateGameInput()
 {
 	if (!m_pInput || !m_pContext)
@@ -581,9 +565,9 @@ void CaledonEditor::EditorSubsystem::UpdateGameInput()
 	m_pInput->SetActionInputEnabled(isGameRunning && m_showGameView && m_pGamePanel->IsFocused());
 }
 
-/*------------------------------------------------------------------------------------
-| --- DrawMainMenuBar: Draws the File and View menus along the top of the window --- |
-------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------
+| --- DrawMainMenuBar: Draws the File, Edit, and View menus --- |
+---------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 {
 	if (!ImGui::BeginMainMenuBar())
@@ -675,10 +659,9 @@ void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 	ImGui::EndMainMenuBar();
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- DrawDiscardPopup: Draws the Save / Don't Save / Cancel prompt. Save on an untitled scene --- |
-| ---                   goes through Save As, and the waiting action runs once that succeeds   --- |
---------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------
+| --- DrawDiscardPopup: Draws the unsaved changes prompt --- |
+------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::DrawDiscardPopup()
 {
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -724,10 +707,9 @@ void CaledonEditor::EditorSubsystem::DrawDiscardPopup()
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- DrawSaveAsPopup: Draws Save As: a name for a .scene file in the Project panel's current --- |
-| ---                  folder. The name must suit every system and must not be taken          --- |
--------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------
+| --- DrawSaveAsPopup: Draws the Save As popup --- |
+--------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::DrawSaveAsPopup()
 {
 	using namespace CaledonEngine;
@@ -822,10 +804,9 @@ void CaledonEditor::EditorSubsystem::DrawErrorPopup()
 	ImGui::EndPopup();
 }
 
-/*-------------------------------------------------------------------------------------------------------
-| --- DrawModuleBanner: Draws a bar under the menus when the game module is Missing or Failed, with --- |
-| ---                   the ModuleSubsystem's reason. Its Components show as missing until it loads --- |
--------------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------
+| --- DrawModuleBanner: Draws a banner when the game module is missing or failed --- |
+------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::DrawModuleBanner()
 {
 	using namespace CaledonEngine;

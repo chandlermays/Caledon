@@ -49,18 +49,27 @@ namespace
 	constexpr std::string_view kBuildConfiguration = "Release";
 #endif
 
+	/*--------------------------------------------------------------------------------------------------
+	| EditorResult
+	| ------------------------------------
+	| Role:
+	|	Identifies the outcome of running the Editor for a selected project.
+	|
+	| Responsibility:
+	|	Distinguishes between a normal Editor exit, a request to return to the Project Hub, and a
+	|	failure to start the project. Allows the main entry point to determine whether to exit,
+	|	reopen the Hub, or display a startup error before returning to the Hub.
+	--------------------------------------------------------------------------------------------------*/
 	enum class EditorResult
 	{
-		Exit,																		// Leave the Editor
-		ReturnToHub,																// Show the Project Hub again
-		Failed																		// Something failed to start
+		Exit,																		// The Editor closed normally
+		ReturnToHub,																// The project was closed to return to the Hub
+		Failed																		// The project could not start
 	};
 
-	/*----------------------------------------------------------------------------------------------
-	| --- RunProjectHub: Runs the Hub until a project is chosen; returns its manifest path, or --- |
-	| ---                an empty path if the Hub was closed without choosing. A non-empty     --- |
-	| ---                startupError is shown when the Hub opens                              --- |
-	----------------------------------------------------------------------------------------------*/
+	/*-----------------------------------------------------------------------------------------------
+	| --- RunProjectHub: Runs the Project Hub and returns the chosen manifest, or an empty path --- |
+	-----------------------------------------------------------------------------------------------*/
 	std::filesystem::path RunProjectHub(const std::string& startupError)
 	{
 		using namespace CaledonEngine;
@@ -93,9 +102,9 @@ namespace
 		return chosenManifest;
 	}
 
-	/*--------------------------------------------------------------------------------------------
-	| --- RunEditor: Builds the Editor's engine for a project and runs it until it is closed --- |
-	--------------------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------
+	| --- RunEditor: Runs the Editor for a project and reports how it ended --- |
+	---------------------------------------------------------------------------*/
 	EditorResult RunEditor(const std::filesystem::path& manifestPath)
 	{
 		using namespace CaledonEngine;

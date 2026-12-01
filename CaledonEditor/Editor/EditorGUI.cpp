@@ -21,21 +21,19 @@ CaledonEditor::EditorGUI::EditorGUI()
 	, m_layoutFile{}
 	, m_isInitialized{ false }
 	, m_wasFocusGained{ false }
-{
-}
+{ }
 
-/*---------------------------------------------------------------------------
-| --- Destructor: Shuts ImGui down if Shutdown() was not already called --- |
----------------------------------------------------------------------------*/
+/*-----------------------------------------------------------
+| --- Destructor: Shuts down ImGui if still initialized --- |
+-----------------------------------------------------------*/
 CaledonEditor::EditorGUI::~EditorGUI()
 {
 	Shutdown();
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- Initialize: Creates the ImGui context and starts the SDL3 backends. The panel layout is  --- |
-| ---             saved to layoutFile, or not at all if it is empty (the Project Hub has none) --- |
---------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- Initialize: Creates the ImGui context and initializes the SDL3 backends --- |
+---------------------------------------------------------------------------------*/
 bool CaledonEditor::EditorGUI::Initialize(void* pNativeWindow, void* pNativeRenderer, const std::filesystem::path& layoutFile)
 {
 	if (m_isInitialized)
@@ -78,9 +76,9 @@ bool CaledonEditor::EditorGUI::Initialize(void* pNativeWindow, void* pNativeRend
 	return true;
 }
 
-/*---------------------------------------------------------------------
-| --- Shutdown: Stops the backends and destroys the ImGui context --- |
----------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------
+| --- Shutdown: Shuts down the backends and destroys the ImGui context --- |
+--------------------------------------------------------------------------*/
 void CaledonEditor::EditorGUI::Shutdown() noexcept
 {
 	if (!m_isInitialized)
@@ -98,9 +96,9 @@ void CaledonEditor::EditorGUI::Shutdown() noexcept
 	m_isInitialized = false;
 }
 
-/*----------------------------------------------------
-| --- ProcessEvent: Passes an SDL_Event to ImGui --- |
-----------------------------------------------------*/
+/*------------------------------------------------------------------------------
+| --- ProcessEvent: Forwards an SDL event to ImGui and records focus gains --- |
+------------------------------------------------------------------------------*/
 void CaledonEditor::EditorGUI::ProcessEvent(const void* pEvent)
 {
 	if (!m_isInitialized || !pEvent)
@@ -128,9 +126,9 @@ void CaledonEditor::EditorGUI::BeginFrame()
 	ImGui::NewFrame();
 }
 
-/*-------------------------------------------------------------------------
-| --- EndFrame: Finishes the ImGui frame and draws it onto the window --- |
--------------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- EndFrame: Renders the ImGui frame to the window --- |
+---------------------------------------------------------*/
 void CaledonEditor::EditorGUI::EndFrame()
 {
 	if (!m_isInitialized)
@@ -143,11 +141,9 @@ void CaledonEditor::EditorGUI::EndFrame()
 	ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), pRenderer);
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- DrawDockspace: Makes the whole window a dockspace the panels can dock into. When the layout --- |
-| ---                file has no layout for it yet (the first run), or a reset is asked for,      --- |
-| ---                buildDefaultLayout is called first with the dockspace's ID                   --- |
------------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------
+| --- DrawDockspace: Draws the main dockspace, building the default layout if needed --- |
+----------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorGUI::DrawDockspace(const std::function<void(unsigned int)>& buildDefaultLayout, bool shouldResetLayout)
 {
 	if (!m_isInitialized)
@@ -164,34 +160,33 @@ void CaledonEditor::EditorGUI::DrawDockspace(const std::function<void(unsigned i
 	ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(), ImGuiDockNodeFlags_None);
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- WantsKeyboard: Checks if ImGui is using the keyboard (e.g. a text field has focus) --- |
---------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------
+| --- WantsKeyboard: Returns whether ImGui is capturing keyboard input --- |
+--------------------------------------------------------------------------*/
 bool CaledonEditor::EditorGUI::WantsKeyboard() const
 {
 	return m_isInitialized && ImGui::GetIO().WantCaptureKeyboard;
 }
 
-/*----------------------------------------------------------------------------------
-| --- WantsMouse: Checks if ImGui is using the mouse (e.g. it is over a panel) --- |
-----------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- WantsMouse: Returns whether ImGui is capturing mouse input --- |
+--------------------------------------------------------------------*/
 bool CaledonEditor::EditorGUI::WantsMouse() const
 {
 	return m_isInitialized && ImGui::GetIO().WantCaptureMouse;
 }
 
-/*-------------------------------------------------------------------
-| --- IsInitialized: Checks if ImGui and its backends are ready --- |
--------------------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- IsInitialized: Returns whether ImGui is initialized --- |
+-------------------------------------------------------------*/
 bool CaledonEditor::EditorGUI::IsInitialized() const noexcept
 {
 	return m_isInitialized;
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- ConsumeFocusGained: Returns true once after the window regains focus, so the Editor --- |
-| ---                     can rescan files changed in another program                     --- |
----------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- ConsumeFocusGained: Returns and clears the focus-gained flag --- |
+----------------------------------------------------------------------*/
 bool CaledonEditor::EditorGUI::ConsumeFocusGained() noexcept
 {
 	const bool wasFocusGained = m_wasFocusGained;

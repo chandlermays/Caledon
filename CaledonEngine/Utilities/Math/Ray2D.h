@@ -10,9 +10,17 @@
 
 namespace CaledonEngine
 {
-	/*-----------------------------------------------------------------------------------------------------------------
-	| --- Ray2D: In 2D spaces, this is a line segment that extends from a point in space in a specified direction --- |
-	-----------------------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| Ray2D
+	| ------------------------------------
+	| Role:
+	|	Represents a two-dimensional ray defined by an origin point and a direction vector.
+	|
+	| Responsibility:
+	|	Stores the ray's origin and direction in world space. Provides a method for calculating points
+	|	along the ray at a specified distance and a string representation for debugging and logging.
+	|	Defaults to a ray originating at zero and pointing upward.
+	--------------------------------------------------------------------------------------------------*/
 	struct Ray2D
 	{
 		Vector2f m_direction;													// The direction of the ray in world space

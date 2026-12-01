@@ -17,9 +17,9 @@ namespace
 {
 	using namespace CaledonEngine;
 
-	/*-------------------------------------------------------------------------------
-	| --- FindObject: Finds a GameObject by ID (nullptr if it is gone or going) --- |
-	-------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------
+	| --- FindObject: Finds a live GameObject by ID, or nullptr --- |
+	---------------------------------------------------------------*/
 	GameObject* FindObject(const Scene& scene, std::uint64_t id)
 	{
 		if (id == 0)
@@ -29,10 +29,9 @@ namespace
 		return (pObject && !pObject->IsPendingDestroy()) ? pObject : nullptr;
 	}
 
-	/*---------------------------------------------------------------------------------------------
-	| --- ParentOf: Finds the parent a command should use (nullptr for the roots); false if a --- |
-	| ---           parent was named but is gone                                              --- |
-	---------------------------------------------------------------------------------------------*/
+	/*------------------------------------------------------------------------------------
+	| --- ParentOf: Resolves a parent ID, returning false if a nonzero ID is missing --- |
+	------------------------------------------------------------------------------------*/
 	bool ParentOf(const Scene& scene, std::uint64_t parentId, GameObject*& outParent)
 	{
 		outParent = FindObject(scene, parentId);
@@ -40,12 +39,14 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------------
 | --- ComponentRef Method Definitions --- |
 -----------------------------------------*/
-/*---------------------------------------------------------------------------------
-| --- Of: Makes the reference for a Component (its owner, type and which one) --- |
----------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- Of: Creates a reference to an existing Component --- |
+----------------------------------------------------------*/
 CaledonEditor::ComponentRef CaledonEditor::ComponentRef::Of(const Component& component)
 {
 	ComponentRef ref;
@@ -66,9 +67,9 @@ CaledonEditor::ComponentRef CaledonEditor::ComponentRef::Of(const Component& com
 	return ref;
 }
 
-/*-----------------------------------------------------------------------------------
-| --- Resolve: Finds the Component again (nullptr if it, or its owner, is gone) --- |
------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------
+| --- Resolve: Finds the referenced Component in the Scene, or nullptr --- |
+--------------------------------------------------------------------------*/
 CaledonEngine::Component* CaledonEditor::ComponentRef::Resolve(const Scene& scene) const
 {
 	GameObject* pObject = FindObject(scene, objectId);
@@ -86,47 +87,47 @@ CaledonEngine::Component* CaledonEditor::ComponentRef::Resolve(const Scene& scen
 	return nullptr;
 }
 
+
+
 /*--------------------------------------------
 | --- CompoundCommand Method Definitions --- |
 --------------------------------------------*/
-/*-------------------------------------------------------------
-| --- Constructor: Constructs an empty step with its name --- |
--------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- Constructor: Constructs a CompoundCommand with default values --- |
+-----------------------------------------------------------------------*/
 CaledonEditor::CompoundCommand::CompoundCommand(std::string name)
 	: m_name{ std::move(name) }
 	, m_commands{}
-{
-}
+{ }
 
-/*-------------------------------------------------------------
-| --- Add: Adds a part (applied after the ones before it) --- |
--------------------------------------------------------------*/
+/*------------------------------------------------------------
+| --- Add: Appends a command to the group, ignoring null --- |
+------------------------------------------------------------*/
 void CaledonEditor::CompoundCommand::Add(std::unique_ptr<EditorCommand> pCommand)
 {
 	if (pCommand)
 		m_commands.push_back(std::move(pCommand));
 }
 
-/*--------------------------------------------
-| --- IsEmpty: Checks if it has no parts --- |
---------------------------------------------*/
+/*------------------------------------------------------------
+| --- IsEmpty: Returns whether the group has no commands --- |
+------------------------------------------------------------*/
 bool CaledonEditor::CompoundCommand::IsEmpty() const noexcept
 {
 	return m_commands.empty();
 }
 
 /*---------------------------------------------------
-| --- GetName: Returns what the whole step does --- |
+| --- GetName: Returns the group's display name --- |
 ---------------------------------------------------*/
 std::string CaledonEditor::CompoundCommand::GetName() const
 {
 	return m_name;
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- Apply: Applies every part in order; if one fails, the done ones are reverted, so a --- |
-| ---        compound step is all or nothing                                             --- |
---------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- Apply: Applies each command in order, rolling back on failure --- |
+-----------------------------------------------------------------------*/
 bool CaledonEditor::CompoundCommand::Apply(CommandContext& context)
 {
 	for (std::size_t i = 0; i < m_commands.size(); ++i)
@@ -141,9 +142,9 @@ bool CaledonEditor::CompoundCommand::Apply(CommandContext& context)
 	return true;
 }
 
-/*------------------------------------------------
-| --- Revert: Reverts every part, last first --- |
-------------------------------------------------*/
+/*-------------------------------------------------------
+| --- Revert: Reverts each command in reverse order --- |
+-------------------------------------------------------*/
 void CaledonEditor::CompoundCommand::Revert(CommandContext& context)
 {
 	for (auto it = m_commands.rbegin(); it != m_commands.rend(); ++it)
@@ -152,23 +153,24 @@ void CaledonEditor::CompoundCommand::Revert(CommandContext& context)
 	}
 }
 
+
+
 /*--------------------------------------------
 | --- PropertyCommand Method Definitions --- |
 --------------------------------------------*/
-/*-------------------------------------------------------------------------
-| --- Constructor: Constructs the command from the old and new values --- |
--------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- Constructor: Constructs a PropertyCommand with default values --- |
+-----------------------------------------------------------------------*/
 CaledonEditor::PropertyCommand::PropertyCommand(ComponentRef component, std::string property, PropertyValue oldValue, PropertyValue newValue)
 	: m_component{ std::move(component) }
 	, m_property{ std::move(property) }
 	, m_oldValue{ std::move(oldValue) }
 	, m_newValue{ std::move(newValue) }
-{
-}
+{ }
 
-/*----------------------------------------------
-| --- GetName: Returns "Change <Property>" --- |
-----------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- GetName: Returns "Change" plus the property's display name --- |
+--------------------------------------------------------------------*/
 std::string CaledonEditor::PropertyCommand::GetName() const
 {
 	PropertyDescriptor display;
@@ -184,17 +186,17 @@ bool CaledonEditor::PropertyCommand::Apply(CommandContext& context)
 	return SetValue(context, m_newValue);
 }
 
-/*------------------------------------
-| --- Revert: Sets the old value --- |
-------------------------------------*/
+/*----------------------------------------
+| --- Revert: Restores the old value --- |
+----------------------------------------*/
 void CaledonEditor::PropertyCommand::Revert(CommandContext& context)
 {
 	SetValue(context, m_oldValue);
 }
 
-/*---------------------------------------------------------------------
-| --- SetValue: Writes a value through the Component's descriptor --- |
----------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- SetValue: Writes a value through the property's descriptor --- |
+--------------------------------------------------------------------*/
 bool CaledonEditor::PropertyCommand::SetValue(CommandContext& context, const PropertyValue& value) const
 {
 	Component* pComponent = m_component.Resolve(context.scene);
@@ -203,23 +205,24 @@ bool CaledonEditor::PropertyCommand::SetValue(CommandContext& context, const Pro
 	return pComponent && pProperty && pProperty->Set(*pComponent, value);
 }
 
+
+
 /*---------------------------------------------------
 | --- GameObjectFieldCommand Method Definitions --- |
 ---------------------------------------------------*/
-/*-------------------------------------------------------------------------
-| --- Constructor: Constructs the command from the old and new values --- |
--------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------
+| --- Constructor: Constructs a GameObjectFieldCommand with default values --- |
+------------------------------------------------------------------------------*/
 CaledonEditor::GameObjectFieldCommand::GameObjectFieldCommand(std::uint64_t objectId, Field field, PropertyValue oldValue, PropertyValue newValue)
 	: m_objectId{ objectId }
 	, m_field{ field }
 	, m_oldValue{ std::move(oldValue) }
 	, m_newValue{ std::move(newValue) }
-{
-}
+{ }
 
-/*---------------------------------------------------------------------------------
-| --- GetName: Returns "Rename", "Change Tag", "Change Layer" or "Set Active" --- |
----------------------------------------------------------------------------------*/
+/*------------------------------------------------------------
+| --- GetName: Returns a name based on the changed field --- |
+------------------------------------------------------------*/
 std::string CaledonEditor::GameObjectFieldCommand::GetName() const
 {
 	switch (m_field)
@@ -240,17 +243,17 @@ bool CaledonEditor::GameObjectFieldCommand::Apply(CommandContext& context)
 	return SetValue(context, m_newValue);
 }
 
-/*------------------------------------
-| --- Revert: Sets the old value --- |
-------------------------------------*/
+/*----------------------------------------
+| --- Revert: Restores the old value --- |
+----------------------------------------*/
 void CaledonEditor::GameObjectFieldCommand::Revert(CommandContext& context)
 {
 	SetValue(context, m_oldValue);
 }
 
-/*-------------------------------------------------
-| --- SetValue: Writes a value into the field --- |
--------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- SetValue: Writes a value to the field after checking its type --- |
+-----------------------------------------------------------------------*/
 bool CaledonEditor::GameObjectFieldCommand::SetValue(CommandContext& context, const PropertyValue& value) const
 {
 	GameObject* pObject = FindObject(context.scene, m_objectId);
@@ -279,29 +282,30 @@ bool CaledonEditor::GameObjectFieldCommand::SetValue(CommandContext& context, co
 	return false;
 }
 
+
+
 /*---------------------------------------------------
 | --- ComponentActiveCommand Method Definitions --- |
 ---------------------------------------------------*/
-/*------------------------------------------------------------------
-| --- Constructor: Constructs the command for the state to set --- |
-------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------
+| --- Constructor: Constructs a ComponentActiveCommand with default values --- |
+------------------------------------------------------------------------------*/
 CaledonEditor::ComponentActiveCommand::ComponentActiveCommand(ComponentRef component, bool isActive)
 	: m_component{ std::move(component) }
 	, m_isActive{ isActive }
-{
-}
+{ }
 
-/*--------------------------------------------------------------
-| --- GetName: Returns "Enable <Type>" or "Disable <Type>" --- |
---------------------------------------------------------------*/
+/*-------------------------------------------------------------------
+| --- GetName: Returns "Enable" or "Disable" plus the type name --- |
+-------------------------------------------------------------------*/
 std::string CaledonEditor::ComponentActiveCommand::GetName() const
 {
 	return (m_isActive ? "Enable " : "Disable ") + m_component.typeName;
 }
 
-/*-----------------------------------
-| --- Apply: Sets the new state --- |
------------------------------------*/
+/*--------------------------------------------------
+| --- Apply: Sets the Component's active state --- |
+--------------------------------------------------*/
 bool CaledonEditor::ComponentActiveCommand::Apply(CommandContext& context)
 {
 	Component* pComponent = m_component.Resolve(context.scene);
@@ -312,21 +316,23 @@ bool CaledonEditor::ComponentActiveCommand::Apply(CommandContext& context)
 	return true;
 }
 
-/*------------------------------------
-| --- Revert: Sets the old state --- |
-------------------------------------*/
+/*------------------------------------------------
+| --- Revert: Sets the opposite active state --- |
+------------------------------------------------*/
 void CaledonEditor::ComponentActiveCommand::Revert(CommandContext& context)
 {
 	if (Component* pComponent = m_component.Resolve(context.scene))
 		pComponent->SetActive(!m_isActive);
 }
 
+
+
 /*-------------------------------------------------
 | --- CreateObjectsCommand Method Definitions --- |
 -------------------------------------------------*/
-/*-------------------------------------------------------------------------------
-| --- Constructor: Constructs the command from a snapshot and where it goes --- |
--------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- Constructor: Constructs a CreateObjectsCommand with default values --- |
+----------------------------------------------------------------------------*/
 CaledonEditor::CreateObjectsCommand::CreateObjectsCommand(std::string name, std::string snapshot, std::uint64_t parentId, int siblingIndex, bool useFreshIds)
 	: m_name{ std::move(name) }
 	, m_snapshot{ std::move(snapshot) }
@@ -334,29 +340,27 @@ CaledonEditor::CreateObjectsCommand::CreateObjectsCommand(std::string name, std:
 	, m_siblingIndex{ siblingIndex }
 	, m_useFreshIds{ useFreshIds }
 	, m_createdIds{}
-{
-}
+{ }
 
-/*----------------------------------------------------------------
-| --- GetCreatedIds: Returns the roots it made (after Apply) --- |
-----------------------------------------------------------------*/
-const std::vector<std::uint64_t>& CaledonEditor::CreateObjectsCommand::GetCreatedIds() const noexcept
+/*------------------------------------------------------------------------
+| --- GetCreatedIDs: Returns the IDs of the created root GameObjects --- |
+------------------------------------------------------------------------*/
+const std::vector<std::uint64_t>& CaledonEditor::CreateObjectsCommand::GetCreatedIDs() const noexcept
 {
 	return m_createdIds;
 }
 
-/*---------------------------------------
-| --- GetName: Returns what it does --- |
----------------------------------------*/
+/*-------------------------------------------------------
+| --- GetName: Returns the operation's display name --- |
+-------------------------------------------------------*/
 std::string CaledonEditor::CreateObjectsCommand::GetName() const
 {
 	return m_name;
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- Apply: Builds the snapshot under its parent. With fresh IDs (the first Duplicate), the new --- |
-| ---        objects are snapshotted again, so a redo after an undo brings back these same IDs   --- |
-----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- Apply: Creates the GameObjects from the snapshot --- |
+----------------------------------------------------------*/
 bool CaledonEditor::CreateObjectsCommand::Apply(CommandContext& context)
 {
 	GameObject* pParent = nullptr;
@@ -383,9 +387,9 @@ bool CaledonEditor::CreateObjectsCommand::Apply(CommandContext& context)
 	return true;
 }
 
-/*-----------------------------------------------------------------------
-| --- Revert: Destroys what Apply built (at once, not at frame end) --- |
------------------------------------------------------------------------*/
+/*--------------------------------------------------
+| --- Revert: Destroys the created GameObjects --- |
+--------------------------------------------------*/
 void CaledonEditor::CreateObjectsCommand::Revert(CommandContext& context)
 {
 	for (std::uint64_t id : m_createdIds)
@@ -393,20 +397,21 @@ void CaledonEditor::CreateObjectsCommand::Revert(CommandContext& context)
 		if (GameObject* pObject = FindObject(context.scene, id))
 			pObject->Destroy();
 	}
-	context.scene.FlushPendingChanges();				// The Editor runs between Scene updates, so this is safe
+	context.scene.FlushPendingChanges();
 }
+
+
 
 /*-------------------------------------------------
 | --- DeleteObjectsCommand Method Definitions --- |
 -------------------------------------------------*/
-/*--------------------------------------------------------------------------------
-| --- Constructor: Constructs the command for the top-most objects to delete --- |
---------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- Constructor: Constructs a DeleteObjectsCommand with default values --- |
+----------------------------------------------------------------------------*/
 CaledonEditor::DeleteObjectsCommand::DeleteObjectsCommand(std::vector<std::uint64_t> ids)
 	: m_ids{ std::move(ids) }
 	, m_entries{}
-{
-}
+{ }
 
 /*-----------------------------------
 | --- GetName: Returns "Delete" --- |
@@ -416,10 +421,9 @@ std::string CaledonEditor::DeleteObjectsCommand::GetName() const
 	return "Delete";
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- Apply: Snapshots every object first (so the sibling indices are the original ones), then --- |
-| ---        destroys them and flushes at once                                                 --- |
---------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------
+| --- Apply: Snapshots and destroys the GameObjects --- |
+-------------------------------------------------------*/
 bool CaledonEditor::DeleteObjectsCommand::Apply(CommandContext& context)
 {
 	SceneSerializer serializer{ context.registry, context.pLogging };
@@ -451,10 +455,9 @@ bool CaledonEditor::DeleteObjectsCommand::Apply(CommandContext& context)
 	return true;
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- Revert: Rebuilds each object with its own IDs in its old place, lowest sibling index --- |
-| ---         first, so the later ones land where they were                                --- |
-----------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------
+| --- Revert: Restores the GameObjects from their snapshots --- |
+---------------------------------------------------------------*/
 void CaledonEditor::DeleteObjectsCommand::Revert(CommandContext& context)
 {
 	std::vector<const Entry*> order;
@@ -469,18 +472,20 @@ void CaledonEditor::DeleteObjectsCommand::Revert(CommandContext& context)
 	{
 		GameObject* pParent = nullptr;
 		if (!ParentOf(context.scene, pEntry->parentId, pParent))
-			pParent = nullptr;					// Its parent is gone too (shouldn't happen: top-most only), so it comes back at the root
+			pParent = nullptr;
 
 		serializer.LoadGameObjectsFromString(pEntry->snapshot, context.scene, pParent, pEntry->siblingIndex, true);
 	}
 }
 
+
+
 /*--------------------------------------------
 | --- ReparentCommand Method Definitions --- |
 --------------------------------------------*/
-/*--------------------------------------------------------------------------------
-| --- Constructor: Constructs the command for a new parent and sibling index --- |
---------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- Constructor: Constructs a ReparentCommand with default values --- |
+-----------------------------------------------------------------------*/
 CaledonEditor::ReparentCommand::ReparentCommand(std::uint64_t objectId, std::uint64_t newParentId, int newIndex)
 	: m_objectId{ objectId }
 	, m_newParentId{ newParentId }
@@ -490,8 +495,7 @@ CaledonEditor::ReparentCommand::ReparentCommand(std::uint64_t objectId, std::uin
 	, m_oldPose{}
 	, m_newPose{}
 	, m_hasApplied{ false }
-{
-}
+{ }
 
 /*---------------------------------
 | --- GetName: Returns "Move" --- |
@@ -501,10 +505,9 @@ std::string CaledonEditor::ReparentCommand::GetName() const
 	return "Move";
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- Apply: The first time, the world pose is kept and the resulting local pose is recorded; --- |
-| ---        a redo sets that recorded local pose directly                                    --- |
--------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- Apply: Moves the GameObject to its new parent and index --- |
+-----------------------------------------------------------------*/
 bool CaledonEditor::ReparentCommand::Apply(CommandContext& context)
 {
 	GameObject* pObject = FindObject(context.scene, m_objectId);
@@ -529,19 +532,18 @@ bool CaledonEditor::ReparentCommand::Apply(CommandContext& context)
 	return Move(context, *pObject, m_newParentId, m_newIndex, &m_newPose);
 }
 
-/*---------------------------------------------------------------------
-| --- Revert: Puts it back under its old parent, in its old place --- |
----------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- Revert: Moves the GameObject back and restores its pose --- |
+-----------------------------------------------------------------*/
 void CaledonEditor::ReparentCommand::Revert(CommandContext& context)
 {
 	if (GameObject* pObject = FindObject(context.scene, m_objectId))
 		Move(context, *pObject, m_oldParentId, m_oldIndex, &m_oldPose);
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- Move: Moves it under a parent at an index; with a pose, that exact local pose is set, --- |
-| ---       otherwise the world pose is kept                                                --- |
------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------
+| --- Move: Reparents the GameObject, keeping its world pose or applying a local pose --- |
+-----------------------------------------------------------------------------------------*/
 bool CaledonEditor::ReparentCommand::Move(CommandContext& context, GameObject& gameObject, std::uint64_t parentId, int index, const LocalPose* pPose)
 {
 	GameObject* pParent = nullptr;
@@ -561,30 +563,31 @@ bool CaledonEditor::ReparentCommand::Move(CommandContext& context, GameObject& g
 	return true;
 }
 
+
+
 /*------------------------------------------------
 | --- AddComponentCommand Method Definitions --- |
 ------------------------------------------------*/
-/*-------------------------------------------------------------------------
-| --- Constructor: Constructs the command for a GameObject and a type --- |
--------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- Constructor: Constructs an AddComponentCommand with default values --- |
+----------------------------------------------------------------------------*/
 CaledonEditor::AddComponentCommand::AddComponentCommand(std::uint64_t objectId, std::string typeName)
 	: m_objectId{ objectId }
 	, m_typeName{ std::move(typeName) }
 	, m_added{}
-{
-}
+{ }
 
-/*---------------------------------------
-| --- GetName: Returns "Add <Type>" --- |
----------------------------------------*/
+/*---------------------------------------------------
+| --- GetName: Returns "Add" plus the type name --- |
+---------------------------------------------------*/
 std::string CaledonEditor::AddComponentCommand::GetName() const
 {
 	return "Add " + m_typeName;
 }
 
-/*----------------------------------------------------------------------------------------
-| --- Apply: Adds a new Component of the type (its default values), last in the list --- |
-----------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- Apply: Creates the Component and attaches it to the GameObject --- |
+------------------------------------------------------------------------*/
 bool CaledonEditor::AddComponentCommand::Apply(CommandContext& context)
 {
 	GameObject* pObject = FindObject(context.scene, m_objectId);
@@ -598,9 +601,9 @@ bool CaledonEditor::AddComponentCommand::Apply(CommandContext& context)
 	return true;
 }
 
-/*-------------------------------------------------------------
-| --- Revert: Removes the added Component again (at once) --- |
--------------------------------------------------------------*/
+/*---------------------------------------------
+| --- Revert: Removes the added Component --- |
+---------------------------------------------*/
 void CaledonEditor::AddComponentCommand::Revert(CommandContext& context)
 {
 	Component* pComponent = m_added.Resolve(context.scene);
@@ -611,30 +614,31 @@ void CaledonEditor::AddComponentCommand::Revert(CommandContext& context)
 	}
 }
 
+
+
 /*---------------------------------------------------
 | --- RemoveComponentCommand Method Definitions --- |
 ---------------------------------------------------*/
-/*-------------------------------------------------------------
-| --- Constructor: Constructs the command for a Component --- |
--------------------------------------------------------------*/
+/*------------------------------------------------------------------------------
+| --- Constructor: Constructs a RemoveComponentCommand with default values --- |
+------------------------------------------------------------------------------*/
 CaledonEditor::RemoveComponentCommand::RemoveComponentCommand(ComponentRef component)
 	: m_component{ std::move(component) }
 	, m_snapshot{}
 	, m_listIndex{ -1 }
-{
-}
+{ }
 
-/*------------------------------------------
-| --- GetName: Returns "Remove <Type>" --- |
-------------------------------------------*/
+/*------------------------------------------------------
+| --- GetName: Returns "Remove" plus the type name --- |
+------------------------------------------------------*/
 std::string CaledonEditor::RemoveComponentCommand::GetName() const
 {
 	return "Remove " + m_component.typeName;
 }
 
-/*-------------------------------------------------------------------------------------------
-| --- Apply: Snapshots the Component and its place in the list, then removes it at once --- |
--------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- Apply: Snapshots and removes the Component, refusing the Transform --- |
+----------------------------------------------------------------------------*/
 bool CaledonEditor::RemoveComponentCommand::Apply(CommandContext& context)
 {
 	Component* pComponent = m_component.Resolve(context.scene);
@@ -660,9 +664,9 @@ bool CaledonEditor::RemoveComponentCommand::Apply(CommandContext& context)
 	return true;
 }
 
-/*---------------------------------------------------------------------------
-| --- Revert: Rebuilds the Component from its snapshot in its old place --- |
----------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- Revert: Restores the Component at its original position --- |
+-----------------------------------------------------------------*/
 void CaledonEditor::RemoveComponentCommand::Revert(CommandContext& context)
 {
 	if (GameObject* pObject = FindObject(context.scene, m_component.objectId))
@@ -672,22 +676,23 @@ void CaledonEditor::RemoveComponentCommand::Revert(CommandContext& context)
 	}
 }
 
+
+
 /*-------------------------------------------
 | --- CommandHistory Method Definitions --- |
 -------------------------------------------*/
-/*---------------------------------------------------------------------
-| --- Constructor: Constructs an empty history (saved at index 0) --- |
----------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- Constructor: Constructs a CommandHistory with default values --- |
+----------------------------------------------------------------------*/
 CaledonEditor::CommandHistory::CommandHistory()
 	: m_commands{}
 	, m_index{ 0 }
 	, m_savePoint{ 0 }
-{
-}
+{ }
 
-/*------------------------------------------------------------------------------------------
-| --- Execute: Applies a command and records it; a command that can't apply isn't kept --- |
-------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- Execute: Applies a command and records it on success --- |
+--------------------------------------------------------------*/
 bool CaledonEditor::CommandHistory::Execute(std::unique_ptr<EditorCommand> pCommand, CommandContext& context)
 {
 	if (!pCommand || !pCommand->Apply(context))
@@ -697,10 +702,9 @@ bool CaledonEditor::CommandHistory::Execute(std::unique_ptr<EditorCommand> pComm
 	return true;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- PushApplied: Records a command whose edit is already applied. Anything that could be      --- |
-| ---              redone is dropped; if the save point was among it, it can't be reached again --- |
----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------
+| --- PushApplied: Records an already applied command, discarding the redo branch --- |
+-------------------------------------------------------------------------------------*/
 void CaledonEditor::CommandHistory::PushApplied(std::unique_ptr<EditorCommand> pCommand)
 {
 	if (!pCommand)
@@ -721,9 +725,9 @@ void CaledonEditor::CommandHistory::PushApplied(std::unique_ptr<EditorCommand> p
 	}
 }
 
-/*---------------------------------------------
-| --- Undo: Reverts the last done command --- |
----------------------------------------------*/
+/*---------------------------------------------------------
+| --- Undo: Reverts the most recently applied command --- |
+---------------------------------------------------------*/
 bool CaledonEditor::CommandHistory::Undo(CommandContext& context)
 {
 	if (!CanUndo())
@@ -734,10 +738,9 @@ bool CaledonEditor::CommandHistory::Undo(CommandContext& context)
 	return true;
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- Redo: Re-applies the next undone command (if it can't apply any more, it is dropped --- |
-| ---       with everything after it)                                                     --- |
----------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- Redo: Reapplies the next command, discarding the redo branch on failure --- |
+---------------------------------------------------------------------------------*/
 bool CaledonEditor::CommandHistory::Redo(CommandContext& context)
 {
 	if (!CanRedo())
@@ -754,33 +757,33 @@ bool CaledonEditor::CommandHistory::Redo(CommandContext& context)
 	return true;
 }
 
-/*-------------------------------------------------------
-| --- CanUndo: Checks if there is something to undo --- |
--------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- CanUndo: Returns whether a command can be undone --- |
+----------------------------------------------------------*/
 bool CaledonEditor::CommandHistory::CanUndo() const noexcept
 {
 	return m_index > 0;
 }
 
-/*-------------------------------------------------------
-| --- CanRedo: Checks if there is something to redo --- |
--------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- CanRedo: Returns whether a command can be redone --- |
+----------------------------------------------------------*/
 bool CaledonEditor::CommandHistory::CanRedo() const noexcept
 {
 	return m_index < static_cast<int>(m_commands.size());
 }
 
-/*-------------------------------------------------------------------
-| --- GetUndoName: Returns what Undo would undo ("" if nothing) --- |
--------------------------------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- GetUndoName: Returns the next undo command's name, or empty --- |
+---------------------------------------------------------------------*/
 std::string CaledonEditor::CommandHistory::GetUndoName() const
 {
 	return CanUndo() ? m_commands[static_cast<std::size_t>(m_index - 1)]->GetName() : std::string{};
 }
 
-/*-------------------------------------------------------------------
-| --- GetRedoName: Returns what Redo would redo ("" if nothing) --- |
--------------------------------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- GetRedoName: Returns the next redo command's name, or empty --- |
+---------------------------------------------------------------------*/
 std::string CaledonEditor::CommandHistory::GetRedoName() const
 {
 	return CanRedo() ? m_commands[static_cast<std::size_t>(m_index)]->GetName() : std::string{};
@@ -794,17 +797,17 @@ void CaledonEditor::CommandHistory::MarkSaved() noexcept
 	m_savePoint = m_index;
 }
 
-/*-------------------------------------------------------------------------------------
-| --- IsAtSavePoint: Checks if the scene matches its file (as far as commands go) --- |
--------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- IsAtSavePoint: Returns whether the history matches the saved state --- |
+----------------------------------------------------------------------------*/
 bool CaledonEditor::CommandHistory::IsAtSavePoint() const noexcept
 {
 	return m_index == m_savePoint;
 }
 
-/*----------------------------------------------------------------------
-| --- Clear: Forgets every command (a scene was opened or created) --- |
-----------------------------------------------------------------------*/
+/*---------------------------------------------------------------
+| --- Clear: Removes all commands and resets the save point --- |
+---------------------------------------------------------------*/
 void CaledonEditor::CommandHistory::Clear() noexcept
 {
 	m_commands.clear();

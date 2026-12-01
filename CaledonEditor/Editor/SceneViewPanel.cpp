@@ -35,39 +35,39 @@ namespace
 {
 	using namespace CaledonEngine;
 
-	constexpr Color kBackgroundColor{ 38, 38, 42, 255 };						// Behind the scene (not a camera's color, so the camera bounds stand out)
-	constexpr float kDragThreshold = 4.0f;										// How far (pixels) the left button moves before a click becomes a box select
-	constexpr float kIconRadius = 8.0f;											// The icons' radius, in pixels
-	constexpr float kGizmoLength = 80.0f;										// The arrows' shaft length, in pixels
-	constexpr float kGizmoHeadLength = 12.0f;									// The arrowheads' length
-	constexpr float kGizmoHeadWidth = 6.0f;										// Half the arrowheads' width
-	constexpr float kGizmoCenterHalfSize = 7.0f;								// Half the free-move square's side
-	constexpr float kGizmoHitDistance = 6.0f;									// How close (pixels) the cursor must be to an arrow
-	constexpr float kMinGridSpacing = 10.0f;									// The finest grid lines are at least this far apart, in pixels
+	constexpr Color kBackgroundColor				{ 38, 38, 42, 255 };						// Background behind the Scene
+	constexpr float kDragThreshold			=		4.0f;										// Pixels the mouse moves before a click becomes a box select
+	constexpr float kIconRadius				=		8.0f;										// Radius of GameObject icons in pixels
+	constexpr float kGizmoLength			=		80.0f;										// Length of the gizmo's axis lines in pixels
+	constexpr float kGizmoHeadLength		=		12.0f;										// Length of the gizmo's arrowheads in pixels
+	constexpr float kGizmoHeadWidth			=		6.0f;										// Half-width of the gizmo's arrowheads in pixels
+	constexpr float kGizmoCenterHalfSize	=		7.0f;										// Half-size of the gizmo's free-move square in pixels
+	constexpr float kGizmoHitDistance		=		6.0f;										// Pixels from an axis that still grab it
+	constexpr float kMinGridSpacing			=		10.0f;										// Smallest pixel gap between grid lines
 
-	constexpr ImU32 kAxisXColor = IM_COL32(220, 70, 70, 255);
-	constexpr ImU32 kAxisYColor = IM_COL32(110, 200, 80, 255);
-	constexpr ImU32 kFreeMoveColor = IM_COL32(90, 150, 240, 255);
-	constexpr ImU32 kHandleHighlight = IM_COL32(250, 220, 80, 255);
-	constexpr ImU32 kSelectionColor = IM_COL32(255, 160, 40, 255);
-	constexpr ImU32 kColliderColor = IM_COL32(145, 244, 139, 230);				// Unity's collider green
-	constexpr ImU32 kTriggerColor = IM_COL32(120, 200, 255, 200);
-	constexpr ImU32 kMainCameraColor = IM_COL32(255, 255, 255, 200);
-	constexpr ImU32 kOtherCameraColor = IM_COL32(160, 160, 160, 140);
-	constexpr ImU32 kIconFill = IM_COL32(28, 28, 30, 210);
-	constexpr ImU32 kIconOutline = IM_COL32(210, 210, 210, 255);
+	constexpr ImU32 kAxisXColor				=		IM_COL32(220, 70, 70, 255);					// X axis and handle color
+	constexpr ImU32 kAxisYColor				=		IM_COL32(110, 200, 80, 255);				// Y axis and handle color
+	constexpr ImU32 kFreeMoveColor			=		IM_COL32(90, 150, 240, 255);				// Free-move handle color
+	constexpr ImU32 kHandleHighlight		=		IM_COL32(250, 220, 80, 255);				// Color of a hovered or dragged handle
+	constexpr ImU32 kSelectionColor			=		IM_COL32(255, 160, 40, 255);				// Selection outline color
+	constexpr ImU32 kColliderColor			=		IM_COL32(145, 244, 139, 230);				// Collider gizmo color
+	constexpr ImU32 kTriggerColor			=		IM_COL32(120, 200, 255, 200);				// Trigger gizmo color
+	constexpr ImU32 kMainCameraColor		=		IM_COL32(255, 255, 255, 200);				// Main camera bounds color
+	constexpr ImU32 kOtherCameraColor		=		IM_COL32(160, 160, 160, 140);				// Other camera bounds color
+	constexpr ImU32 kIconFill				=		IM_COL32(28, 28, 30, 210);					// Icon fill color
+	constexpr ImU32 kIconOutline			=		IM_COL32(210, 210, 210, 255);				// Icon outline color
 
-	/*-----------------------------------------------------------------------------------
-	| --- ToScreen: Image pixels to ImGui screen coordinates (the image's top-left) --- |
-	-----------------------------------------------------------------------------------*/
+	/*------------------------------------------------------------
+	| --- ToScreen: Offsets a viewport point to screen space --- |
+	------------------------------------------------------------*/
 	ImVec2 ToScreen(const Vector2f& origin, const Vector2f& point)
 	{
 		return ImVec2(origin.x + point.x, origin.y + point.y);
 	}
 
-	/*---------------------------------------------------------------------------------------
-	| --- ForEachGameObject: Visits a GameObject and everything under it, parents first --- |
-	---------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------
+	| --- ForEachGameObject: Visits a GameObject and its descendants --- |
+	--------------------------------------------------------------------*/
 	template<typename Visitor>
 	void ForEachGameObject(const GameObject& gameObject, Visitor& visit)
 	{
@@ -79,9 +79,9 @@ namespace
 		}
 	}
 
-	/*--------------------------------------------------------------------------------
-	| --- ForEachInScene: Visits every GameObject in a scene, in hierarchy order --- |
-	--------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------
+	| --- ForEachInScene: Visits every GameObject in the Scene --- |
+	--------------------------------------------------------------*/
 	template<typename Visitor>
 	void ForEachInScene(const Scene& scene, Visitor visit)
 	{
@@ -92,25 +92,25 @@ namespace
 		}
 	}
 
-	/*------------------------------------------------------------------------------------------
-	| --- IsShown: Checks that a GameObject and its parents are active and none is leaving --- |
-	------------------------------------------------------------------------------------------*/
+	/*-------------------------------------------------------------------------------------
+	| --- IsShown: Returns whether a GameObject is active and not pending destruction --- |
+	-------------------------------------------------------------------------------------*/
 	bool IsShown(const GameObject& gameObject)
 	{
 		return gameObject.IsActiveInHierarchy() && !gameObject.IsPendingDestroy();
 	}
 
-	/*-----------------------------------------------------------------------------
-	| --- IsDrawnSprite: Checks that a sprite is drawn (active, with a shape) --- |
-	-----------------------------------------------------------------------------*/
+	/*----------------------------------------------------------
+	| --- IsDrawnSprite: Returns whether a sprite is drawn --- |
+	----------------------------------------------------------*/
 	bool IsDrawnSprite(const SpriteComponent& sprite)
 	{
 		return sprite.IsActive() && !sprite.IsPendingDestroy() && sprite.GetSprite() != nullptr;
 	}
 
-	/*-------------------------------------------------------------------------------------------------
-	| --- HasDrawnSprite: Checks if a GameObject draws a sprite (if not, it gets an icon instead) --- |
-	-------------------------------------------------------------------------------------------------*/
+	/*-------------------------------------------------------------------------
+	| --- HasDrawnSprite: Returns whether a GameObject has a drawn sprite --- |
+	-------------------------------------------------------------------------*/
 	bool HasDrawnSprite(const GameObject& gameObject)
 	{
 		for (const SpriteComponent* pSprite : gameObject.GetComponents<SpriteComponent>())
@@ -121,19 +121,18 @@ namespace
 		return false;
 	}
 
-	/*---------------------------------------------------------------------------------------------
-	| --- HasUsableScale: Checks that both world scale axes are non-zero (else nothing shows, --- |
-	| ---                 and world points can't be brought into its local space)             --- |
-	---------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------
+	| --- HasUsableScale: Returns whether a GameObject's scale is nonzero on both axes --- |
+	--------------------------------------------------------------------------------------*/
 	bool HasUsableScale(const GameObject& gameObject)
 	{
 		const Vector2f& scale = gameObject.GetTransform().GetScale();
 		return scale.x != 0.0f && scale.y != 0.0f;
 	}
 
-	/*---------------------------------------------------------------------------------------------------
-	| --- SpriteWorldCorners: A sprite's four corners in world space (rotated and scaled), in order --- |
-	---------------------------------------------------------------------------------------------------*/
+	/*-----------------------------------------------------------------------
+	| --- SpriteWorldCorners: Returns a sprite's corners in world space --- |
+	-----------------------------------------------------------------------*/
 	std::array<Vector2f, 4> SpriteWorldCorners(const SpriteComponent& sprite)
 	{
 		const RectFloat bounds = sprite.GetLocalBounds();
@@ -145,10 +144,9 @@ namespace
 			transform.TransformPoint(Vector2f{ bounds.Left(), bounds.m_y + bounds.m_height }) };
 	}
 
-	/*------------------------------------------------------------------------------------------------
-	| --- ContainsLocalPoint: Checks if a point in the sprite's local space is on it (an ellipse --- |
-	| ---                     for a Circle, the rectangle for every other shape)                 --- |
-	------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------
+	| --- ContainsLocalPoint: Returns whether a local point is inside a sprite's shape --- |
+	--------------------------------------------------------------------------------------*/
 	bool ContainsLocalPoint(const SpriteComponent& sprite, const Vector2f& localPoint)
 	{
 		const RectFloat bounds = sprite.GetLocalBounds();
@@ -166,9 +164,9 @@ namespace
 			&& localPoint.y >= bounds.m_y && localPoint.y <= bounds.m_y + bounds.m_height;
 	}
 
-	/*--------------------------------------------------------------------------
-	| --- DistanceToSegment: The distance from a point to the segment a..b --- |
-	--------------------------------------------------------------------------*/
+	/*-------------------------------------------------------------------------
+	| --- DistanceToSegment: Returns a point's distance to a line segment --- |
+	-------------------------------------------------------------------------*/
 	float DistanceToSegment(const Vector2f& point, const Vector2f& a, const Vector2f& b)
 	{
 		const Vector2f ab = b - a;
@@ -177,17 +175,17 @@ namespace
 		return Vector2f::Distance(point, a + ab * t);
 	}
 
-	/*------------------------------------------------------------------------------
-	| --- ScreenBox: The rectangle between two points, as { min, max } corners --- |
-	------------------------------------------------------------------------------*/
+	/*------------------------------------------------------------------
+	| --- ScreenBox: Returns the min and max corners of two points --- |
+	------------------------------------------------------------------*/
 	std::array<Vector2f, 2> ScreenBox(const Vector2f& a, const Vector2f& b)
 	{
 		return { Vector2f{ std::min(a.x, b.x), std::min(a.y, b.y) }, Vector2f{ std::max(a.x, b.x), std::max(a.y, b.y) } };
 	}
 
-	/*---------------------------------------------------------------------------------------------
-	| --- ColliderGizmosName: The name a ColliderGizmos value is saved as ("Off", "Selected") --- |
-	---------------------------------------------------------------------------------------------*/
+	/*-------------------------------------------------------------------
+	| --- ColliderGizmosName: Returns a ColliderGizmos value's name --- |
+	-------------------------------------------------------------------*/
 	const char* ColliderGizmosName(CaledonEditor::SceneViewPanel::ColliderGizmos value)
 	{
 		switch (value)
@@ -199,12 +197,14 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*-----------------------------------------------------------------------------
-| --- Constructor: Constructs the Scene view and reads its saved settings --- |
------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- Constructor: Constructs the SceneViewPanel with default values --- |
+------------------------------------------------------------------------*/
 CaledonEditor::SceneViewPanel::SceneViewPanel(SceneDocument& document, EditorSelection& selection, CaledonEngine::RenderingSubsystem& rendering)
 	: m_document{ document }
 	, m_selection{ selection }
@@ -215,7 +215,7 @@ CaledonEditor::SceneViewPanel::SceneViewPanel(SceneDocument& document, EditorSel
 	, m_targetHeight{ 0 }
 	, m_pCameraScene{ nullptr }
 	, m_cameraScenePath{}
-	, m_savedCameras(CaledonEngine::Json::object())								// Parentheses: braces would make a one-element JSON array
+	, m_savedCameras(CaledonEngine::Json::object())
 	, m_showGrid{ true }
 	, m_showSelectionOutline{ true }
 	, m_showCameraBounds{ true }
@@ -238,19 +238,17 @@ CaledonEditor::SceneViewPanel::SceneViewPanel(SceneDocument& document, EditorSel
 	LoadSettings();
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- Destructor: Saves the settings (with the open scene's camera) for the next session --- |
---------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------
+| --- Destructor: Saves the Scene view's settings --- |
+-----------------------------------------------------*/
 CaledonEditor::SceneViewPanel::~SceneViewPanel()
 {
 	SaveSettings();
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- Draw: Draws the panel. A hidden panel (another tab in front, or collapsed) draws nothing, --- |
-| ---       so the scene is only rendered while it can be seen. The input is handled before     --- |
-| ---       the scene is rendered, so a pan or a move shows in the same frame                   --- |
----------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- Draw: Draws the Scene view and handles its input --- |
+----------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::Draw(bool* pOpen)
 {
 	using namespace CaledonEngine;
@@ -323,29 +321,30 @@ void CaledonEditor::SceneViewPanel::Draw(bool* pOpen)
 	ImGui::End();
 }
 
-/*----------------------------------------------------------------------
-| --- IsFocused: Checks if the panel had keyboard focus this frame --- |
-----------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- IsFocused: Returns whether the panel is focused --- |
+---------------------------------------------------------*/
 bool CaledonEditor::SceneViewPanel::IsFocused() const noexcept
 {
 	return m_isFocused;
 }
 
-/*----------------------------------------------
-| --- GetCamera: Returns the view's camera --- |
-----------------------------------------------*/
+/*--------------------------------------------------
+| --- GetCamera: Returns the Scene view camera --- |
+--------------------------------------------------*/
 CaledonEditor::EditorCamera& CaledonEditor::SceneViewPanel::GetCamera() noexcept
 {
 	return m_camera;
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*--------------------------------------------------------------------------------------------------
-| --- LoadSettings: Reads the "sceneView" settings: the Gizmos menu, snapping, and the cameras --- |
-| ---               (missing or bad values keep their defaults)                                --- |
---------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- LoadSettings: Reads overlay, snapping, and camera settings --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::LoadSettings()
 {
 	using CaledonEngine::Json;
@@ -384,10 +383,9 @@ void CaledonEditor::SceneViewPanel::LoadSettings()
 	}
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- SaveSettings: Writes the "sceneView" settings, with the open scene's camera (an    --- |
-| ---               untitled scene's camera isn't kept: it has no path to file it under) --- |
---------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- SaveSettings: Saves overlay, snapping, and camera settings --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::SaveSettings()
 {
 	using CaledonEngine::Json;
@@ -409,11 +407,9 @@ void CaledonEditor::SceneViewPanel::SaveSettings()
 	EditorSettings::Save(m_document.GetProject(), kSettingsSection, std::move(settings));
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- SyncCameraWithScene: When another scene opens, files the old scene's camera and brings --- |
-| ---                      back the new one's (or the default). The same scene under a new   --- |
-| ---                      path (Save As, a rename) keeps its camera                         --- |
-------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------
+| --- SyncCameraWithScene: Switches to the saved camera when the open Scene changes --- |
+---------------------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::SyncCameraWithScene()
 {
 	const CaledonEngine::Scene* pScene = m_document.GetScene();
@@ -449,9 +445,9 @@ void CaledonEditor::SceneViewPanel::SyncCameraWithScene()
 	}
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- EnsureTarget: Remakes the render target when the panel's size changes (at least 1x1) --- |
-----------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------
+| --- EnsureTarget: Recreates the render target when the panel's size changes --- |
+---------------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::EnsureTarget(int width, int height)
 {
 	if (m_pTarget && width == m_targetWidth && height == m_targetHeight)
@@ -463,9 +459,9 @@ void CaledonEditor::SceneViewPanel::EnsureTarget(int width, int height)
 	m_targetHeight = height;
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- DrawMenuBar: Draws the Gizmos menu (each overlay on or off) and the snapping controls --- |
------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------
+| --- DrawMenuBar: Draws the Gizmos menu, snapping controls, and zoom level --- |
+-------------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawMenuBar()
 {
 	if (!ImGui::BeginMenuBar())
@@ -520,11 +516,9 @@ void CaledonEditor::SceneViewPanel::DrawMenuBar()
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- HandleInput: The keys while the panel is focused (F frames, Escape cancels), then the   --- |
-| ---              mouse while it is over the image: the wheel zooms at the cursor, middle or --- |
-| ---              right drag pans, and the left button picks, box-selects or drags the gizmo --- |
--------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------
+| --- HandleInput: Handles zooming, panning, selecting, moving, and framing --- |
+-------------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::HandleInput(const CaledonEngine::Scene& scene, const CaledonEngine::RectFloat& viewport, bool isHovered)
 {
 	using namespace CaledonEngine;
@@ -630,10 +624,9 @@ void CaledonEditor::SceneViewPanel::HandleInput(const CaledonEngine::Scene& scen
 	}
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- FinishClick: Selects the top-most object under the cursor (nothing there clears the --- |
-| ---              selection). Ctrl or Shift toggles it instead, keeping the rest         --- |
----------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- FinishClick: Selects or toggles the GameObject under the cursor --- |
+-------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::FinishClick(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
 	const ImGuiIO& io = ImGui::GetIO();
@@ -654,10 +647,9 @@ void CaledonEditor::SceneViewPanel::FinishClick(const CaledonEngine::Scene& scen
 	}
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- FinishBoxSelect: Selects every object the box touches (replacing the selection, or added --- |
-| ---                  to it with Ctrl or Shift)                                               --- |
---------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- FinishBoxSelect: Selects the GameObjects inside the box --- |
+-----------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::FinishBoxSelect(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
 	const ImGuiIO& io = ImGui::GetIO();
@@ -683,10 +675,9 @@ void CaledonEditor::SceneViewPanel::FinishBoxSelect(const CaledonEngine::Scene& 
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- BeginMove: Remembers where the gizmo, the cursor and every top-most selected object (no --- |
-| ---            selected parent, so nothing moves twice) started                             --- |
--------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- BeginMove: Records starting positions and begins dragging the gizmo --- |
+-----------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::BeginMove(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view, Handle handle)
 {
 	const CaledonEngine::GameObject* pGizmoObject = FindGizmoObject(scene);
@@ -712,11 +703,9 @@ void CaledonEditor::SceneViewPanel::BeginMove(const CaledonEngine::Scene& scene,
 	m_action = MouseAction::Move;
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- UpdateMove: Moves every object by how far the cursor has moved in the world, along the --- |
-| ---             dragged arrow's axis (or freely). With snapping (the Snap toggle, or Ctrl  --- |
-| ---             held) the gizmo's position lands on the snapping grid and the rest follow  --- |
-------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------
+| --- UpdateMove: Moves the GameObjects along the dragged handle, with snapping --- |
+-----------------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::UpdateMove(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
 	using namespace CaledonEngine;
@@ -743,10 +732,9 @@ void CaledonEditor::SceneViewPanel::UpdateMove(const CaledonEngine::Scene& scene
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- EndMove: Records the finished move as one undo step ("Move"): a Position change on each --- |
-| ---          object that moved, already applied (Ctrl+Z puts every one back)                --- |
--------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- EndMove: Records the move as an undoable command --- |
+----------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::EndMove(const CaledonEngine::Scene& scene)
 {
 	auto pCommand = std::make_unique<CompoundCommand>("Move");
@@ -773,9 +761,9 @@ void CaledonEditor::SceneViewPanel::EndMove(const CaledonEngine::Scene& scene)
 	m_activeHandle = Handle::None;
 }
 
-/*------------------------------------------------------------------------
-| --- CancelMove: Puts every moved object back where it was (Escape) --- |
-------------------------------------------------------------------------*/
+/*------------------------------------------------------------------
+| --- CancelMove: Restores the GameObjects' starting positions --- |
+------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::CancelMove(const CaledonEngine::Scene& scene)
 {
 	for (const MoveEntry& entry : m_moveEntries)
@@ -790,10 +778,9 @@ void CaledonEditor::SceneViewPanel::CancelMove(const CaledonEngine::Scene& scene
 	m_activeHandle = Handle::None;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- FrameSelection: Centers and zooms on the selected objects (F): their drawn sprites' rotated --- |
-| ---                 corners and their positions. Nothing selected leaves the view alone         --- |
------------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- FrameSelection: Fits the selection in the view --- |
+--------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::FrameSelection(const CaledonEngine::Scene& scene, const CaledonEngine::RectFloat& viewport)
 {
 	using namespace CaledonEngine;
@@ -832,10 +819,9 @@ void CaledonEditor::SceneViewPanel::FrameSelection(const CaledonEngine::Scene& s
 	}
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- FindGizmoObject: Returns the object the Move gizmo sits on: the most recently selected --- |
-| ---                  object if it has no selected parent, otherwise the first top-most one --- |
-------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- FindGizmoObject: Returns the GameObject the gizmo is drawn on --- |
+-----------------------------------------------------------------------*/
 CaledonEngine::GameObject* CaledonEditor::SceneViewPanel::FindGizmoObject(const CaledonEngine::Scene& scene) const
 {
 	const std::vector<CaledonEngine::GameObject*> topMost = m_selection.GetTopMost(scene);
@@ -851,10 +837,9 @@ CaledonEngine::GameObject* CaledonEditor::SceneViewPanel::FindGizmoObject(const 
 	return topMost.front();
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- HitTestGizmo: Returns the gizmo part under the cursor: the center square first, then the --- |
-| ---               arrows (their shaft and head)                                              --- |
---------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------
+| --- HitTestGizmo: Returns the gizmo handle under the cursor --- |
+-----------------------------------------------------------------*/
 CaledonEditor::SceneViewPanel::Handle CaledonEditor::SceneViewPanel::HitTestGizmo(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view) const
 {
 	using namespace CaledonEngine;
@@ -878,12 +863,9 @@ CaledonEditor::SceneViewPanel::Handle CaledonEditor::SceneViewPanel::HitTestGizm
 	return Handle::None;
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- Pick: Returns the top-most object under the cursor (0 = none). Icons are drawn over     --- |
-| ---       everything, so they are tried first; then the sprites from the last drawn back    --- |
-| ---       (the highest layer first, then the latest in the hierarchy). A sprite is hit in   --- |
-| ---       its own local space (Transform::InverseTransformPoint), so rotation and scale fit --- |
--------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- Pick: Returns the GameObject under the cursor, or 0 --- |
+-------------------------------------------------------------*/
 std::uint64_t CaledonEditor::SceneViewPanel::Pick(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
 	using namespace CaledonEngine;
@@ -921,10 +903,9 @@ std::uint64_t CaledonEditor::SceneViewPanel::Pick(const CaledonEngine::Scene& sc
 	return 0;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- FindInBox: Returns the objects the selection box touches: a sprite whose rotated corners' --- |
-| ---            bounding box overlaps it, or an icon that overlaps it                          --- |
----------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- FindInBox: Returns the GameObjects inside the selection box --- |
+---------------------------------------------------------------------*/
 std::vector<std::uint64_t> CaledonEditor::SceneViewPanel::FindInBox(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
 	using namespace CaledonEngine;
@@ -975,10 +956,9 @@ std::vector<std::uint64_t> CaledonEditor::SceneViewPanel::FindInBox(const Caledo
 	return found;
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- DrawOverlays: Draws the overlays over the image, back to front: the grid, the camera --- |
-| ---               bounds, the colliders, the selection, the icons, the gizmo and the box --- |
-----------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------
+| --- DrawOverlays: Draws every enabled overlay --- |
+---------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawOverlays(ImDrawList& drawList, const CaledonEngine::Vector2f& origin, const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
 	if (m_showGrid)									DrawGrid(drawList, origin, view);
@@ -990,11 +970,9 @@ void CaledonEditor::SceneViewPanel::DrawOverlays(ImDrawList& drawList, const Cal
 	if (m_action == MouseAction::BoxSelect)			DrawSelectionBox(drawList, origin);
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- DrawGrid: Draws a grid that adapts to the zoom: the finest lines are a power of ten units --- |
-| ---           apart (at least kMinGridSpacing pixels) and fade in as they spread; every tenth --- |
-| ---           line is brighter, and the world's axes are red (x) and green (y)                --- |
----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------
+| --- DrawGrid: Draws the world grid and axes --- |
+-------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawGrid(ImDrawList& drawList, const CaledonEngine::Vector2f& origin, const CaledonEngine::CameraView2D& view) const
 {
 	using namespace CaledonEngine;
@@ -1029,10 +1007,9 @@ void CaledonEditor::SceneViewPanel::DrawGrid(ImDrawList& drawList, const Caledon
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- DrawCameraBounds: Draws what each active Camera2D sees: 2 x its orthographic size tall, --- |
-| ---                   the reference aspect wide. The main camera is white, the others grey  --- |
--------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- DrawCameraBounds: Draws each camera's view area --- |
+---------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawCameraBounds(ImDrawList& drawList, const CaledonEngine::Vector2f& origin, const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view) const
 {
 	using namespace CaledonEngine;
@@ -1056,11 +1033,9 @@ void CaledonEditor::SceneViewPanel::DrawCameraBounds(ImDrawList& drawList, const
 		});
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- DrawColliders: Draws the world-space shapes of the colliders (Collider2D::GetShapes, the --- |
-| ---                same geometry the physics uses): every active one, or only the selected   --- |
-| ---                objects'. Triggers are blue                                               --- |
---------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- DrawColliders: Draws Collider and Trigger shapes --- |
+----------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawColliders(ImDrawList& drawList, const CaledonEngine::Vector2f& origin, const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view) const
 {
 	using namespace CaledonEngine;
@@ -1142,10 +1117,9 @@ void CaledonEditor::SceneViewPanel::DrawColliders(ImDrawList& drawList, const Ca
 	}
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- DrawSelection: Draws an outline around each selected object's drawn sprites (their   --- |
-| ---                rotated, scaled rectangles) and a dot at each selected object's pivot --- |
-----------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- DrawSelection: Draws outlines and pivots for the selection --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawSelection(ImDrawList& drawList, const CaledonEngine::Vector2f& origin, const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view) const
 {
 	using namespace CaledonEngine;
@@ -1177,10 +1151,9 @@ void CaledonEditor::SceneViewPanel::DrawSelection(ImDrawList& drawList, const Ca
 	}
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- DrawIcons: Draws a round icon at each shown object that has no drawn sprite (an empty, a --- |
-| ---            camera), so it can be seen and clicked. A camera's icon has a camera in it    --- |
---------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------
+| --- DrawIcons: Draws icons for GameObjects without a drawn sprite --- |
+-----------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawIcons(ImDrawList& drawList, const CaledonEngine::Vector2f& origin, const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view) const
 {
 	using namespace CaledonEngine;
@@ -1208,11 +1181,9 @@ void CaledonEditor::SceneViewPanel::DrawIcons(ImDrawList& drawList, const Caledo
 		});
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- DrawGizmo: Draws the Move gizmo on the gizmo object: a red arrow along world x, a green --- |
-| ---            arrow along world y and a blue square for moving freely. The part under the  --- |
-| ---            cursor, or being dragged, is yellow                                          --- |
--------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------
+| --- DrawGizmo: Draws the movement gizmo --- |
+---------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawGizmo(ImDrawList& drawList, const CaledonEngine::Vector2f& origin, const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view) const
 {
 	using namespace CaledonEngine;
@@ -1243,9 +1214,9 @@ void CaledonEditor::SceneViewPanel::DrawGizmo(ImDrawList& drawList, const Caledo
 	drawList.AddRect(squareMin, squareMax, freeColor, 0.0f, 0, 1.5f);
 }
 
-/*--------------------------------------------------------------------------------
-| --- DrawSelectionBox: Draws the box while box-selecting (a blue rectangle) --- |
---------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- DrawSelectionBox: Draws the box being dragged for box selection --- |
+-------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::DrawSelectionBox(ImDrawList& drawList, const CaledonEngine::Vector2f& origin) const
 {
 	const std::array<CaledonEngine::Vector2f, 2> box = ScreenBox(m_pressPoint, m_mousePoint);

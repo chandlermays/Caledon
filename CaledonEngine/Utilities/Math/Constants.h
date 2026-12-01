@@ -5,9 +5,18 @@
 
 namespace CaledonEngine::Math
 {
-	/*------------------------------------------------------------------------------------------
-	| --- Constants: Defines arithmetic concepts and compile-=time numeric limit constants --- |
-	------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| Math Constants
+	| ------------------------------------
+	| Role:
+	|	Provides shared arithmetic concepts and compile-time numeric and mathematical constants.
+	|
+	| Responsibility:
+	|	Defines concepts for constraining arithmetic and floating-point template operations. Provides
+	|	typed numeric limits, floating-point tolerances, common mathematical constants, and angle
+	|	conversion factors for supported floating-point types. Also exposes commonly used float
+	|	aliases and degree-to-radian and radian-to-degree conversion functions.
+	--------------------------------------------------------------------------------------------------*/
 	template<typename T>
 	concept Arithmetic		=	std::is_arithmetic_v<T>;
 

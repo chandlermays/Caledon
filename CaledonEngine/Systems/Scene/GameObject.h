@@ -15,6 +15,18 @@ namespace CaledonEngine
 	class Scene;
 	class Transform;
 
+	/*--------------------------------------------------------------------------------------------------
+	| GameObject
+	| ------------------------------------
+	| Role:
+	|	Represents an object within a Scene hierarchy and serves as the container for Components.
+	|
+	| Responsibility:
+	|	Maintains its identity, name, tag, physics layer, active state, and pending destruction state.
+	|	Manages parent-child relationships, sibling ordering, and ownership of child GameObjects and
+	|	attached Components. Provides lifecycle management, deferred destruction, Transform access,
+	|	and templated methods for retrieving Components from itself and its hierarchy.
+	--------------------------------------------------------------------------------------------------*/
 	class GameObject
 	{
 	private:

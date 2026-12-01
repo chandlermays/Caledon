@@ -13,12 +13,20 @@
 
 namespace PacmanModule
 {
-	/*-----------------------------------------------------------------------------------
-	| --- PacmanController: Turns PacMan's movement input into a direction for      --- |
-	| ---                   the MovementComponent on the same GameObject. Only one  --- |
-	| ---                   axis moves at a time, like the arcade game: a new       --- |
-	| ---                   horizontal input clears the vertical one and vice versa --- |
-	-----------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| PacmanController
+	| ------------------------------------
+	| Role:
+	|	Translates PacMan gameplay input into movement commands for its owning GameObject.
+	|
+	| Responsibility:
+	|	Subscribes to the horizontal and vertical movement actions provided by PacmanInputActions
+	|	and tracks their input values. Enforces single-axis movement by clearing the previous axis
+	|	when input is received on the other, matching the directional movement behavior of the
+	|	original arcade game. Passes the resulting direction to the GameObject's MovementComponent
+	|	and manages input subscriptions throughout its lifetime, including cleanup when destroyed
+	|	or assigned a different set of InputActions.
+	--------------------------------------------------------------------------------------------------*/
 	class PacmanController : public CaledonEngine::Component
 	{
 	private:

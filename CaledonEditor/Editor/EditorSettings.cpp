@@ -12,17 +12,17 @@
 
 namespace
 {
-	/*--------------------------------------------------------------------
-	| --- GetFile: Returns the project's Library/EditorSettings.json --- |
-	--------------------------------------------------------------------*/
+	/*------------------------------------------------------------------------
+	| --- GetFile: Returns the path to the project's EditorSettings.json --- |
+	------------------------------------------------------------------------*/
 	std::filesystem::path GetFile(const CaledonEngine::Project& project)
 	{
 		return project.Resolve(CaledonEngine::AssetPath{ "Library/EditorSettings.json" });
 	}
 
-	/*----------------------------------------------------------------------
-	| --- ReadAll: Reads the whole settings file (empty if unreadable) --- |
-	----------------------------------------------------------------------*/
+	/*------------------------------------------------------------------------------------------
+	| --- ReadAll: Reads the settings file as a JSON object, or an empty object on failure --- |
+	------------------------------------------------------------------------------------------*/
 	CaledonEngine::Json ReadAll(const std::filesystem::path& file)
 	{
 		std::string text;
@@ -35,9 +35,9 @@ namespace
 	}
 }
 
-/*--------------------------------------------------------------------
-| --- Load: Returns a section (an empty object if there is none) --- |
---------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- Load: Returns a settings section, or an empty object if missing --- |
+-------------------------------------------------------------------------*/
 CaledonEngine::Json CaledonEditor::EditorSettings::Load(const CaledonEngine::Project& project, std::string_view section)
 {
 	const CaledonEngine::Json root = ReadAll(GetFile(project));
@@ -45,9 +45,9 @@ CaledonEngine::Json CaledonEditor::EditorSettings::Load(const CaledonEngine::Pro
 	return (root.contains(key) && root[key].is_object()) ? root[key] : CaledonEngine::Json::object();
 }
 
-/*------------------------------------------------------
-| --- Save: Replaces a section, keeping the others --- |
-------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- Save: Writes a settings section, preserving the other sections --- |
+------------------------------------------------------------------------*/
 void CaledonEditor::EditorSettings::Save(const CaledonEngine::Project& project, std::string_view section, CaledonEngine::Json value)
 {
 	const std::filesystem::path file = GetFile(project);

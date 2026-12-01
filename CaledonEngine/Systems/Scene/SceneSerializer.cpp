@@ -184,10 +184,18 @@ namespace
 		return properties;
 	}
 
-	/*---------------------------------------------------------------------------------------------
-	| --- SerializerIO: What the helpers below need from the SceneSerializer (kept out of its --- |
-	| ---               header, so the header doesn't need the JSON library)                  --- |
-	---------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| SerializerIO
+	| ------------------------------------
+	| Role:
+	|	Provides shared context for Scene serialization and deserialization operations.
+	|
+	| Responsibility:
+	|	Provides access to the ComponentRegistry for resolving Component descriptors, the asset root
+	|	for validating AssetPath references, and a warning callback for reporting serialization issues.
+	|	Supplies this shared context to the helper functions that serialize and deserialize Components
+	|	and GameObject hierarchies.
+	--------------------------------------------------------------------------------------------------*/
 	struct SerializerIO
 	{
 		const ComponentRegistry& registry;										// The descriptors for each Component type
@@ -195,10 +203,9 @@ namespace
 		std::function<void(std::string)> warn;									// Records a warning
 	};
 
-	/*----------------------------------------------------------------------------------------------
-	| --- ComponentToJson: Writes one Component (a MissingComponent exactly as it was read); a --- |
-	| ---                  null result means it couldn't be written (an unregistered type)     --- |
-	----------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------------
+	| --- ComponentToJson: Serializes a Component (or MissingComponent) into JSON for a named GameObject --- |
+	--------------------------------------------------------------------------------------------------------*/
 	Json ComponentToJson(const SerializerIO& io, const Component& component, const std::string& ownerName)
 	{
 		if (const auto* pMissing = dynamic_cast<const MissingComponent*>(&component))
@@ -218,12 +225,9 @@ namespace
 		return entry;
 	}
 
-	/*--------------------------------------------------------------------------------------------------------
-	| --- GameObjectsToJson: Writes the GameObjects under each root, depth-first, so every parent is     --- |
-	| ---                    written before its children and siblings keep their order. The roots'       --- |
-	| ---                    own parents aren't written (a scene's roots have none; a snapshot's         --- |
-	| ---                    roots are placed by whoever loads it). Pending-destroy objects are left out --- |
-	--------------------------------------------------------------------------------------------------------*/
+	/*-------------------------------------------------------------------------------------------------------
+	| --- GameObjectsToJson: Serializes a GameObject hierarchy into a depth-first JSON array of entries --- |
+	-------------------------------------------------------------------------------------------------------*/
 	Json GameObjectsToJson(const SerializerIO& io, const std::vector<const GameObject*>& roots)
 	{
 		Json gameObjects = Json::array();
@@ -272,12 +276,9 @@ namespace
 		return gameObjects;
 	}
 
-	/*---------------------------------------------------------------------------------------------------
-	| --- ReadComponent: Adds one Component from its JSON entry to a GameObject (at a place in its  --- |
-	| ---                list; -1 = last) and applies its properties in the descriptor's order. An  --- |
-	| ---                unknown type becomes a MissingComponent; the Transform entry fills the one --- |
-	| ---                every GameObject already has. Returns the Component (nullptr if skipped)   --- |
-	---------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| --- ReadComponent: Creates or updates a Component from JSON and applies its saved properties --- |
+	--------------------------------------------------------------------------------------------------*/
 	Component* ReadComponent(const SerializerIO& io, GameObject& gameObject, const Json& componentEntry, const std::string& label, int index)
 	{
 		if (!componentEntry.is_object() || !componentEntry.contains("type") || !componentEntry["type"].is_string())
@@ -374,16 +375,9 @@ namespace
 		return pComponent;
 	}
 
-	/*----------------------------------------------------------------------------------------------------
-	| --- ReadGameObjects: Builds GameObjects from a "gameObjects" list and returns the roots, with  --- |
-	| ---                  their children already attached in file order. Each GameObject is made    --- |
-	| ---                  first, then attached to its parent once every one exists, so the file's   --- |
-	| ---                  order doesn't matter. Unknown parents and parent loops go to the roots.   --- |
-	| ---                                                                                            --- |
-	| ---                  keepIds keeps each valid, unused ID (a missing, duplicate, or one already --- |
-	| ---                  in pExisting gets a fresh one, with a warning); without it every object   --- |
-	| ---                  gets a fresh ID (Duplicate), while parent links still follow the file     --- |
-	----------------------------------------------------------------------------------------------------*/
+	/*------------------------------------------------------------------------------------------------------
+	| --- ReadGameObjects: Instantiates GameObjects from JSON, resolves parents, and builds root trees --- |
+	------------------------------------------------------------------------------------------------------*/
 	std::vector<std::unique_ptr<GameObject>> ReadGameObjects(const SerializerIO& io, const Json& list, bool keepIds, const Scene* pExisting)
 	{
 		struct LoadedObject
@@ -502,6 +496,8 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
@@ -513,22 +509,19 @@ CaledonEngine::SceneSerializer::SceneSerializer(const ComponentRegistry& registr
 	, m_pLogging{ pLogging }
 	, m_assetRoot{}
 	, m_warnings{}
-{
-}
+{ }
 
-/*--------------------------------------------------------------------------------------------------
-| --- SetAssetRoot: Sets the project root AssetPaths are checked against when loading (empty = --- |
-| ---               not checked), so a reference to a missing file is reported                 --- |
---------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------
+| --- SetAssetRoot: Checks AssetPaths against this project root on load, warning about missing files --- |
+--------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::SceneSerializer::SetAssetRoot(const std::filesystem::path& projectRoot)
 {
 	m_assetRoot = projectRoot;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- SaveToString: Writes the Scene as JSON text. Parents are written before their children, and --- |
-| ---               GameObjects waiting to be destroyed are left out                              --- |
------------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------
+| --- SaveToString: Writes the Scene as JSON text (used for Play/Stop snapshots) --- |
+------------------------------------------------------------------------------------*/
 bool CaledonEngine::SceneSerializer::SaveToString(const Scene& scene, std::string& outText)
 {
 	m_warnings.clear();
@@ -556,11 +549,9 @@ bool CaledonEngine::SceneSerializer::SaveToString(const Scene& scene, std::strin
 	return true;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- SaveToFile: Writes the Scene to a file, then records the path and marks the Scene saved. It --- |
-| ---             writes a temporary file first and renames it over the old one, so a failed save --- |
-| ---             never leaves a half-written scene behind                                        --- |
------------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------
+| --- SaveToFile: Writes the Scene to a file, then records the path and marks it saved --- |
+------------------------------------------------------------------------------------------*/
 bool CaledonEngine::SceneSerializer::SaveToFile(Scene& scene, const std::filesystem::path& path)
 {
 	std::string text;
@@ -579,11 +570,9 @@ bool CaledonEngine::SceneSerializer::SaveToFile(Scene& scene, const std::filesys
 	return true;
 }
 
-/*------------------------------------------------------------------------------------------------------
-| --- LoadFromString: Builds a Scene from JSON text. Each GameObject is created, given its         --- |
-| ---                 components, then attached to its parent once every GameObject exists, so the --- |
-| ---                 file's order doesn't matter. Returns nullptr only if the text isn't a scene  --- |
-------------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------
+| --- LoadFromString: Builds a Scene from JSON text; nullptr if it can't be read at all --- |
+-------------------------------------------------------------------------------------------*/
 std::unique_ptr<CaledonEngine::Scene> CaledonEngine::SceneSerializer::LoadFromString(std::string_view text)
 {
 	m_warnings.clear();
@@ -672,11 +661,9 @@ std::unique_ptr<CaledonEngine::Scene> CaledonEngine::SceneSerializer::LoadFromFi
 	return pScene;
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- SaveGameObjectsToString: Writes some GameObjects and everything under them (an Editor --- |
-| ---                          snapshot for undo, duplicate or copy). The roots are written --- |
-| ---                          without parents; LoadGameObjectsFromString places them       --- |
------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------------------------
+| --- SaveGameObjectsToString: Writes GameObjects and everything under them (Editor snapshots: undo, duplicate) --- |
+-------------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::SceneSerializer::SaveGameObjectsToString(const std::vector<const GameObject*>& roots, std::string& outText)
 {
 	m_warnings.clear();
@@ -690,13 +677,9 @@ bool CaledonEngine::SceneSerializer::SaveGameObjectsToString(const std::vector<c
 	return true;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- LoadGameObjectsFromString: Builds the GameObjects of a snapshot into a Scene, under pParent --- |
-| ---                            (nullptr = the roots) from siblingIndex on (-1 = at the end),    --- |
-| ---                            and returns the new roots in order. keepIds restores the saved   --- |
-| ---                            IDs (undoing a delete); otherwise every object gets a fresh one  --- |
-| ---                            (Duplicate). The Scene initializes them if it is loaded          --- |
------------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------------------------
+| --- LoadGameObjectsFromString: Builds a snapshot into a Scene under a parent at a sibling index; returns the new roots --- |
+----------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::GameObject*> CaledonEngine::SceneSerializer::LoadGameObjectsFromString(std::string_view text, Scene& scene, GameObject* pParent, int siblingIndex, bool keepIds)
 {
 	m_warnings.clear();
@@ -727,10 +710,9 @@ std::vector<CaledonEngine::GameObject*> CaledonEngine::SceneSerializer::LoadGame
 	return added;
 }
 
-/*----------------------------------------------------------------------------------------------
-| --- SaveComponentToString: Writes one Component (for undoing Remove Component); false if --- |
-| ---                        its type isn't registered                                     --- |
-----------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------
+| --- SaveComponentToString: Writes one Component (for undoing Remove Component) --- |
+------------------------------------------------------------------------------------*/
 bool CaledonEngine::SceneSerializer::SaveComponentToString(const Component& component, std::string& outText)
 {
 	m_warnings.clear();
@@ -745,10 +727,9 @@ bool CaledonEngine::SceneSerializer::SaveComponentToString(const Component& comp
 	return true;
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- LoadComponentFromString: Adds a Component written by SaveComponentToString to a GameObject, --- |
-| ---                          at a place in its list (-1 = last); nullptr if it can't be added   --- |
------------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------------------------
+| --- LoadComponentFromString: Adds a Component written by SaveComponentToString at a place in the list (-1 = last) --- |
+-----------------------------------------------------------------------------------------------------------------------*/
 CaledonEngine::Component* CaledonEngine::SceneSerializer::LoadComponentFromString(std::string_view text, GameObject& gameObject, int index)
 {
 	m_warnings.clear();
@@ -771,6 +752,8 @@ const std::vector<std::string>& CaledonEngine::SceneSerializer::GetWarnings() co
 {
 	return m_warnings;
 }
+
+
 
 /*------------------------------------
 | --- Private Method Definitions --- |

@@ -27,18 +27,18 @@ namespace
 	constexpr const char* kNewProjectPopup = "New Project";
 	constexpr const char* kErrorPopup = "Project Hub";
 
-	/*---------------------------------------------------------------------------------------------------
-	| --- DisplayText: Writes a path as UTF-8 with the system's separators (backslashes on Windows) --- |
-	---------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------
+	| --- DisplayText: Returns a path as UTF-8 text with native separators --- |
+	--------------------------------------------------------------------------*/
 	std::string DisplayText(const std::filesystem::path& path)
 	{
 		const std::u8string text = std::filesystem::path{ path }.make_preferred().u8string();
 		return std::string{ text.begin(), text.end() };
 	}
 
-	/*------------------------------------------------------------------------------
-	| --- CopyToBuffer: Copies UTF-8 text into a fixed ImGui text field buffer --- |
-	------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------
+	| --- CopyToBuffer: Copies text into a fixed buffer, truncating to fit --- |
+	--------------------------------------------------------------------------*/
 	template<std::size_t N>
 	void CopyToBuffer(char(&buffer)[N], const std::string& text)
 	{
@@ -51,9 +51,9 @@ namespace
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*------------------------------------------------------------------------------------------
-| --- Constructor: Constructs the Hub; a non-empty startupError is shown when it opens --- |
-------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- Constructor: Constructs the HubSubsystem with default values --- |
+----------------------------------------------------------------------*/
 CaledonEditor::HubSubsystem::HubSubsystem(std::filesystem::path recentProjectsFile, std::string startupError, std::filesystem::path& outChosenManifest)
 	: m_pContext{ nullptr }
 	, m_pInput{ nullptr }
@@ -73,25 +73,25 @@ CaledonEditor::HubSubsystem::HubSubsystem(std::filesystem::path recentProjectsFi
 	m_chosenManifest.clear();
 }
 
-/*---------------------------------------------------------
-| --- Destructor: Shuts the Hub down if still running --- |
----------------------------------------------------------*/
+/*----------------------------------------
+| --- Destructor: Shuts down the Hub --- |
+----------------------------------------*/
 CaledonEditor::HubSubsystem::~HubSubsystem()
 {
 	Shutdown();
 }
 
 /*--------------------------------------------
-| --- Name: Returns the Subsystem's name --- |
+| --- Name: Returns the subsystem's name --- |
 --------------------------------------------*/
 std::string_view CaledonEditor::HubSubsystem::Name() const noexcept
 {
 	return kName;
 }
 
-/*---------------------------------------------------------------------------------------
-| --- Initialize: Starts ImGui on the engine's window and reads the recent projects --- |
----------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------
+| --- Initialize: Starts ImGui, hooks into input, and loads the recent projects --- |
+-----------------------------------------------------------------------------------*/
 bool CaledonEditor::HubSubsystem::Initialize(CaledonEngine::EngineContext& context)
 {
 	using namespace CaledonEngine;
@@ -138,9 +138,9 @@ bool CaledonEditor::HubSubsystem::Initialize(CaledonEngine::EngineContext& conte
 	return true;
 }
 
-/*----------------------------------------------------------------
-| --- Shutdown: Stops forwarding events and shuts ImGui down --- |
-----------------------------------------------------------------*/
+/*-----------------------------------------------------------
+| --- Shutdown: Unhooks from input and shuts down ImGui --- |
+-----------------------------------------------------------*/
 void CaledonEditor::HubSubsystem::Shutdown() noexcept
 {
 	if (m_pInput && m_pInput->GetInputAPI())
@@ -155,17 +155,17 @@ void CaledonEditor::HubSubsystem::Shutdown() noexcept
 	m_pContext = nullptr;
 }
 
-/*--------------------------------------------------
-| --- BeginFrame: Starts the Hub's ImGui frame --- |
---------------------------------------------------*/
+/*----------------------------------------------
+| --- BeginFrame: Starts a new ImGui frame --- |
+----------------------------------------------*/
 void CaledonEditor::HubSubsystem::BeginFrame()
 {
 	m_gui.BeginFrame();
 }
 
-/*------------------------------------------------------------
-| --- Render: Draws the Hub and hands it to the renderer --- |
-------------------------------------------------------------*/
+/*----------------------------------------------
+| --- Render: Draws the Hub for this frame --- |
+----------------------------------------------*/
 void CaledonEditor::HubSubsystem::Render()
 {
 	if (!m_gui.IsInitialized())
@@ -176,12 +176,14 @@ void CaledonEditor::HubSubsystem::Render()
 	m_gui.EndFrame();
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*---------------------------------------------------------
-| --- PollDialogs: Collects the file dialogs' results --- |
----------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- PollDialogs: Collects results and errors from the file dialogs --- |
+------------------------------------------------------------------------*/
 void CaledonEditor::HubSubsystem::PollDialogs()
 {
 	if (std::optional<std::filesystem::path> manifest = m_openDialog.TakeResult())
@@ -203,10 +205,9 @@ void CaledonEditor::HubSubsystem::PollDialogs()
 	}
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- TryOpen: Loads a manifest. On success the project goes to the top of the recent list, its --- |
-| ---          path is handed to main() and the Hub's engine is asked to quit                   --- |
----------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------
+| --- TryOpen: Loads a project, records it, and quits so the Editor can open it --- |
+-----------------------------------------------------------------------------------*/
 bool CaledonEditor::HubSubsystem::TryOpen(const std::filesystem::path& manifestPath)
 {
 	using namespace CaledonEngine;
@@ -235,9 +236,9 @@ bool CaledonEditor::HubSubsystem::TryOpen(const std::filesystem::path& manifestP
 	return true;
 }
 
-/*-------------------------------------------------------
-| --- ShowError: Shows a message in the error popup --- |
--------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- ShowError: Logs an error and shows it in a popup --- |
+----------------------------------------------------------*/
 void CaledonEditor::HubSubsystem::ShowError(std::string message)
 {
 	if (m_pContext)
@@ -248,9 +249,9 @@ void CaledonEditor::HubSubsystem::ShowError(std::string message)
 	m_requestErrorPopup = true;
 }
 
-/*--------------------------------------------------------
-| --- DrawHub: Draws the Hub's one full-window panel --- |
---------------------------------------------------------*/
+/*------------------------------------------------------
+| --- DrawHub: Draws the Hub window and its popups --- |
+------------------------------------------------------*/
 void CaledonEditor::HubSubsystem::DrawHub()
 {
 	const ImGuiViewport* pViewport = ImGui::GetMainViewport();
@@ -312,10 +313,9 @@ void CaledonEditor::HubSubsystem::DrawHub()
 	DrawErrorPopup();
 }
 
-/*-----------------------------------------------------------------------------------------------
-| --- DrawRecentProjects: Draws the recent projects table. A project whose manifest is gone --- |
-| ---                     is shown in red and can't be opened, only removed from the list   --- |
------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------
+| --- DrawRecentProjects: Draws the recent projects table --- |
+-------------------------------------------------------------*/
 void CaledonEditor::HubSubsystem::DrawRecentProjects()
 {
 	ImGui::TextUnformatted("Recent Projects");
@@ -395,9 +395,9 @@ void CaledonEditor::HubSubsystem::DrawRecentProjects()
 	}
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- DrawNewProjectPopup: Draws the New Project popup (a name and a folder to put it in) --- |
----------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------
+| --- DrawNewProjectPopup: Draws the New Project popup --- |
+----------------------------------------------------------*/
 void CaledonEditor::HubSubsystem::DrawNewProjectPopup()
 {
 	using namespace CaledonEngine;

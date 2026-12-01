@@ -22,9 +22,9 @@ namespace
 {
 	using CaledonEngine::GameObject;
 
-	/*----------------------------------------------------------------------------------
-	| --- ApplyInto: Applies one part of a step and adds it to the step's compound --- |
-	----------------------------------------------------------------------------------*/
+	/*---------------------------------------------------------------------------
+	| --- ApplyInto: Applies a command and adds it to a compound on success --- |
+	---------------------------------------------------------------------------*/
 	bool ApplyInto(CaledonEditor::CompoundCommand& compound, std::unique_ptr<CaledonEditor::EditorCommand> pCommand, CaledonEditor::CommandContext& context)
 	{
 		if (!pCommand->Apply(context))
@@ -35,7 +35,7 @@ namespace
 	}
 
 	/*-----------------------------------------------------------------------
-	| --- ParentIdOf: Returns a GameObject's parent's ID (0 for a root) --- |
+	| --- ParentIdOf: Returns a GameObject's parent ID, or 0 for a root --- |
 	-----------------------------------------------------------------------*/
 	std::uint64_t ParentIdOf(const GameObject& gameObject)
 	{
@@ -43,12 +43,14 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
-/*--------------------------------------------------------------
-| --- Constructor: Constructs the panel for the open scene --- |
---------------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- Constructor: Constructs the HierarchyPanel with default values --- |
+------------------------------------------------------------------------*/
 CaledonEditor::HierarchyPanel::HierarchyPanel(SceneDocument& document, EditorSelection& selection)
 	: m_document{ document }
 	, m_selection{ selection }
@@ -60,13 +62,11 @@ CaledonEditor::HierarchyPanel::HierarchyPanel(SceneDocument& document, EditorSel
 	, m_renameBuffer{}
 	, m_shouldFocusRename{ false }
 	, m_pendingAction{}
-{
-}
+{ }
 
-/*----------------------------------------------------------------------------------------------
-| --- Draw: Draws the tree. Edits picked while drawing run afterwards, so the hierarchy is --- |
-| ---       never changed while it is being walked                                         --- |
-----------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------
+| --- Draw: Draws the hierarchy tree and runs any pending edit --- |
+------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::Draw(bool* pIsOpen)
 {
 	if (!ImGui::Begin(kWindowName, pIsOpen))
@@ -140,13 +140,14 @@ void CaledonEditor::HierarchyPanel::Draw(bool* pIsOpen)
 	}
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*--------------------------------------------------------------------------------------------
-| --- DrawNode: Draws a GameObject's row (greyed when it, or a parent, is inactive) and, --- |
-| ---           if it is open, its children                                              --- |
---------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------
+| --- DrawNode: Draws a GameObject's row and its expanded children --- |
+----------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::DrawNode(GameObject& gameObject)
 {
 	const std::uint64_t id = gameObject.GetID();
@@ -209,9 +210,9 @@ void CaledonEditor::HierarchyPanel::DrawNode(GameObject& gameObject)
 	ImGui::PopID();
 }
 
-/*-------------------------------------------------------------------------------------------------
-| --- DrawRenameField: Draws the rename field. Enter or clicking away renames; Escape cancels --- |
--------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- DrawRenameField: Draws the inline rename field --- |
+--------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::DrawRenameField()
 {
 	if (m_shouldFocusRename)
@@ -235,9 +236,9 @@ void CaledonEditor::HierarchyPanel::DrawRenameField()
 	}
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- DrawContextMenu: Draws the right-click menu for a row (or the empty space: nullptr) --- |
----------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------
+| --- DrawContextMenu: Draws the create, rename, duplicate, delete, and active menu --- |
+---------------------------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::DrawContextMenu(GameObject* pTarget)
 {
 	const std::uint64_t targetId = pTarget ? pTarget->GetID() : 0;
@@ -276,11 +277,9 @@ void CaledonEditor::HierarchyPanel::DrawContextMenu(GameObject* pTarget)
 	}
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- HandleRowInput: Selection (click, Ctrl+click, Shift+click over last frame's rows), dragging --- |
-| ---                 (the top-most selected objects, or just this row) and dropping, where the   --- |
-| ---                 top and bottom quarters of a row reorder and the middle reparents           --- |
------------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- HandleRowInput: Handles selection clicks and drag-and-drop on a row --- |
+-----------------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::HandleRowInput(GameObject& gameObject)
 {
 	const std::uint64_t id = gameObject.GetID();
@@ -359,10 +358,9 @@ void CaledonEditor::HierarchyPanel::HandleRowInput(GameObject& gameObject)
 	}
 }
 
-/*---------------------------------------------------------------------------------------------
-| --- HandleShortcuts: While the panel has focus and no text field is active: F2 renames, --- |
-| ---                  Delete deletes and Ctrl+D duplicates the selection                 --- |
----------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------
+| --- HandleShortcuts: Handles F2, Delete, and Ctrl+D --- |
+---------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::HandleShortcuts()
 {
 	if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::IsAnyItemActive() || m_renaming != 0 || m_pendingAction || m_selection.IsEmpty())
@@ -383,10 +381,9 @@ void CaledonEditor::HierarchyPanel::HandleShortcuts()
 	}
 }
 
-/*--------------------------------------------------------------------------------------------------
-| --- GetDraggedIds: Dragging a selected row moves the top-most selected objects (in Hierarchy --- |
-| ---                order); dragging an unselected row moves just that row                    --- |
---------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------
+| --- GetDraggedIds: Returns the IDs a drag from this row carries --- |
+---------------------------------------------------------------------*/
 std::vector<std::uint64_t> CaledonEditor::HierarchyPanel::GetDraggedIds(std::uint64_t pressedId) const
 {
 	if (!m_selection.Contains(pressedId) || !m_document.GetScene())
@@ -400,13 +397,9 @@ std::vector<std::uint64_t> CaledonEditor::HierarchyPanel::GetDraggedIds(std::uin
 	return ids;
 }
 
-/*----------------------------------------------------------------------------------------------------
-| --- DropOnto: Moves the dragged objects, as one undoable step. Into: each becomes the target's --- |
-| ---           last child. Before/After: the first goes next to the target and each next one    --- |
-| ---           right after the one before it, so they keep their order. Each index is worked    --- |
-| ---           out just before its move (an earlier move can shift it); an object can't go      --- |
-| ---           inside itself. No target = the end of the scene's roots                          --- |
-----------------------------------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------
+| --- DropOnto: Reparents or reorders dropped GameObjects around a target --- |
+-----------------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::DropOnto(const std::vector<std::uint64_t>& ids, GameObject* pTarget, DropZone zone)
 {
 	CaledonEngine::Scene* pScene = m_document.GetScene();
@@ -473,7 +466,7 @@ void CaledonEditor::HierarchyPanel::DropOnto(const std::vector<std::uint64_t>& i
 }
 
 /*--------------------------------------------------------------
-| --- StartRename: Shows the rename field for a GameObject --- |
+| --- StartRename: Opens the rename field for a GameObject --- |
 --------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::StartRename(std::uint64_t id)
 {
@@ -491,9 +484,9 @@ void CaledonEditor::HierarchyPanel::StartRename(std::uint64_t id)
 	m_selection.Select(id);
 }
 
-/*--------------------------------------------------------------------------
-| --- CommitRename: Renames to the typed name, as one undoable command --- |
---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- CommitRename: Applies the typed name as an undoable rename --- |
+--------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::CommitRename()
 {
 	const std::uint64_t id = m_renaming;
@@ -507,10 +500,9 @@ void CaledonEditor::HierarchyPanel::CommitRename()
 	m_document.Execute(std::make_unique<GameObjectFieldCommand>(id, GameObjectFieldCommand::Field::Name, CaledonEngine::PropertyValue{ pObject->GetName() }, CaledonEngine::PropertyValue{ name }));
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- CreateEmpty: Makes an empty GameObject (a root, or the last child of pParent) and selects --- |
-| ---              it. It is built from a snapshot, so redo brings back the same ID             --- |
----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- CreateEmpty: Creates an empty GameObject, optionally as a child --- |
+-------------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::CreateEmpty(GameObject* pParent)
 {
 	GameObject gameObject;
@@ -522,7 +514,7 @@ void CaledonEditor::HierarchyPanel::CreateEmpty(GameObject* pParent)
 
 	auto pCommand = std::make_unique<CreateObjectsCommand>(pParent ? "Create Empty Child" : "Create Empty", std::move(snapshot), pParent ? pParent->GetID() : 0, -1, false);
 	CreateObjectsCommand* pRaw = pCommand.get();
-	const std::vector<std::uint64_t>* pCreated = &pRaw->GetCreatedIds();
+	const std::vector<std::uint64_t>* pCreated = &pRaw->GetCreatedIDs();
 	if (m_document.Execute(std::move(pCommand)))
 	{
 		m_selection.Set(*pCreated);
@@ -531,10 +523,9 @@ void CaledonEditor::HierarchyPanel::CreateEmpty(GameObject* pParent)
 	}
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- DuplicateSelection: Copies the top-most selected objects with fresh IDs, each right after --- |
-| ---                     its original, as one undoable step, and selects the copies            --- |
----------------------------------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------
+| --- DuplicateSelection: Duplicates the selected subtrees beside their originals --- |
+-------------------------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::DuplicateSelection()
 {
 	CaledonEngine::Scene* pScene = m_document.GetScene();
@@ -558,7 +549,7 @@ void CaledonEditor::HierarchyPanel::DuplicateSelection()
 		auto pCommand = std::make_unique<CreateObjectsCommand>("Duplicate", std::move(snapshot), ParentIdOf(*pOriginal), pOriginal->GetSiblingIndex() + 1, true);
 		CreateObjectsCommand* pRaw = pCommand.get();
 		if (ApplyInto(*pCompound, std::move(pCommand), context))
-			copies.insert(copies.end(), pRaw->GetCreatedIds().begin(), pRaw->GetCreatedIds().end());
+			copies.insert(copies.end(), pRaw->GetCreatedIDs().begin(), pRaw->GetCreatedIDs().end());
 	}
 
 	if (!pCompound->IsEmpty())
@@ -568,9 +559,9 @@ void CaledonEditor::HierarchyPanel::DuplicateSelection()
 	}
 }
 
-/*---------------------------------------------------------------------------
-| --- DeleteSelection: Deletes the top-most selected objects (undoable) --- |
----------------------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- DeleteSelection: Deletes the selected subtrees --- |
+--------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::DeleteSelection()
 {
 	CaledonEngine::Scene* pScene = m_document.GetScene();
@@ -589,9 +580,9 @@ void CaledonEditor::HierarchyPanel::DeleteSelection()
 	}
 }
 
-/*---------------------------------------------------------------------------------
-| --- SetSelectionActive: Sets every selected object's active flag (one step) --- |
----------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------
+| --- SetSelectionActive: Sets the active state of every selected GameObject --- |
+--------------------------------------------------------------------------------*/
 void CaledonEditor::HierarchyPanel::SetSelectionActive(bool isActive)
 {
 	CaledonEngine::Scene* pScene = m_document.GetScene();

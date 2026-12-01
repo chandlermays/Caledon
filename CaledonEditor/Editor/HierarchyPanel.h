@@ -19,56 +19,81 @@ namespace CaledonEditor
 	class EditorSelection;
 	class SceneDocument;
 
-	/*-----------------------------------------------------------------------------------------------------
-	| --- HierarchyPanel: The open scene's GameObjects as a tree, in sibling order. Click, Ctrl+click --- |
-	| ---                 and Shift+click select; dragging onto a row reparents (the world pose is    --- |
-	| ---                 kept), and dragging onto a row's top or bottom edge reorders. Create        --- |
-	| ---                 Empty, Rename (F2), Duplicate (Ctrl+D), Delete and Set Active work on the   --- |
-	| ---                 top-most selected objects, each as one undoable command                     --- |
-	-----------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| HierarchyPanel
+	| ------------------------------------
+	| Role:
+	|	Displays and manages the open Scene's GameObject hierarchy as an interactive tree.
+	|
+	| Responsibility:
+	|	Draws GameObjects in sibling order, tracking expanded nodes and the rows visible each frame.
+	|	Coordinates single, additive, and range selection through the shared EditorSelection, and
+	|	supports dragging selected objects to reparent or reorder them while preserving their world
+	|	poses. Provides context-menu and keyboard actions for creating, renaming, duplicating, deleting,
+	|	and changing the active state of GameObjects. Executes edits through SceneDocument commands
+	|	so they can be undone and redone, grouping multi-object operations into compound commands.
+	|	Defers hierarchy modifications until after the tree has been drawn to avoid changing the
+	|	GameObject hierarchy while traversing it.
+	--------------------------------------------------------------------------------------------------*/
 	class HierarchyPanel
 	{
 	public:
-		static constexpr const char* kWindowName = "Hierarchy";						// The panel's window title (and its docking ID)
-		static constexpr const char* kDragPayload = "CALEDON_GAMEOBJECTS";			// Drag-and-drop payload type: an array of std::uint64_t IDs
+		static constexpr const char* kWindowName = "Hierarchy";																	// ImGui window name
+		static constexpr const char* kDragPayload = "CALEDON_GAMEOBJECTS";														// Drag-and-drop payload type for GameObject IDs
 
 	private:
-		static constexpr std::size_t kNameCapacity = 129;							// The rename field (128 characters)
+		static constexpr std::size_t kNameCapacity = 129;																		// Size of the rename buffer, including the null terminator
 
-		enum class DropZone { Before, Into, After };								// Where a drop on a row goes
+		/*--------------------------------------------------------------------------------------------------
+		| DropZone
+		| ------------------------------------
+		| Role:
+		|	Identifies the intended drop position when reparenting or reordering GameObjects in the
+		|	Hierarchy panel.
+		|
+		| Responsibility:
+		|	Distinguishes dropping above or below a target GameObject to change sibling order, or
+		|	dropping onto a target to make it the new parent.
+		--------------------------------------------------------------------------------------------------*/
+		enum class DropZone
+		{
+			Before,
+			Into,
+			After
+		};
 
-		SceneDocument& m_document;													// The open scene and its undo stack
-		EditorSelection& m_selection;												// The shared selection
-		std::set<std::uint64_t> m_expanded;											// The GameObjects open in the tree
-		std::vector<std::uint64_t> m_visibleRows;									// The rows drawn this frame, top to bottom
-		std::vector<std::uint64_t> m_previousRows;									// The rows drawn last frame (Shift+click ranges reach rows not drawn yet)
-		std::uint64_t m_pendingSingleSelect;										// A click on a selected row that becomes a single selection on release (unless it starts a drag)
-		std::uint64_t m_renaming;													// The GameObject being renamed (0 = none)
-		char m_renameBuffer[kNameCapacity];											// The name being typed
-		bool m_shouldFocusRename;													// Focuses the rename field on its first frame
-		std::function<void()> m_pendingAction;										// An edit picked while drawing, run after the tree is drawn
+		SceneDocument& m_document;																								// Open Scene and its undo history
+		EditorSelection& m_selection;																							// Selection shared with the other panels
+		std::set<std::uint64_t> m_expanded;																						// IDs of expanded tree nodes
+		std::vector<std::uint64_t> m_visibleRows;																				// IDs of rows drawn this frame, in order
+		std::vector<std::uint64_t> m_previousRows;																				// IDs of rows drawn last frame, used for range selection
+		std::uint64_t m_pendingSingleSelect;																					// Row to select alone on mouse release, or 0
+		std::uint64_t m_renaming;																								// ID of the GameObject being renamed, or 0
+		char m_renameBuffer[kNameCapacity];																						// Name typed in the rename field
+		bool m_shouldFocusRename;																								// Whether to focus the rename field next frame
+		std::function<void()> m_pendingAction;																					// Edit to run after the tree is drawn
 
-		void DrawNode(CaledonEngine::GameObject& gameObject);						// Draws a GameObject's row and (if open) its children
-		void DrawRenameField();														// Draws the rename field in place of a name
-		void DrawContextMenu(CaledonEngine::GameObject* pTarget);					// Draws the right-click menu (for a row, or empty space when nullptr)
-		void HandleRowInput(CaledonEngine::GameObject& gameObject);					// Selection and drag-and-drop for the row just drawn
-		void HandleShortcuts();														// F2, Delete and Ctrl+D while the panel has focus
+		void DrawNode(CaledonEngine::GameObject& gameObject);																	// Draws a GameObject's row and its expanded children
+		void DrawRenameField();																									// Draws the inline rename field
+		void DrawContextMenu(CaledonEngine::GameObject* pTarget);																// Draws the create, rename, duplicate, delete, and active menu
+		void HandleRowInput(CaledonEngine::GameObject& gameObject);																// Handles selection clicks and drag-and-drop on a row
+		void HandleShortcuts();																									// Handles F2, Delete, and Ctrl+D
 
-		std::vector<std::uint64_t> GetDraggedIds(std::uint64_t pressedId) const;	// The objects a drag moves: the top-most selected ones if the row is selected, else just the row
-		void DropOnto(const std::vector<std::uint64_t>& ids, CaledonEngine::GameObject* pTarget, DropZone zone);	// Reparents or reorders the dragged objects
+		std::vector<std::uint64_t> GetDraggedIds(std::uint64_t pressedId) const;												// Returns the IDs a drag from this row carries
+		void DropOnto(const std::vector<std::uint64_t>& ids, CaledonEngine::GameObject* pTarget, DropZone zone);				// Reparents or reorders dropped GameObjects around a target
 
-		void StartRename(std::uint64_t id);											// Shows the rename field for a GameObject
-		void CommitRename();														// Renames to the typed name (undoable)
-		void CreateEmpty(CaledonEngine::GameObject* pParent);						// Makes an empty GameObject (as a root, or the last child of pParent)
-		void DuplicateSelection();													// Copies the top-most selected objects, each right after its original
-		void DeleteSelection();														// Deletes the top-most selected objects
-		void SetSelectionActive(bool isActive);										// Sets the selected objects' active flags
+		void StartRename(std::uint64_t id);																						// Opens the rename field for a GameObject
+		void CommitRename();																									// Applies the typed name as an undoable rename
+		void CreateEmpty(CaledonEngine::GameObject* pParent);																	// Creates an empty GameObject, optionally as a child
+		void DuplicateSelection();																								// Duplicates the selected subtrees beside their originals
+		void DeleteSelection();																									// Deletes the selected subtrees
+		void SetSelectionActive(bool isActive);																					// Sets the active state of every selected GameObject
 
 	public:
-		HierarchyPanel(SceneDocument& document, EditorSelection& selection);		// Constructor
-		HierarchyPanel(const HierarchyPanel&) = delete;								// Prevent copy-construction
-		HierarchyPanel& operator=(const HierarchyPanel&) = delete;					// Prevent copy-assignment
+		HierarchyPanel(SceneDocument& document, EditorSelection& selection);													// Constructor
+		HierarchyPanel(const HierarchyPanel&) = delete;																			// Prevent copy-construction
+		HierarchyPanel& operator=(const HierarchyPanel&) = delete;																// Prevent copy-assignment
 
-		void Draw(bool* pIsOpen);													// Draws the panel
+		void Draw(bool* pIsOpen);																								// Draws the hierarchy tree and runs any pending edit
 	};
 }

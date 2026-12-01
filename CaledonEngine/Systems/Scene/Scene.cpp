@@ -56,10 +56,9 @@ bool CaledonEngine::Scene::Initialize()
 	return success;
 }
 
-/*---------------------------------------------------------------------------------------------------
-| --- Update: Updates this Scene and its GameObjects. It walks a copy of the list, and anything --- |
-| ---         added meanwhile waits in a queue, so Components can spawn, reparent and destroy   --- |
----------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------
+| --- Update: Updates this Scene and its GameObjects --- |
+--------------------------------------------------------*/
 void CaledonEngine::Scene::Update(float deltaTime)
 {
 	std::vector<GameObject*> gameObjects;
@@ -162,17 +161,17 @@ void CaledonEngine::Scene::SetFilePath(const std::string& filePath)
 	m_filePath = filePath;
 }
 
-/*-----------------------------------------------------------------------
-| --- GetPhysicsScene2D: Returns the PhysicsScene2D this Scene uses --- |
------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------
+| --- GetPhysicsScene2D: Returns the PhysicsScene2D this Scene's physics components use --- |
+-------------------------------------------------------------------------------------------*/
 CaledonEngine::PhysicsScene2D* CaledonEngine::Scene::GetPhysicsScene2D() const noexcept
 {
 	return m_pPhysicsScene2D;
 }
 
-/*--------------------------------------------------------------------
-| --- SetPhysicsScene2D: Sets the PhysicsScene2D this Scene uses --- |
---------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------
+| --- SetPhysicsScene2D: Sets the PhysicsScene2D this Scene's physics components use --- |
+----------------------------------------------------------------------------------------*/
 void CaledonEngine::Scene::SetPhysicsScene2D(PhysicsScene2D* pPhysicsScene)
 {
 	m_pPhysicsScene2D = pPhysicsScene;
@@ -202,11 +201,9 @@ void CaledonEngine::Scene::ClearGravityOverride() noexcept
 	m_gravityOverride.reset();
 }
 
-/*------------------------------------------------------------------------------------------------
-| --- AddGameObject: Adds a GameObject at the root (or under pParent). While the Scene is    --- |
-| ---                updating it is queued and joins at the end of the frame; a loaded Scene --- |
-| ---                initializes it as it joins. The pointer it returns is valid right away  --- |
-------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------------
+| --- AddGameObject: Adds a GameObject (queued while updating; initialized if the Scene is loaded) --- |
+------------------------------------------------------------------------------------------------------*/
 CaledonEngine::GameObject* CaledonEngine::Scene::AddGameObject(std::unique_ptr<GameObject> pGameObject, GameObject* pParent)
 {
 	if (!pGameObject || (pParent != nullptr && pParent->GetScene() != this))
@@ -250,9 +247,9 @@ const std::vector<std::unique_ptr<CaledonEngine::GameObject>>& CaledonEngine::Sc
 	return m_gameObjects;
 }
 
-/*-----------------------------------------------------------------------------
-| --- Clear: Clears all GameObjects (and anything queued) from this Scene --- |
------------------------------------------------------------------------------*/
+/*-------------------------------------------------------
+| --- Clear: Clears all GameObjects from this Scene --- |
+-------------------------------------------------------*/
 void CaledonEngine::Scene::Clear()
 {
 	m_pendingDestroyComponents.clear();
@@ -261,13 +258,9 @@ void CaledonEngine::Scene::Clear()
 	m_gameObjects.clear();
 }
 
-/*--------------------------------------------------------------------------------------------------------
-| --- FlushPendingChanges: Runs once per frame after Update (and also while the game isn't playing). --- |
-| ---                      1. Adds the GameObjects created during Update                             --- |
-| ---                      2. Destroys marked Components first, so colliders unregister from physics --- |
-| ---                      3. Destroys marked GameObjects; a marked child of a marked parent is      --- |
-| ---                         skipped, because destroying the parent destroys it too                 --- |
---------------------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------------------------------
+| --- FlushPendingChanges: Adds the queued GameObjects, then destroys the marked Components and GameObjects --- |
+---------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::Scene::FlushPendingChanges()
 {
 	// 1. Adds (swapped out first, since initializing one may queue more for next frame)
@@ -359,9 +352,9 @@ bool CaledonEngine::Scene::IsLoaded() const noexcept
 	return m_isLoaded;
 }
 
-/*--------------------------------------------------------------------------------------------------------------
-| --- Contains: Returns whether the GameObject is in this Scene's hierarchy (not still waiting in a queue) --- |
---------------------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------
+| --- Contains: Returns whether the GameObject is in this Scene's hierarchy (not still queued) --- |
+--------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Scene::Contains(const GameObject* pGameObject) const
 {
 	if (pGameObject == nullptr || pGameObject->GetScene() != this)
@@ -386,9 +379,9 @@ bool CaledonEngine::Scene::Contains(const GameObject* pGameObject) const
 		[pCurrent](const std::unique_ptr<GameObject>& p) { return p.get() == pCurrent; });
 }
 
-/*------------------------------------------------------------------------------------------------------
-| --- FindGameObject: Finds a GameObject (roots, children and queued ones) by its ID (brute force) --- |
-------------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------
+| --- FindGameObject: Finds a GameObject (roots, children and queued ones) by its ID --- |
+----------------------------------------------------------------------------------------*/
 CaledonEngine::GameObject* CaledonEngine::Scene::FindGameObject(std::uint64_t id) const
 {
 	if (id == 0)
@@ -495,10 +488,9 @@ void CaledonEngine::Scene::QueueDestroy(Component* pComponent)
 	}
 }
 
-/*-----------------------------------------------------------------------------------------------------
-| --- QueueMarkedInSubtree: Queues GameObjects that were marked with Destroy() before they joined --- |
-| ---                       this Scene (a GameObject outside any Scene can only be marked)        --- |
------------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------------
+| --- QueueMarkedInSubtree: Queues GameObjects that were marked with Destroy() before they joined this Scene --- |
+----------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::Scene::QueueMarkedInSubtree(GameObject* pGameObject)
 {
 	if (pGameObject == nullptr)

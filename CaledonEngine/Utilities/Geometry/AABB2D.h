@@ -9,9 +9,19 @@
 
 namespace CaledonEngine
 {
-	/*---------------------------------------------------------------------------------------------------------
-	| --- AABB2D: Represents a two-dimensional axis-aligned bounding box using minimum and maximum points --- |
-	---------------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------
+	| AABB2D
+	| ------------------------------------
+	| Role:
+	|	Represents a two-dimensional axis-aligned bounding box defined by minimum and maximum points.
+	|
+	| Responsibility:
+	|	Stores the bounds of a rectangular region and provides operations for measuring, modifying,
+	|	and querying its area. Supports encapsulating points and other bounds, calculating intersections,
+	|	testing containment and overlap, expanding, translating, and scaling. Also provides closest-point
+	|	and distance queries for determining the proximity of points to the bounding box. Defaults to
+	|	an invalid state so it can be incrementally constructed by encapsulating geometry.
+	--------------------------------------------------------------------------------------------------*/
 	struct AABB2D
 	{
 		Vector2f min;																													// The minimum point of the bounding box
