@@ -29,6 +29,9 @@ ipch/
 # IDE / Code Editor Tooling
 .vscode/
 
+# Engine runtime log (written next to the working directory on every run)
+CaledonEngine.txt
+
 # --- Re-include vendored third-party libraries (SDL, SFML, etc.) ---
 # These live under CaledonEngine/lib/ but contain folders named x64/x86/Debug/Release,
 # which would otherwise get swallowed by the build-output rules above.

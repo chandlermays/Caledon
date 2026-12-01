@@ -3,3 +3,6 @@ Binaries/
 Library/
 Build/
 *.tmp
+
+# Engine runtime log
+CaledonEngine.txt
