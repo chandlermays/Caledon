@@ -412,7 +412,7 @@ void CaledonEditor::SceneViewPanel::SaveSettings()
 ---------------------------------------------------------------------------------------*/
 void CaledonEditor::SceneViewPanel::SyncCameraWithScene()
 {
-	const CaledonEngine::Scene* pScene = m_document.GetScene();
+	const CaledonEngine::Scene* pScene = m_document.GetEditScene();
 	const CaledonEngine::AssetPath& path = m_document.GetPath();
 
 	if (pScene == m_pCameraScene)

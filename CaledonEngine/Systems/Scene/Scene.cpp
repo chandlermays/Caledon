@@ -4,6 +4,7 @@
 ------------------------------*/
 #include "Scene.h"
 
+#include "Systems/Physics/PhysicsScene2D.h"
 #include "Systems/Scene/Component.h"
 #include "Systems/Scene/GameObject.h"
 #include "Systems/Scene/Transform.h"
@@ -24,6 +25,7 @@ CaledonEngine::Scene::Scene()
 	, m_isLoaded{ false }
 	, m_filePath{ "" }
 	, m_pPhysicsScene2D{ nullptr }
+	, m_pOwnedPhysicsScene2D{ nullptr }
 	, m_gravityOverride{}
 	, m_isUpdating{ false }
 { }
@@ -33,6 +35,7 @@ CaledonEngine::Scene::Scene()
 -------------------------------------------------------*/
 CaledonEngine::Scene::~Scene()
 {
+	// Every GameObject goes before the members do, so the components unregister from an owned PhysicsScene2D while it's alive
 	Clear();
 }
 
@@ -175,6 +178,15 @@ CaledonEngine::PhysicsScene2D* CaledonEngine::Scene::GetPhysicsScene2D() const n
 void CaledonEngine::Scene::SetPhysicsScene2D(PhysicsScene2D* pPhysicsScene)
 {
 	m_pPhysicsScene2D = pPhysicsScene;
+}
+
+/*--------------------------------------------------------------------------------------------------
+| --- AdoptPhysicsScene2D: Takes ownership of a PhysicsScene2D and uses it (before Initialize) --- |
+--------------------------------------------------------------------------------------------------*/
+void CaledonEngine::Scene::AdoptPhysicsScene2D(std::unique_ptr<PhysicsScene2D> pPhysicsScene)
+{
+	m_pOwnedPhysicsScene2D = std::move(pPhysicsScene);
+	m_pPhysicsScene2D = m_pOwnedPhysicsScene2D.get();
 }
 
 /*----------------------------------------------------------------------------------------
@@ -417,6 +429,8 @@ CaledonEngine::GameObject* CaledonEngine::Scene::FindGameObject(std::uint64_t id
 	return nullptr;
 }
 
+
+
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
@@ -498,8 +512,9 @@ void CaledonEngine::Scene::QueueMarkedInSubtree(GameObject* pGameObject)
 
 	if (pGameObject->m_isPendingDestroy)
 	{
+		// Its children go with it
 		QueueDestroy(pGameObject);
-		return;													// Its children go with it
+		return;
 	}
 
 	for (const auto& pChild : pGameObject->m_children)

@@ -16,6 +16,7 @@
 #include "CaledonEngine/Systems/Engine/ISubsystem.h"
 #include "CaledonEngine/Systems/Project/Project.h"
 
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -53,6 +54,11 @@ namespace CaledonEditor
 	|	game input focus, window title updates, and error reporting. Implements the engine's renderable
 	|	interface to draw the Editor each frame and restores the engine's normal rendering and input
 	|	handling during shutdown.
+	|
+	|	Runs Play mode from its toolbar (Play/Stop, Pause, Step; Ctrl+P, Ctrl+Shift+P, Ctrl+Alt+P):
+	|	the SceneDocument plays a copy of the open Scene while the engine's simulation state is Play
+	|	or Paused. While playing, the windows are tinted, scene file actions and Undo/Redo are off,
+	|	and Close Project or Exit stops Play mode before the usual unsaved changes prompt.
 	--------------------------------------------------------------------------------------------------*/
 	class EditorSubsystem final : public CaledonEngine::ISubsystem, public CaledonEngine::IRenderable
 	{
@@ -91,6 +97,8 @@ namespace CaledonEditor
 		bool m_shouldResetLayout;																			// Whether to rebuild the default layout this frame
 		bool m_hasCheckedLayout;																			// Whether the saved layout has been checked for the Scene view
 		bool m_shouldFocusSceneView;																		// Whether to focus the Scene view this frame
+		bool m_shouldFocusGameView;																			// Whether to focus the Game panel this frame (entering Play mode)
+		std::array<float, 4> m_playModeTint;																// Mixed into window backgrounds while playing: RGB 0..1, and how much (A)
 		bool m_showImGuiDemo;																				// Whether the ImGui demo window is visible
 		bool m_isModuleBannerDismissed;																		// Whether the game module banner was dismissed
 		bool m_requestDiscardPopup;																			// Whether to open the unsaved changes popup this frame
@@ -106,12 +114,22 @@ namespace CaledonEditor
 		bool SaveScene();																					// Saves the Scene to its file, or starts Save As if it has none
 		void BeginSaveAs(std::function<void()> afterSave);													// Opens the Save As popup with an action to run after saving
 		void ShowError(std::string message);																// Logs an error and shows it in a popup
+
 		void UpdateWindowTitle();																			// Sets the window title from the project, Scene, and dirty state
-		void HandleShortcuts();																				// Handles save, new Scene, undo, and redo shortcuts
+		void HandleShortcuts();																				// Handles the Play, Pause, and Step shortcuts, plus save, new Scene, undo, and redo while editing
 		void BuildDefaultLayout(unsigned int dockspaceId);													// Docks the panels into the default layout
 		void UpdateGameInput();																				// Enables game input only while the game runs and the Game panel is focused
 
+		void LoadPlayModeTint();																			// Reads the Play mode tint from the editor settings (and writes the default there)
+		bool IsPlaying() const noexcept;																	// Returns whether Play mode is running (Play or Paused)
+		void StartPlay();																					// Plays a copy of the open Scene and focuses the Game panel
+		void StopPlay();																					// Destroys the Play copy, returns to Edit and focuses the Scene view
+		void TogglePlay();																					// Starts Play mode, or stops it
+		void TogglePause();																					// Pauses Play mode, or resumes it
+		void StepFrame();																					// While paused, runs one fixed step and one Update
+
 		void DrawMainMenuBar();																				// Draws the File, Edit, and View menus
+		void DrawToolbar();																					// Draws the Play, Pause and Step buttons under the menu bar
 		void DrawModuleBanner();																			// Draws a banner when the game module is missing or failed
 		void DrawDiscardPopup();																			// Draws the unsaved changes prompt
 		void DrawSaveAsPopup();																				// Draws the Save As popup

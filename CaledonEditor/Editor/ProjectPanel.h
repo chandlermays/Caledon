@@ -134,6 +134,8 @@ namespace CaledonEditor
 
 		void Navigate(const CaledonEngine::AssetPath& folder);																		// Shows a folder's contents and expands its parents
 		void Activate(const Entry& entry);																							// Opens a folder or Scene
+		bool IsLockedByPlay(const CaledonEngine::AssetPath& item) const;															// Checks if Play mode is running the open Scene and the item is it (or a folder holding it)
+		bool RefuseIfLockedByPlay(const CaledonEngine::AssetPath& item);															// Shows why a locked item can't be renamed, moved or deleted; true if it is locked
 		void StartRename(const CaledonEngine::AssetPath& path);																		// Opens the rename field for an item
 		void CommitRename();																										// Renames the item to the typed name
 		void ApplyMove(const CaledonEngine::AssetPath& from, const CaledonEngine::AssetPath& to, const char* verb);					// Moves an item on disk and updates everything that refers to it

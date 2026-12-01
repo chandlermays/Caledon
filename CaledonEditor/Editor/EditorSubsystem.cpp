@@ -4,6 +4,8 @@
 ------------------------------*/
 #include "EditorSubsystem.h"
 
+#include "Editor/EditorSettings.h"
+
 #include "CaledonEngine/Systems/Engine/EngineContext.h"
 #include "CaledonEngine/Systems/Engine/SimulationState.h"
 #include "CaledonEngine/Systems/Engine/LoggingSubsystem.h"
@@ -32,6 +34,9 @@ namespace
 	constexpr const char* kDiscardPopup = "Unsaved Changes";
 	constexpr const char* kSaveAsPopup = "Save Scene As";
 	constexpr const char* kErrorPopup = "Editor";
+	constexpr const char* kStopPlayFirst = "Stop Play mode first";
+	constexpr const char* kPlayModeSection = "playMode";					// Library/EditorSettings.json: { "tint": [r, g, b, a] } (0-255; a = how much is mixed in)
+	constexpr std::array<int, 4> kDefaultPlayModeTint{ 255, 80, 80, 40 };	// A faint red, like Unity's Play mode tint
 }
 
 /*-----------------------------------
@@ -72,6 +77,8 @@ CaledonEditor::EditorSubsystem::EditorSubsystem(CaledonEngine::Project project, 
 	, m_shouldResetLayout{ false }
 	, m_hasCheckedLayout{ false }
 	, m_shouldFocusSceneView{ false }
+	, m_shouldFocusGameView{ false }
+	, m_playModeTint{}
 	, m_showImGuiDemo{ false }
 	, m_isModuleBannerDismissed{ false }
 	, m_requestDiscardPopup{ false }
@@ -163,6 +170,7 @@ bool CaledonEditor::EditorSubsystem::Initialize(CaledonEngine::EngineContext& co
 	m_pSceneView = std::make_unique<SceneViewPanel>(*m_pDocument, m_selection, *pRendering);
 	m_pGamePanel = std::make_unique<GamePanel>(*m_pDocument, *pRendering);
 	pInput->SetActionInputEnabled(false);
+	LoadPlayModeTint();
 
 	if (!LoadStartupScene())
 		return false;
@@ -189,6 +197,16 @@ void CaledonEditor::EditorSubsystem::Shutdown() noexcept
 	}
 
 	m_gui.Shutdown();
+
+	// Play mode ends with the Editor: the copy goes, and the engine is left in Edit
+	if (m_pDocument && m_pDocument->IsPlaying())
+	{
+		m_pDocument->EndPlay();
+	}
+	if (m_pContext)
+	{
+		m_pContext->SetSimulationState(CaledonEngine::SimulationState::Edit);
+	}
 
 	// The Scene view saves its settings (with the open scene's camera) as it goes, so it goes before the document
 	m_pGamePanel.reset();
@@ -246,8 +264,22 @@ void CaledonEditor::EditorSubsystem::Render()
 		}
 	}
 
+	// While playing, every window's background is tinted, so Play mode can't be mistaken for Edit
+	const bool isTinted = IsPlaying();
+	if (isTinted)
+	{
+		const ImVec4 base = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+		const float amount = std::clamp(m_playModeTint[3], 0.0f, 1.0f);
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(
+			base.x + (m_playModeTint[0] - base.x) * amount,
+			base.y + (m_playModeTint[1] - base.y) * amount,
+			base.z + (m_playModeTint[2] - base.z) * amount,
+			base.w));
+	}
+
 	HandleShortcuts();
 	DrawMainMenuBar();
+	DrawToolbar();							// Under the menu bar, and like the banner before the dockspace
 	DrawModuleBanner();						// Before the dockspace, so the dockspace fits the space left under it
 	m_gui.DrawDockspace([this](unsigned int dockspaceId) { BuildDefaultLayout(dockspaceId); }, m_shouldResetLayout);
 	m_shouldResetLayout = false;
@@ -264,6 +296,11 @@ void CaledonEditor::EditorSubsystem::Render()
 	{
 		ImGui::SetWindowFocus(SceneViewPanel::kWindowName);
 		m_shouldFocusSceneView = false;
+	}
+	if (m_shouldFocusGameView)
+	{
+		ImGui::SetWindowFocus(GamePanel::kWindowName);
+		m_shouldFocusGameView = false;
 	}
 
 	if (m_showHierarchy)
@@ -303,6 +340,11 @@ void CaledonEditor::EditorSubsystem::Render()
 	DrawDiscardPopup();
 	DrawSaveAsPopup();
 	DrawErrorPopup();
+
+	if (isTinted)
+	{
+		ImGui::PopStyleColor();
+	}
 
 	UpdateGameInput();
 	UpdateWindowTitle();
@@ -377,7 +419,7 @@ void CaledonEditor::EditorSubsystem::ConfirmDiscardChanges(std::function<void()>
 --------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestOpenScene(const CaledonEngine::AssetPath& path)
 {
-	if (path == m_pDocument->GetPath())
+	if (path == m_pDocument->GetPath() || IsPlaying())
 		return;
 
 	ConfirmDiscardChanges([this, path]
@@ -395,6 +437,9 @@ void CaledonEditor::EditorSubsystem::RequestOpenScene(const CaledonEngine::Asset
 -------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestNewScene()
 {
+	if (IsPlaying())
+		return;
+
 	ConfirmDiscardChanges([this]
 		{
 			m_pDocument->New();
@@ -407,6 +452,8 @@ void CaledonEditor::EditorSubsystem::RequestNewScene()
 ----------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestCloseProject()
 {
+	// Closing never waits on Play mode: it stops (the Play copy's changes go), then asks about the open Scene's
+	StopPlay();
 	ConfirmDiscardChanges([this]
 		{
 			m_returnToHub = true;
@@ -419,6 +466,8 @@ void CaledonEditor::EditorSubsystem::RequestCloseProject()
 -----------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::RequestExit()
 {
+	// Quitting is never refused: Play mode stops first (its changes go), then the usual unsaved changes prompt
+	StopPlay();
 	ConfirmDiscardChanges([this]
 		{
 			m_pContext->RequestQuit();
@@ -430,6 +479,9 @@ void CaledonEditor::EditorSubsystem::RequestExit()
 ----------------------------------------------------------------------------------*/
 bool CaledonEditor::EditorSubsystem::SaveScene()
 {
+	if (IsPlaying())
+		return false;
+
 	if (!m_pDocument->HasFile())
 	{
 		BeginSaveAs(nullptr);
@@ -452,6 +504,9 @@ bool CaledonEditor::EditorSubsystem::SaveScene()
 ---------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::BeginSaveAs(std::function<void()> afterSave)
 {
+	if (IsPlaying())
+		return;
+
 	const std::string name = m_pDocument->HasFile() ? m_pDocument->GetPath().GetStem() : std::string{ "New Scene" };
 	const std::size_t length = std::min(name.size(), kNameCapacity - 1);
 	std::memcpy(m_saveAsName, name.data(), length);
@@ -480,7 +535,11 @@ void CaledonEditor::EditorSubsystem::UpdateWindowTitle()
 	if (!m_pWindow || !m_pDocument)
 		return;
 
-	const std::string title = "Caledon Editor - " + m_project.GetName() + " - " + m_pDocument->GetDisplayName() + (m_pDocument->IsDirty() ? "*" : "");
+	std::string title = "Caledon Editor - " + m_project.GetName() + " - " + m_pDocument->GetDisplayName() + (m_pDocument->IsDirty() ? "*" : "");
+	if (IsPlaying())
+	{
+		title += (m_pContext->GetSimulationState() == CaledonEngine::SimulationState::Paused) ? " [Paused]" : " [Playing]";
+	}
 	if (title != m_windowTitle)
 	{
 		m_pWindow->SetTitle(title);
@@ -488,9 +547,9 @@ void CaledonEditor::EditorSubsystem::UpdateWindowTitle()
 	}
 }
 
-/*----------------------------------------------------------------------------
-| --- HandleShortcuts: Handles save, new Scene, undo, and redo shortcuts --- |
-----------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------------------------
+| --- HandleShortcuts: Handles the Play, Pause, and Step shortcuts, plus save, new Scene, undo, and redo while editing --- |
+--------------------------------------------------------------------------------------------------------------------------*/
 void CaledonEditor::EditorSubsystem::HandleShortcuts()
 {
 	if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
@@ -499,6 +558,27 @@ void CaledonEditor::EditorSubsystem::HandleShortcuts()
 	// While a text field is being typed in, Ctrl+Z and Ctrl+Y belong to the field; while any widget is held
 	// (a drag in progress), undoing would let the drag's command record an old value from before the undo
 	const bool isEditing = ImGui::GetIO().WantTextInput || ImGui::IsAnyItemActive();
+
+	// Play mode (Unity's shortcuts): Ctrl+P plays or stops, Ctrl+Shift+P pauses, Ctrl+Alt+P steps
+	if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_P, ImGuiInputFlags_RouteGlobal))
+	{
+		StepFrame();
+		return;
+	}
+	if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_P, ImGuiInputFlags_RouteGlobal))
+	{
+		TogglePause();
+		return;
+	}
+	if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_P, ImGuiInputFlags_RouteGlobal))
+	{
+		TogglePlay();
+		return;
+	}
+
+	// While playing, the scene file shortcuts and Undo/Redo do nothing
+	if (IsPlaying())
+		return;
 
 	if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, ImGuiInputFlags_RouteGlobal))
 	{
@@ -565,6 +645,125 @@ void CaledonEditor::EditorSubsystem::UpdateGameInput()
 	m_pInput->SetActionInputEnabled(isGameRunning && m_showGameView && m_pGamePanel->IsFocused());
 }
 
+/*------------------------------------------------------------------------------------------------------------
+| --- LoadPlayModeTint: Reads the Play mode tint from the editor settings (and writes the default there) --- |
+------------------------------------------------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::LoadPlayModeTint()
+{
+	using CaledonEngine::Json;
+
+	std::array<int, 4> tint = kDefaultPlayModeTint;
+	Json settings = EditorSettings::Load(m_project, kPlayModeSection);
+
+	bool isValid = false;
+	if (settings.is_object() && settings.contains("tint"))
+	{
+		const Json& value = settings["tint"];
+		isValid = value.is_array() && value.size() == 4;
+		for (std::size_t i = 0; isValid && i < 4; ++i)
+		{
+			isValid = value[i].is_number_integer() && value[i].get<int>() >= 0 && value[i].get<int>() <= 255;
+			if (isValid)
+				tint[i] = value[i].get<int>();
+		}
+	}
+
+	if (!isValid)
+	{
+		tint = kDefaultPlayModeTint;
+		if (!settings.is_object())
+			settings = Json::object();
+		settings["tint"] = Json::array({ tint[0], tint[1], tint[2], tint[3] });
+		EditorSettings::Save(m_project, kPlayModeSection, std::move(settings));
+	}
+
+	for (std::size_t i = 0; i < 4; ++i)
+	{
+		m_playModeTint[i] = static_cast<float>(tint[i]) / 255.0f;
+	}
+}
+
+/*--------------------------------------------------------------------------
+| --- IsPlaying: Returns whether Play mode is running (Play or Paused) --- |
+--------------------------------------------------------------------------*/
+bool CaledonEditor::EditorSubsystem::IsPlaying() const noexcept
+{
+	return m_pDocument && m_pDocument->IsPlaying();
+}
+
+/*------------------------------------------------------------------------------
+| --- StartPlay: Plays a copy of the open Scene and focuses the Game panel --- |
+------------------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::StartPlay()
+{
+	if (!m_pDocument || IsPlaying())
+		return;
+
+	std::string error;
+	if (!m_pDocument->BeginPlay(error))
+	{
+		ShowError(error);
+		return;
+	}
+
+	m_pContext->SetSimulationState(CaledonEngine::SimulationState::Play);
+	m_selection.Prune(m_pDocument->GetScene());
+	m_showGameView = true;
+	m_shouldFocusGameView = true;
+	CE_LOG(*m_pContext, CaledonEngine::LogLevel::Display, "Editor", "Playing '{}'", m_pDocument->GetDisplayName());
+}
+
+/*--------------------------------------------------------------------------------------
+| --- StopPlay: Destroys the Play copy, returns to Edit and focuses the Scene view --- |
+--------------------------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::StopPlay()
+{
+	if (!IsPlaying())
+		return;
+
+	m_pContext->SetSimulationState(CaledonEngine::SimulationState::Edit);
+	m_pDocument->EndPlay();
+	m_selection.Prune(m_pDocument->GetScene());
+	m_shouldFocusSceneView = true;
+	CE_LOG(*m_pContext, CaledonEngine::LogLevel::Display, "Editor", "Stopped playing '{}'", m_pDocument->GetDisplayName());
+}
+
+/*---------------------------------------------------
+| --- TogglePlay: Starts Play mode, or stops it --- |
+---------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::TogglePlay()
+{
+	if (IsPlaying())
+		StopPlay();
+	else
+		StartPlay();
+}
+
+/*------------------------------------------------------
+| --- TogglePause: Pauses Play mode, or resumes it --- |
+------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::TogglePause()
+{
+	using CaledonEngine::SimulationState;
+
+	if (!IsPlaying())
+		return;
+
+	const SimulationState state = m_pContext->GetSimulationState();
+	m_pContext->SetSimulationState(state == SimulationState::Paused ? SimulationState::Play : SimulationState::Paused);
+}
+
+/*---------------------------------------------------------------------
+| --- StepFrame: While paused, runs one fixed step and one Update --- |
+---------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::StepFrame()
+{
+	if (IsPlaying() && m_pContext->GetSimulationState() == CaledonEngine::SimulationState::Paused)
+	{
+		m_pContext->RequestStep();
+	}
+}
+
 /*---------------------------------------------------------------
 | --- DrawMainMenuBar: Draws the File, Edit, and View menus --- |
 ---------------------------------------------------------------*/
@@ -573,15 +772,26 @@ void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 	if (!ImGui::BeginMainMenuBar())
 		return;
 
+	const bool isPlaying = IsPlaying();
 	if (ImGui::BeginMenu("File"))
 	{
-		if (ImGui::MenuItem("New Scene", "Ctrl+N"))
+		// While playing, nothing may replace or save the open Scene (Close Project and Exit stop Play mode instead)
+		if (ImGui::MenuItem("New Scene", "Ctrl+N", false, !isPlaying))
 		{
 			RequestNewScene();
 		}
+		if (isPlaying)
+		{
+			ImGui::SetItemTooltip("%s", kStopPlayFirst);
+		}
 
 		const std::vector<CaledonEngine::AssetPath>& scenes = m_pProjectPanel->GetSceneFiles();
-		if (ImGui::BeginMenu("Open Scene", !scenes.empty()))
+		const bool isOpenMenuOpen = ImGui::BeginMenu("Open Scene", !scenes.empty() && !isPlaying);
+		if (isPlaying)
+		{
+			ImGui::SetItemTooltip("%s", kStopPlayFirst);
+		}
+		if (isOpenMenuOpen)
 		{
 			for (const CaledonEngine::AssetPath& scene : scenes)
 			{
@@ -596,13 +806,21 @@ void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 		}
 
 		ImGui::Separator();
-		if (ImGui::MenuItem("Save Scene", "Ctrl+S"))
+		if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, !isPlaying))
 		{
 			SaveScene();
 		}
-		if (ImGui::MenuItem("Save Scene As...", "Ctrl+Shift+S"))
+		if (isPlaying)
+		{
+			ImGui::SetItemTooltip("%s", kStopPlayFirst);
+		}
+		if (ImGui::MenuItem("Save Scene As...", "Ctrl+Shift+S", false, !isPlaying))
 		{
 			BeginSaveAs(nullptr);
+		}
+		if (isPlaying)
+		{
+			ImGui::SetItemTooltip("%s", kStopPlayFirst);
 		}
 
 		ImGui::Separator();
@@ -622,11 +840,12 @@ void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 		const CommandHistory& history = m_pDocument->GetHistory();
 		const std::string undoLabel = history.CanUndo() ? "Undo " + history.GetUndoName() : std::string{ "Undo" };
 		const std::string redoLabel = history.CanRedo() ? "Redo " + history.GetRedoName() : std::string{ "Redo" };
-		if (ImGui::MenuItem(undoLabel.c_str(), "Ctrl+Z", false, history.CanUndo()))
+		// Changes made while playing are never recorded, and the history belongs to the open Scene, so both wait for Stop
+		if (ImGui::MenuItem(undoLabel.c_str(), "Ctrl+Z", false, history.CanUndo() && !isPlaying))
 		{
 			m_pDocument->Undo();
 		}
-		if (ImGui::MenuItem(redoLabel.c_str(), "Ctrl+Y", false, history.CanRedo()))
+		if (ImGui::MenuItem(redoLabel.c_str(), "Ctrl+Y", false, history.CanRedo() && !isPlaying))
 		{
 			m_pDocument->Redo();
 		}
@@ -657,6 +876,136 @@ void CaledonEditor::EditorSubsystem::DrawMainMenuBar()
 	ImGui::TextDisabled("%s", projectName.c_str());
 
 	ImGui::EndMainMenuBar();
+}
+
+/*--------------------------------------------------------------------------------
+| --- DrawToolbar: Draws the Play, Pause and Step buttons under the menu bar --- |
+--------------------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::DrawToolbar()
+{
+	using CaledonEngine::SimulationState;
+
+	constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar;
+	if (!ImGui::BeginViewportSideBar("##Toolbar", ImGui::GetMainViewport(), ImGuiDir_Up, ImGui::GetFrameHeight(), kFlags))
+	{
+		ImGui::End();
+		return;
+	}
+
+	if (ImGui::BeginMenuBar())
+	{
+		const SimulationState state = m_pContext->GetSimulationState();
+		const bool isPlaying = IsPlaying();
+		const bool isPaused = isPlaying && state == SimulationState::Paused;
+
+		const float height = ImGui::GetFrameHeight();
+		const ImVec2 buttonSize(height * 1.6f, height);
+		const float spacing = ImGui::GetStyle().ItemSpacing.x;
+		ImGui::SetCursorPosX((ImGui::GetWindowWidth() - (buttonSize.x * 3.0f + spacing * 2.0f)) * 0.5f);
+
+		// One button: lit (the active Button color) when its mode is on, and its icon drawn over it
+		const auto drawButton = [&](const char* id, bool isLit, bool isEnabled, const char* tooltip, auto drawIcon) -> bool
+			{
+				if (isLit)
+					ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+				ImGui::BeginDisabled(!isEnabled);
+				const bool isPressed = ImGui::Button(id, buttonSize);
+				ImGui::EndDisabled();
+				if (isLit)
+					ImGui::PopStyleColor();
+
+				ImGui::SetItemTooltip("%s", tooltip);
+
+				const ImVec2 min = ImGui::GetItemRectMin();
+				const ImVec2 max = ImGui::GetItemRectMax();
+				const ImVec2 center((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f);
+				const ImU32 color = ImGui::GetColorU32(isEnabled ? ImGuiCol_Text : ImGuiCol_TextDisabled);
+				drawIcon(*ImGui::GetWindowDrawList(), center, height * 0.25f, color);
+				return isPressed;
+			};
+
+		const auto playIcon = [](ImDrawList& drawList, ImVec2 c, float r, ImU32 color)
+			{
+				drawList.AddTriangleFilled(ImVec2(c.x - r * 0.8f, c.y - r), ImVec2(c.x - r * 0.8f, c.y + r), ImVec2(c.x + r, c.y), color);
+			};
+		const auto stopIcon = [](ImDrawList& drawList, ImVec2 c, float r, ImU32 color)
+			{
+				drawList.AddRectFilled(ImVec2(c.x - r * 0.85f, c.y - r * 0.85f), ImVec2(c.x + r * 0.85f, c.y + r * 0.85f), color);
+			};
+		const auto pauseIcon = [](ImDrawList& drawList, ImVec2 c, float r, ImU32 color)
+			{
+				drawList.AddRectFilled(ImVec2(c.x - r * 0.8f, c.y - r), ImVec2(c.x - r * 0.25f, c.y + r), color);
+				drawList.AddRectFilled(ImVec2(c.x + r * 0.25f, c.y - r), ImVec2(c.x + r * 0.8f, c.y + r), color);
+			};
+		const auto stepIcon = [](ImDrawList& drawList, ImVec2 c, float r, ImU32 color)
+			{
+				drawList.AddRectFilled(ImVec2(c.x - r, c.y - r), ImVec2(c.x - r * 0.55f, c.y + r), color);
+				drawList.AddTriangleFilled(ImVec2(c.x - r * 0.25f, c.y - r), ImVec2(c.x - r * 0.25f, c.y + r), ImVec2(c.x + r, c.y), color);
+			};
+
+		bool isPlayPressed = false;
+		if (isPlaying)
+			isPlayPressed = drawButton("##Play", true, true, "Stop (Ctrl+P)", stopIcon);
+		else
+			isPlayPressed = drawButton("##Play", false, true, "Play (Ctrl+P)", playIcon);
+
+		const bool isPausePressed = drawButton("##Pause", isPaused, isPlaying, "Pause (Ctrl+Shift+P)", pauseIcon);
+		const bool isStepPressed = drawButton("##Step", false, isPaused, "Step one fixed update while paused (Ctrl+Alt+P)", stepIcon);
+
+		ImGui::EndMenuBar();
+
+		// Acted on after the bar is finished, since starting or stopping swaps the scene the panels show
+		if (isPlayPressed)		TogglePlay();
+		if (isPausePressed)		TogglePause();
+		if (isStepPressed)		StepFrame();
+	}
+	ImGui::End();
+}
+
+/*------------------------------------------------------------------------------------
+| --- DrawModuleBanner: Draws a banner when the game module is missing or failed --- |
+------------------------------------------------------------------------------------*/
+void CaledonEditor::EditorSubsystem::DrawModuleBanner()
+{
+	using namespace CaledonEngine;
+
+	if (m_isModuleBannerDismissed || m_pModule == nullptr)
+		return;
+
+	const ModuleStatus status = m_pModule->GetStatus();
+	if (status != ModuleStatus::Missing && status != ModuleStatus::Failed)
+		return;
+
+	const ImVec4 background = (status == ModuleStatus::Missing) ? ImVec4(0.55f, 0.42f, 0.10f, 1.0f) : ImVec4(0.55f, 0.16f, 0.16f, 1.0f);
+	const float height = ImGui::GetFrameHeight();
+
+	ImGui::PushStyleColor(ImGuiCol_MenuBarBg, background);
+	constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar;
+	if (ImGui::BeginViewportSideBar("##ModuleBanner", ImGui::GetMainViewport(), ImGuiDir_Up, height, kFlags))
+	{
+		if (ImGui::BeginMenuBar())
+		{
+			const ModuleFailure& failure = m_pModule->GetFailureReason();
+			ImGui::Text("Game module %s:", ToString(status));
+			ImGui::SameLine();
+			ImGui::TextUnformatted(failure.message.c_str());
+			if (ImGui::IsItemHovered())
+			{
+				ImGui::SetTooltip("Path: %s\nOS error: %lu\nIts Components show as missing and are saved unchanged.\nFix the module and reopen the project to load them.",
+					failure.path.c_str(), failure.osErrorCode);
+			}
+
+			const float buttonWidth = ImGui::CalcTextSize("Dismiss").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+			ImGui::SameLine(ImGui::GetWindowWidth() - buttonWidth - ImGui::GetStyle().ItemSpacing.x);
+			if (ImGui::SmallButton("Dismiss"))
+			{
+				m_isModuleBannerDismissed = true;
+			}
+			ImGui::EndMenuBar();
+		}
+	}
+	ImGui::End();
+	ImGui::PopStyleColor();
 }
 
 /*------------------------------------------------------------
@@ -802,50 +1151,4 @@ void CaledonEditor::EditorSubsystem::DrawErrorPopup()
 		ImGui::CloseCurrentPopup();
 	}
 	ImGui::EndPopup();
-}
-
-/*------------------------------------------------------------------------------------
-| --- DrawModuleBanner: Draws a banner when the game module is missing or failed --- |
-------------------------------------------------------------------------------------*/
-void CaledonEditor::EditorSubsystem::DrawModuleBanner()
-{
-	using namespace CaledonEngine;
-
-	if (m_isModuleBannerDismissed || m_pModule == nullptr)
-		return;
-
-	const ModuleStatus status = m_pModule->GetStatus();
-	if (status != ModuleStatus::Missing && status != ModuleStatus::Failed)
-		return;
-
-	const ImVec4 background = (status == ModuleStatus::Missing) ? ImVec4(0.55f, 0.42f, 0.10f, 1.0f) : ImVec4(0.55f, 0.16f, 0.16f, 1.0f);
-	const float height = ImGui::GetFrameHeight();
-
-	ImGui::PushStyleColor(ImGuiCol_MenuBarBg, background);
-	constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar;
-	if (ImGui::BeginViewportSideBar("##ModuleBanner", ImGui::GetMainViewport(), ImGuiDir_Up, height, kFlags))
-	{
-		if (ImGui::BeginMenuBar())
-		{
-			const ModuleFailure& failure = m_pModule->GetFailureReason();
-			ImGui::Text("Game module %s:", ToString(status));
-			ImGui::SameLine();
-			ImGui::TextUnformatted(failure.message.c_str());
-			if (ImGui::IsItemHovered())
-			{
-				ImGui::SetTooltip("Path: %s\nOS error: %lu\nIts Components show as missing and are saved unchanged.\nFix the module and reopen the project to load them.",
-					failure.path.c_str(), failure.osErrorCode);
-			}
-
-			const float buttonWidth = ImGui::CalcTextSize("Dismiss").x + ImGui::GetStyle().FramePadding.x * 2.0f;
-			ImGui::SameLine(ImGui::GetWindowWidth() - buttonWidth - ImGui::GetStyle().ItemSpacing.x);
-			if (ImGui::SmallButton("Dismiss"))
-			{
-				m_isModuleBannerDismissed = true;
-			}
-			ImGui::EndMenuBar();
-		}
-	}
-	ImGui::End();
-	ImGui::PopStyleColor();
 }

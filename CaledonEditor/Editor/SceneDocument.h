@@ -41,6 +41,12 @@ namespace CaledonEditor
 	|	and checks whether the open Scene's file still exists, retaining the in-memory Scene if its
 	|	file is removed. Reports warnings through the optional LoggingSubsystem and leaves unsaved
 	|	change prompts and other user interface responsibilities to the EditorSubsystem.
+	|
+	|	Play mode: BeginPlay copies the open Scene (through its JSON, keeping every ID) into a Play
+	|	copy that becomes the current Scene, with its own PhysicsScene2D; EndPlay destroys the copy
+	|	and makes the open Scene current again, untouched. While playing, GetScene returns the copy,
+	|	commands apply to it without being recorded, nothing marks the Scene dirty, Undo and Redo do
+	|	nothing, and Open, Save and Save As refuse.
 	--------------------------------------------------------------------------------------------------*/
 	class SceneDocument
 	{
@@ -50,6 +56,7 @@ namespace CaledonEditor
 		const CaledonEngine::ComponentRegistry& m_registry;																	// Registry for creating and describing Components
 		CaledonEngine::LoggingSubsystem* m_pLogging;																		// Logger for warnings, or nullptr
 		CaledonEngine::Scene* m_pScene;																						// Open Scene, owned by the SceneSubsystem
+		CaledonEngine::Scene* m_pPlayScene;																					// Play mode's copy of the open Scene, owned by the SceneSubsystem (nullptr outside Play mode)
 		CaledonEngine::AssetPath m_path;																					// Open Scene's file, or empty if unsaved
 		CommandHistory m_history;																							// Undo and redo history
 		bool m_hasReportedMissingFile;																						// Whether a missing file has already been reported
@@ -74,7 +81,12 @@ namespace CaledonEditor
 		bool SaveAs(const CaledonEngine::AssetPath& path, std::string& outError);											// Saves the Scene to a new file
 		bool CreateSceneFile(const CaledonEngine::AssetPath& path, std::string& outError) const;							// Writes a new Scene file without opening it
 
-		CaledonEngine::Scene* GetScene() const noexcept;																	// Returns the open Scene
+		CaledonEngine::Scene* GetScene() const noexcept;																	// Returns the Scene the panels show and edit: the Play copy while playing, else the open Scene
+		CaledonEngine::Scene* GetEditScene() const noexcept;																// Returns the open Scene (the one saved), even while playing
+
+		bool BeginPlay(std::string& outError);																				// Copies the open Scene into a Play copy and makes the copy current
+		void EndPlay();																										// Destroys the Play copy and makes the open Scene current again
+		bool IsPlaying() const noexcept;																					// Returns whether a Play copy exists
 		const CaledonEngine::AssetPath& GetPath() const noexcept;															// Returns the open Scene's file
 		bool HasFile() const noexcept;																						// Returns whether the Scene has a file
 		std::string GetDisplayName() const;																					// Returns the Scene's file name, or Untitled

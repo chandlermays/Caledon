@@ -746,7 +746,7 @@ void CaledonEditor::ProjectPanel::DrawItemContextMenu(const Entry& entry)
 
 	if (entry.isFolder || isScene)
 	{
-		if (ImGui::MenuItem("Open", "Enter"))
+		if (ImGui::MenuItem("Open", "Enter", false, entry.isFolder || !m_document.IsPlaying()))
 		{
 			const Entry copy{ path, entry.name, entry.isFolder, {} };
 			m_pendingAction = [this, copy] { Activate(copy); };
@@ -775,13 +775,19 @@ void CaledonEditor::ProjectPanel::DrawItemContextMenu(const Entry& entry)
 		ImGui::Separator();
 	}
 
+	// The open Scene (or a folder holding it) keeps its place while Play mode runs it; duplicating it is fine
+	const bool isLocked = IsLockedByPlay(path);
 	ImGui::BeginDisabled(isRoot);
-	if (ImGui::MenuItem("Rename", "F2"))
+	if (ImGui::MenuItem("Rename", "F2", false, !isLocked))
 		m_pendingAction = [this, path] { StartRename(path); };
+	if (isLocked)
+		ImGui::SetItemTooltip("Stop Play mode first");
 	if (ImGui::MenuItem("Duplicate", "Ctrl+D"))
 		m_pendingAction = [this, path] { DoDuplicate(path); };
-	if (ImGui::MenuItem("Delete", "Del"))
+	if (ImGui::MenuItem("Delete", "Del", false, !isLocked))
 		m_pendingAction = [this, path] { DoDelete(path); };
+	if (isLocked)
+		ImGui::SetItemTooltip("Stop Play mode first");
 	ImGui::EndDisabled();
 
 	ImGui::Separator();
@@ -916,8 +922,34 @@ void CaledonEditor::ProjectPanel::Activate(const Entry& entry)
 	}
 	else if (entry.path.HasExtension(".scene") && m_openScene)
 	{
+		if (m_document.IsPlaying())
+		{
+			SetStatus("Stop Play mode first to open another scene", true);
+			return;
+		}
 		m_openScene(entry.path);
 	}
+}
+
+/*-------------------------------------------------------------------------------------------------------------------
+| --- IsLockedByPlay: Checks if Play mode is running the open Scene and the item is it (or a folder holding it) --- |
+-------------------------------------------------------------------------------------------------------------------*/
+bool CaledonEditor::ProjectPanel::IsLockedByPlay(const AssetPath& item) const
+{
+	const AssetPath& openScene = m_document.GetPath();
+	return m_document.IsPlaying() && !openScene.IsEmpty() && openScene.IsSameOrUnder(item);
+}
+
+/*----------------------------------------------------------------------------------------------------------------
+| --- RefuseIfLockedByPlay: Shows why a locked item can't be renamed, moved or deleted; true if it is locked --- |
+----------------------------------------------------------------------------------------------------------------*/
+bool CaledonEditor::ProjectPanel::RefuseIfLockedByPlay(const AssetPath& item)
+{
+	if (!IsLockedByPlay(item))
+		return false;
+
+	SetStatus("Stop Play mode first: '" + item.GetString() + "' holds the scene that is playing", true);
+	return true;
 }
 
 /*---------------------------------------------------------
@@ -926,7 +958,7 @@ void CaledonEditor::ProjectPanel::Activate(const Entry& entry)
 void CaledonEditor::ProjectPanel::StartRename(const AssetPath& path)
 {
 	const Entry* pEntry = Find(path);
-	if (!pEntry || path == m_root.path)
+	if (!pEntry || path == m_root.path || RefuseIfLockedByPlay(path))
 		return;
 
 	const std::string name = pEntry->isFolder ? pEntry->name : path.GetStem();
@@ -970,6 +1002,10 @@ void CaledonEditor::ProjectPanel::CommitRename()
 -----------------------------------------------------------------------------------*/
 void CaledonEditor::ProjectPanel::ApplyMove(const AssetPath& from, const AssetPath& to, const char* verb)
 {
+	// A rename typed before Play started still can't move the file being played
+	if (RefuseIfLockedByPlay(from))
+		return;
+
 	std::string error;
 	if (!FileOperations::Rename(m_project.Resolve(from), m_project.Resolve(to), error))
 	{
@@ -1016,7 +1052,7 @@ void CaledonEditor::ProjectPanel::ApplyMove(const AssetPath& from, const AssetPa
 ---------------------------------------------*/
 void CaledonEditor::ProjectPanel::DoMove(const AssetPath& item, const AssetPath& folder)
 {
-	if (item == m_root.path || item.GetParent() == folder)
+	if (item == m_root.path || item.GetParent() == folder || RefuseIfLockedByPlay(item))
 		return;
 
 	if (folder.IsSameOrUnder(item))
@@ -1056,7 +1092,7 @@ void CaledonEditor::ProjectPanel::DoDuplicate(const AssetPath& item)
 ----------------------------------------------------*/
 void CaledonEditor::ProjectPanel::DoDelete(const AssetPath& item)
 {
-	if (item == m_root.path)
+	if (item == m_root.path || RefuseIfLockedByPlay(item))
 		return;
 
 	std::string error;

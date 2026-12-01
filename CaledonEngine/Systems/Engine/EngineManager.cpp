@@ -144,7 +144,19 @@ void CaledonEngine::EngineManager::Run()
 			}
 		}
 
-		Update(deltaTime);
+		// A Paused step: one fixed step and one Update of exactly the fixed timestep, as if Play ran for it
+		const bool isStepping = m_context.ConsumeStepRequest();
+		if (isStepping)
+		{
+			m_context.SetStepping(true);
+			if (fixedDeltaTime > 0.0f)
+			{
+				FixedUpdate(fixedDeltaTime);
+			}
+		}
+
+		Update(isStepping && fixedDeltaTime > 0.0f ? fixedDeltaTime : deltaTime);
+		m_context.SetStepping(false);
 		Render();
 
 		++frameCount;

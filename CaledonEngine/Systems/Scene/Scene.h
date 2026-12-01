@@ -27,7 +27,8 @@ namespace CaledonEngine
 	|	Owns the root GameObjects and their hierarchies, manages Scene state and metadata, and
 	|	coordinates initialization and per-frame updates. Defers GameObject additions, destruction,
 	|	and Component removal while updating, then processes those changes through an end-of-frame
-	|	flush. Provides access to the Scene's PhysicsScene2D, optional gravity override, and
+	|	flush. Owns its own PhysicsScene2D when the SceneSubsystem gives it one, so its bodies only
+	|	meet each other. Provides access to the Scene's PhysicsScene2D, optional gravity override, and
 	|	GameObjects through hierarchy queries and lookup methods.
 	--------------------------------------------------------------------------------------------------*/
 	class Scene
@@ -40,6 +41,7 @@ namespace CaledonEngine
 		bool m_isLoaded;																							// Whether this Scene has completed loading and objects have been initialized/enabled
 		std::string m_filePath;																						// The file path this Scene was loaded from
 		PhysicsScene2D* m_pPhysicsScene2D;																			// The PhyicsScene2D this Scene's physics components registers with
+		std::unique_ptr<PhysicsScene2D> m_pOwnedPhysicsScene2D;														// The PhysicsScene2D this Scene owns (destroyed after its GameObjects; see the destructor)
 		std::optional<Vector2f> m_gravityOverride;																	// This Scene's gravity, when it replaces the project's (saved in the scene file)
 
 		/*--------------------------------------------------------------------------------------------------
@@ -103,6 +105,7 @@ namespace CaledonEngine
 
 		PhysicsScene2D* GetPhysicsScene2D() const noexcept;															// Returns the PhysicsScene2D this Scene's physics components use
 		void SetPhysicsScene2D(PhysicsScene2D* pPhysicsScene);														// Sets the PhysicsScene2D this Scene's physics components use
+		void AdoptPhysicsScene2D(std::unique_ptr<PhysicsScene2D> pPhysicsScene);									// Takes ownership of a PhysicsScene2D and uses it (before Initialize)
 
 		GameObject* AddGameObject(std::unique_ptr<GameObject> pGameObject, GameObject* pParent = nullptr);			// Adds a GameObject (queued while updating; initialized if the Scene is loaded)
 		void FlushPendingChanges();																					// Adds the queued GameObjects, then destroys the marked Components and GameObjects

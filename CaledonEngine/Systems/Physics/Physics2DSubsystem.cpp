@@ -17,6 +17,8 @@ namespace
 	}
 }
 
+
+
 /*-----------------------------------
 | --- Public Method Definitions --- |
 -----------------------------------*/
@@ -26,6 +28,7 @@ namespace
 CaledonEngine::Physics2DSubsystem::Physics2DSubsystem()
 	: m_settings{ }
 	, m_defaultScene{ m_settings }
+	, m_pActiveScene{ nullptr }
 	, m_pContext{ nullptr }
 { }
 
@@ -51,13 +54,14 @@ bool CaledonEngine::Physics2DSubsystem::Initialize(EngineContext& context)
 -------------------------------------------------------------------------------*/
 void CaledonEngine::Physics2DSubsystem::Shutdown() noexcept
 {
+	m_pActiveScene = nullptr;
 	m_defaultScene.Invalidate();
 	m_pContext = nullptr;
 }
 
-/*-----------------------------------------------------------------------------------------------------------------------
-| --- Update: Updates the Physics2DSubsystem and its default PhysicsScene2D if the simulation mode is set to Update --- |
------------------------------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------------------
+| --- Update: Updates the Physics2DSubsystem and its active PhysicsScene2D if the simulation mode is set to Update --- |
+----------------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::Physics2DSubsystem::Update(float deltaTime)
 {
 	// FixedUpdate is only called in Play; Update runs in every state, so it checks for itself
@@ -65,36 +69,52 @@ void CaledonEngine::Physics2DSubsystem::Update(float deltaTime)
 	if (!isSimulating)
 	{
 		// Edit and Paused: nothing steps, but the physics world follows the Editor's changes
-		m_defaultScene.SyncEditMode();
+		GetActivePhysicsScene().SyncEditMode();
 		return;
 	}
 
 	if (m_settings.simulationMode == SimulationMode2D::Update)
 	{
 		// Step the simulation once per frame when the simulation mode is == Update
-		m_defaultScene.Simulate(deltaTime, m_settings.simulationLayers);
+		GetActivePhysicsScene().Simulate(deltaTime, m_settings.simulationLayers);
 	}
 }
 
-/*---------------------------------------------------------------------------------------------------------------------------------
-| --- FixedUpdate: Updates the Physics2DSubsystem and its default PhysicsScene2D if the simulation mode is set to FixedUpdate --- |
----------------------------------------------------------------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------------------------------
+| --- FixedUpdate: Updates the Physics2DSubsystem and its active PhysicsScene2D if the simulation mode is set to FixedUpdate --- |
+--------------------------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::Physics2DSubsystem::FixedUpdate(float fixedDeltaTime)
 {
 	if (m_settings.simulationMode == SimulationMode2D::FixedUpdate)
 	{
 		// Step the simulation once per fixed update when the simulation mode is == FixedUpdate
-		m_defaultScene.Simulate(fixedDeltaTime, m_settings.simulationLayers);
+		GetActivePhysicsScene().Simulate(fixedDeltaTime, m_settings.simulationLayers);
 	}
 }
 
-/*-------------------------------------------------------------------------------------------------------------------------
-| --- SetSettings: Sets the physics settings for the Physics2DSubsystem and its default PhysicsScene2D (write access) --- |
--------------------------------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------------------------------
+| --- SetSettings: Sets the physics settings for the Physics2DSubsystem and its active PhysicsScene2D (write access) --- |
+------------------------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::Physics2DSubsystem::SetSettings(const Physics2DSettings& settings)
 {
 	m_settings = settings;
-	m_defaultScene.WakeAllBodies();		// Update the bodies of the new settings configuration
+	GetActivePhysicsScene().WakeAllBodies();		// Update the bodies of the new settings configuration
+}
+
+/*----------------------------------------------------------------------------------------------------------------------
+| --- SetActivePhysicsScene: Makes a PhysicsScene2D the one that steps and answers queries (nullptr = the default) --- |
+----------------------------------------------------------------------------------------------------------------------*/
+void CaledonEngine::Physics2DSubsystem::SetActivePhysicsScene(PhysicsScene2D* pPhysicsScene) noexcept
+{
+	m_pActiveScene = pPhysicsScene;
+}
+
+/*---------------------------------------------------------------------------------
+| --- CreatePhysicsScene: Creates a PhysicsScene2D that shares these settings --- |
+---------------------------------------------------------------------------------*/
+std::unique_ptr<CaledonEngine::PhysicsScene2D> CaledonEngine::Physics2DSubsystem::CreatePhysicsScene()
+{
+	return std::make_unique<PhysicsScene2D>(m_settings);
 }
 
 /*----------------------------------------------------------------------------------
@@ -103,7 +123,7 @@ void CaledonEngine::Physics2DSubsystem::SetSettings(const Physics2DSettings& set
 void CaledonEngine::Physics2DSubsystem::SetGravity(const Vector2f& gravity)
 {
 	m_settings.gravity = gravity;
-	m_defaultScene.WakeAllBodies();		// A sleeping body would otherwise ignore the updated gravity
+	GetActivePhysicsScene().WakeAllBodies();		// A sleeping body would otherwise ignore the updated gravity
 }
 
 /*------------------------------------------------------------------------------------------------------------------------
@@ -146,7 +166,7 @@ void CaledonEngine::Physics2DSubsystem::SetMinSubStepFPS(float fps)
 -----------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Physics2DSubsystem::GetIgnoreCollision(const Collider2D* pCollider1, const Collider2D* pCollider2) const
 {
-	return m_defaultScene.GetIgnoreCollision(pCollider1, pCollider2);
+	return GetActivePhysicsScene().GetIgnoreCollision(pCollider1, pCollider2);
 }
 
 /*--------------------------------------------------------------------------------------------
@@ -154,7 +174,7 @@ bool CaledonEngine::Physics2DSubsystem::GetIgnoreCollision(const Collider2D* pCo
 --------------------------------------------------------------------------------------------*/
 void CaledonEngine::Physics2DSubsystem::SetIgnoreCollision(Collider2D* pCollider1, Collider2D* pCollider2, bool ignore)
 {
-	m_defaultScene.SetIgnoreCollision(pCollider1, pCollider2, ignore);
+	GetActivePhysicsScene().SetIgnoreCollision(pCollider1, pCollider2, ignore);
 }
 
 /*------------------------------------------------------------------------------------------------------------
@@ -227,7 +247,7 @@ void CaledonEngine::Physics2DSubsystem::SetLayerCollisionMask(int layer, int lay
 --------------------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::GetContacts(const Collider2D* pCollider, const ContactFilter2D& contactFilter, std::span<ContactPoint2D> contacts) const
 {
-	return m_defaultScene.GetContacts(pCollider, contactFilter, contacts);
+	return GetActivePhysicsScene().GetContacts(pCollider, contactFilter, contacts);
 }
 
 /*------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -235,7 +255,7 @@ int CaledonEngine::Physics2DSubsystem::GetContacts(const Collider2D* pCollider, 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::GetContactColliders(const Collider2D* pCollider, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const
 {
-	return m_defaultScene.GetContactColliders(pCollider, contactFilter, results);
+	return GetActivePhysicsScene().GetContactColliders(pCollider, contactFilter, results);
 }
 
 /*-----------------------------------------------------------------------------------------------
@@ -243,7 +263,7 @@ int CaledonEngine::Physics2DSubsystem::GetContactColliders(const Collider2D* pCo
 -----------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Physics2DSubsystem::IsTouching(const Collider2D* pCollider1, const Collider2D* pCollider2) const
 {
-	return m_defaultScene.IsTouching(pCollider1, pCollider2);
+	return GetActivePhysicsScene().IsTouching(pCollider1, pCollider2);
 }
 
 /*---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -251,7 +271,7 @@ bool CaledonEngine::Physics2DSubsystem::IsTouching(const Collider2D* pCollider1,
 ---------------------------------------------------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Physics2DSubsystem::IsTouching(const Collider2D* pCollider, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.IsTouching(pCollider, contactFilter);
+	return GetActivePhysicsScene().IsTouching(pCollider, contactFilter);
 }
 
 /*--------------------------------------------------------------------------------------------------
@@ -259,7 +279,7 @@ bool CaledonEngine::Physics2DSubsystem::IsTouching(const Collider2D* pCollider, 
 --------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::Physics2DSubsystem::IsTouching(const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.IsTouching(contactFilter);
+	return GetActivePhysicsScene().IsTouching(contactFilter);
 }
 
 /*----------------------------------------------------------------------------------------------------------------------------
@@ -272,7 +292,7 @@ bool CaledonEngine::Physics2DSubsystem::IsTouchingLayers(const Collider2D* pColl
 
 	ContactFilter2D filter = ContactFilter2D::NoFilter();
 	filter.SetLayerMask(layerMask);
-	return m_defaultScene.IsTouching(pCollider, filter);
+	return GetActivePhysicsScene().IsTouching(pCollider, filter);
 }
 
 /*--------------------------------------------------------------------------------------------------------------
@@ -280,7 +300,7 @@ bool CaledonEngine::Physics2DSubsystem::IsTouchingLayers(const Collider2D* pColl
 --------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::BoxCast(const Vector2f& origin, const Vector2f& size, float angle, const Vector2f& direction, const ContactFilter2D& contactFilter, float distance) const
 {
-	return m_defaultScene.BoxCast(origin, size, angle, direction, contactFilter, distance);
+	return GetActivePhysicsScene().BoxCast(origin, size, angle, direction, contactFilter, distance);
 }
 
 /*--------------------------------------------------------------------------------------------------------------
@@ -288,7 +308,7 @@ std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Box
 --------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::BoxCast(const Vector2f& origin, const Vector2f& size, float angle, const Vector2f& direction, const ContactFilter2D& contactFilter, std::span<ColliderHit2D> results, float distance) const
 {
-	return m_defaultScene.BoxCast(origin, size, angle, direction, contactFilter, results, distance);
+	return GetActivePhysicsScene().BoxCast(origin, size, angle, direction, contactFilter, results, distance);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------
@@ -296,7 +316,7 @@ int CaledonEngine::Physics2DSubsystem::BoxCast(const Vector2f& origin, const Vec
 -------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::BoxCastAll(const Vector2f& origin, const Vector2f& size, float angle, const Vector2f& direction, float distance, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.BoxCastAll(origin, size, angle, direction, distance, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().BoxCastAll(origin, size, angle, direction, distance, layerMask, minDepth, maxDepth);
 }
 
 /*----------------------------------------------------------------------------------------------------------------------
@@ -304,7 +324,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::BoxCa
 ----------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::CapsuleCast(const Vector2f& origin, const Vector2f& size, CapsuleDirection2D capsuleDirection, float angle, const Vector2f& direction, const ContactFilter2D& contactFilter, float distance) const
 {
-	return m_defaultScene.CapsuleCast(origin, size, capsuleDirection, angle, direction, contactFilter, distance);
+	return GetActivePhysicsScene().CapsuleCast(origin, size, capsuleDirection, angle, direction, contactFilter, distance);
 }
 
 /*----------------------------------------------------------------------------------------------------------------------
@@ -312,7 +332,7 @@ std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Cap
 ----------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::CapsuleCast(const Vector2f& origin, const Vector2f& size, CapsuleDirection2D capsuleDirection, float angle, const Vector2f& direction, const ContactFilter2D& contactFilter, std::span<ColliderHit2D> results, float distance) const
 {
-	return m_defaultScene.CapsuleCast(origin, size, capsuleDirection, angle, direction, contactFilter, results, distance);
+	return GetActivePhysicsScene().CapsuleCast(origin, size, capsuleDirection, angle, direction, contactFilter, results, distance);
 }
 
 /*---------------------------------------------------------------------------------------------------------------------------
@@ -320,7 +340,7 @@ int CaledonEngine::Physics2DSubsystem::CapsuleCast(const Vector2f& origin, const
 ---------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::CapsuleCastAll(const Vector2f& origin, const Vector2f& size, CapsuleDirection2D capsuleDirection, float angle, const Vector2f& direction, float distance, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.CapsuleCastAll(origin, size, capsuleDirection, angle, direction, distance, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().CapsuleCastAll(origin, size, capsuleDirection, angle, direction, distance, layerMask, minDepth, maxDepth);
 }
 
 /*--------------------------------------------------------------------------------------------------------------------
@@ -328,7 +348,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Capsu
 --------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::CircleCast(const Vector2f& origin, float radius, const Vector2f& direction, const ContactFilter2D& contactFilter, float distance) const
 {
-	return m_defaultScene.CircleCast(origin, radius, direction, contactFilter, distance);
+	return GetActivePhysicsScene().CircleCast(origin, radius, direction, contactFilter, distance);
 }
 
 /*--------------------------------------------------------------------------------------------------------------------
@@ -336,7 +356,7 @@ std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Cir
 --------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::CircleCast(const Vector2f& origin, float radius, const Vector2f& direction, const ContactFilter2D& contactFilter, std::span<ColliderHit2D> results, float distance) const
 {
-	return m_defaultScene.CircleCast(origin, radius, direction, contactFilter, results, distance);
+	return GetActivePhysicsScene().CircleCast(origin, radius, direction, contactFilter, results, distance);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------------
@@ -344,7 +364,7 @@ int CaledonEngine::Physics2DSubsystem::CircleCast(const Vector2f& origin, float 
 -------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::CircleCastAll(const Vector2f& origin, float radius, const Vector2f& direction, float distance, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.CircleCastAll(origin, radius, direction, distance, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().CircleCastAll(origin, radius, direction, distance, layerMask, minDepth, maxDepth);
 }
 
 /*--------------------------------------------------------------------------------------------------------------
@@ -352,7 +372,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Circl
 --------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Raycast(const Vector2f& origin, const Vector2f& direction, const ContactFilter2D& contactFilter, float distance) const
 {
-	return m_defaultScene.Raycast(origin, direction, contactFilter, distance);
+	return GetActivePhysicsScene().Raycast(origin, direction, contactFilter, distance);
 }
 
 /*--------------------------------------------------------------------------------------------------------------
@@ -360,7 +380,7 @@ std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Ray
 --------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::Raycast(const Vector2f& origin, const Vector2f& direction, const ContactFilter2D& contactFilter, std::span<ColliderHit2D> results, float distance) const
 {
-	return m_defaultScene.Raycast(origin, direction, contactFilter, results, distance);
+	return GetActivePhysicsScene().Raycast(origin, direction, contactFilter, results, distance);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------
@@ -368,7 +388,7 @@ int CaledonEngine::Physics2DSubsystem::Raycast(const Vector2f& origin, const Vec
 -------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::RaycastAll(const Vector2f& origin, const Vector2f& direction, float distance, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.RaycastAll(origin, direction, distance, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().RaycastAll(origin, direction, distance, layerMask, minDepth, maxDepth);
 }
 
 /*------------------------------------------------------------------------------------------------------------------------
@@ -376,7 +396,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Rayca
 ------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Linecast(const Vector2f& start, const Vector2f& end, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.Linecast(start, end, contactFilter);
+	return GetActivePhysicsScene().Linecast(start, end, contactFilter);
 }
 
 /*------------------------------------------------------------------------------------------------------------------------
@@ -384,7 +404,7 @@ std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Lin
 ------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::Linecast(const Vector2f& start, const Vector2f& end, const ContactFilter2D& contactFilter, std::span<ColliderHit2D> results) const
 {
-	return m_defaultScene.Linecast(start, end, contactFilter, results);
+	return GetActivePhysicsScene().Linecast(start, end, contactFilter, results);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------------
@@ -392,7 +412,7 @@ int CaledonEngine::Physics2DSubsystem::Linecast(const Vector2f& start, const Vec
 -----------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::LinecastAll(const Vector2f& start, const Vector2f& end, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.LinecastAll(start, end, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().LinecastAll(start, end, layerMask, minDepth, maxDepth);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------------
@@ -400,7 +420,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Linec
 -------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapArea(const Vector2f& pointA, const Vector2f& pointB, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.OverlapArea(pointA, pointB, contactFilter);
+	return GetActivePhysicsScene().OverlapArea(pointA, pointB, contactFilter);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------------
@@ -408,7 +428,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::OverlapArea(const Vector2f& pointA, const Vector2f& pointB, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const
 {
-	return m_defaultScene.OverlapArea(pointA, pointB, contactFilter, results);
+	return GetActivePhysicsScene().OverlapArea(pointA, pointB, contactFilter, results);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------------
@@ -416,7 +436,7 @@ int CaledonEngine::Physics2DSubsystem::OverlapArea(const Vector2f& pointA, const
 -----------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapAreaAll(const Vector2f& pointA, const Vector2f& pointB, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.OverlapAreaAll(pointA, pointB, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().OverlapAreaAll(pointA, pointB, layerMask, minDepth, maxDepth);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------
@@ -424,7 +444,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -----------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapBox(const Vector2f& point, const Vector2f& size, float angle, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.OverlapBox(point, size, angle, contactFilter);
+	return GetActivePhysicsScene().OverlapBox(point, size, angle, contactFilter);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------
@@ -432,7 +452,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -----------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::OverlapBox(const Vector2f& point, const Vector2f& size, float angle, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const
 {
-	return m_defaultScene.OverlapBox(point, size, angle, contactFilter, results);
+	return GetActivePhysicsScene().OverlapBox(point, size, angle, contactFilter, results);
 }
 
 /*---------------------------------------------------------------------------------------------------------------------------
@@ -440,7 +460,7 @@ int CaledonEngine::Physics2DSubsystem::OverlapBox(const Vector2f& point, const V
 ---------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapBoxAll(const Vector2f& point, const Vector2f& size, float angle, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.OverlapBoxAll(point, size, angle, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().OverlapBoxAll(point, size, angle, layerMask, minDepth, maxDepth);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------------------
@@ -448,7 +468,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -------------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapCapsule(const Vector2f& point, const Vector2f& size, CapsuleDirection2D capsuleDirection, float angle, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.OverlapCapsule(point, size, capsuleDirection, angle, contactFilter);
+	return GetActivePhysicsScene().OverlapCapsule(point, size, capsuleDirection, angle, contactFilter);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------------------
@@ -456,7 +476,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -------------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::OverlapCapsule(const Vector2f& point, const Vector2f& size, CapsuleDirection2D capsuleDirection, float angle, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const
 {
-	return m_defaultScene.OverlapCapsule(point, size, capsuleDirection, angle, contactFilter, results);
+	return GetActivePhysicsScene().OverlapCapsule(point, size, capsuleDirection, angle, contactFilter, results);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------------------
@@ -464,7 +484,7 @@ int CaledonEngine::Physics2DSubsystem::OverlapCapsule(const Vector2f& point, con
 -----------------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapCapsuleAll(const Vector2f& point, const Vector2f& size, CapsuleDirection2D capsuleDirection, float angle, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.OverlapCapsuleAll(point, size, capsuleDirection, angle, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().OverlapCapsuleAll(point, size, capsuleDirection, angle, layerMask, minDepth, maxDepth);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------------
@@ -472,7 +492,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -----------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapCircle(const Vector2f& point, float radius, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.OverlapCircle(point, radius, contactFilter);
+	return GetActivePhysicsScene().OverlapCircle(point, radius, contactFilter);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------------
@@ -480,7 +500,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -----------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::OverlapCircle(const Vector2f& point, float radius, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const
 {
-	return m_defaultScene.OverlapCircle(point, radius, contactFilter, results);
+	return GetActivePhysicsScene().OverlapCircle(point, radius, contactFilter, results);
 }
 
 /*---------------------------------------------------------------------------------------------------------------------------------
@@ -488,7 +508,7 @@ int CaledonEngine::Physics2DSubsystem::OverlapCircle(const Vector2f& point, floa
 ---------------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapCircleAll(const Vector2f& point, float radius, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.OverlapCircleAll(point, radius, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().OverlapCircleAll(point, radius, layerMask, minDepth, maxDepth);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------------------
@@ -496,7 +516,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -----------------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapCollider(const Collider2D* pCollider, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.OverlapCollider(pCollider, contactFilter);
+	return GetActivePhysicsScene().OverlapCollider(pCollider, contactFilter);
 }
 
 /*-----------------------------------------------------------------------------------------------------------------------------------
@@ -504,7 +524,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 -----------------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::OverlapCollider(const Collider2D* pCollider, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const
 {
-	return m_defaultScene.OverlapCollider(pCollider, contactFilter, results);
+	return GetActivePhysicsScene().OverlapCollider(pCollider, contactFilter, results);
 }
 
 /*---------------------------------------------------------------------------------------------------------------------------
@@ -512,7 +532,7 @@ int CaledonEngine::Physics2DSubsystem::OverlapCollider(const Collider2D* pCollid
 ---------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapPoint(const Vector2f& point, const ContactFilter2D& contactFilter) const
 {
-	return m_defaultScene.OverlapPoint(point, contactFilter);
+	return GetActivePhysicsScene().OverlapPoint(point, contactFilter);
 }
 
 /*---------------------------------------------------------------------------------------------------------------------------
@@ -520,7 +540,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 ---------------------------------------------------------------------------------------------------------------------------*/
 int CaledonEngine::Physics2DSubsystem::OverlapPoint(const Vector2f& point, const ContactFilter2D& contactFilter, std::vector<Collider2D*>& results) const
 {
-	return m_defaultScene.OverlapPoint(point, contactFilter, results);
+	return GetActivePhysicsScene().OverlapPoint(point, contactFilter, results);
 }
 
 /*-------------------------------------------------------------------------------------------------------------------------------
@@ -528,7 +548,7 @@ int CaledonEngine::Physics2DSubsystem::OverlapPoint(const Vector2f& point, const
 -------------------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::OverlapPointAll(const Vector2f& point, int layerMask, float minDepth, float maxDepth) const
 {
-	return m_defaultScene.OverlapPointAll(point, layerMask, minDepth, maxDepth);
+	return GetActivePhysicsScene().OverlapPointAll(point, layerMask, minDepth, maxDepth);
 }
 
 /*---------------------------------------------------------------------------------------------------------------------------
@@ -536,7 +556,7 @@ std::vector<CaledonEngine::Collider2D*> CaledonEngine::Physics2DSubsystem::Overl
 ---------------------------------------------------------------------------------------------------------------------------*/
 CaledonEngine::ColliderHit2D CaledonEngine::Physics2DSubsystem::GetRayIntersection(const Ray2D& ray, float distance, int layerMask) const
 {
-	auto hits = m_defaultScene.GetRayIntersection(ray, distance, layerMask);
+	auto hits = GetActivePhysicsScene().GetRayIntersection(ray, distance, layerMask);
 	return hits.empty() ? ColliderHit2D{} : hits.front();
 }
 
@@ -545,7 +565,7 @@ CaledonEngine::ColliderHit2D CaledonEngine::Physics2DSubsystem::GetRayIntersecti
 -----------------------------------------------------------------------------------------------------------------------*/
 std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::GetRayIntersectionAll(const Ray2D& ray, float distance, int layerMask) const
 {
-	return m_defaultScene.GetRayIntersectionAll(ray, distance, layerMask);
+	return GetActivePhysicsScene().GetRayIntersectionAll(ray, distance, layerMask);
 }
 
 /*--------------------------------------------------------------------------------------------------------------------------
@@ -553,7 +573,7 @@ std::vector<CaledonEngine::ColliderHit2D> CaledonEngine::Physics2DSubsystem::Get
 --------------------------------------------------------------------------------------------------------------------------*/
 CaledonEngine::Vector2f CaledonEngine::Physics2DSubsystem::ClosestPoint(const Vector2f& position, const Collider2D* pCollider) const
 {
-	return m_defaultScene.ClosestPoint(position, pCollider);
+	return GetActivePhysicsScene().ClosestPoint(position, pCollider);
 }
 
 /*--------------------------------------------------------------------------
@@ -561,15 +581,15 @@ CaledonEngine::Vector2f CaledonEngine::Physics2DSubsystem::ClosestPoint(const Ve
 --------------------------------------------------------------------------*/
 CaledonEngine::ColliderDistance2D CaledonEngine::Physics2DSubsystem::Distance(const Collider2D* pColliderA, const Collider2D* pColliderB) const
 {
-	return m_defaultScene.Distance(pColliderA, pColliderB);
+	return GetActivePhysicsScene().Distance(pColliderA, pColliderB);
 }
 
-/*---------------------------------------------------------------------
-| --- Simulate: Simulates physics in the default 2D physics scene --- |
----------------------------------------------------------------------*/
+/*--------------------------------------------------------------------
+| --- Simulate: Simulates physics in the active 2D physics scene --- |
+--------------------------------------------------------------------*/
 bool CaledonEngine::Physics2DSubsystem::Simulate(float deltaTime, int simulatedLayers)
 {
-	return m_defaultScene.Simulate(deltaTime, simulatedLayers);
+	return GetActivePhysicsScene().Simulate(deltaTime, simulatedLayers);
 }
 
 /*---------------------------------------------------------------------------------
@@ -577,5 +597,5 @@ bool CaledonEngine::Physics2DSubsystem::Simulate(float deltaTime, int simulatedL
 ---------------------------------------------------------------------------------*/
 void CaledonEngine::Physics2DSubsystem::SyncTransforms()
 {
-	m_defaultScene.SyncTransforms();
+	GetActivePhysicsScene().SyncTransforms();
 }

@@ -34,16 +34,16 @@ CaledonEngine::SceneSubsystem::~SceneSubsystem()
 }
 
 /*--------------------------------------------
-| --- Name: Returns the Subsystem's name --- |
+| --- Name: Returns the subsystem's name --- |
 --------------------------------------------*/
 std::string_view CaledonEngine::SceneSubsystem::Name() const noexcept
 {
 	return kName;
 }
 
-/*----------------------------------------------------------------------
-| --- Initialize: Caches dependencies and initializes owned Scenes --- |
-----------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------------------------------------
+| --- Initialize: Finds the physics subsystem, initializes the Scenes, and activates the current one --- |
+--------------------------------------------------------------------------------------------------------*/
 bool CaledonEngine::SceneSubsystem::Initialize(EngineContext& context)
 {
 	m_pContext = &context;
@@ -61,13 +61,13 @@ bool CaledonEngine::SceneSubsystem::Initialize(EngineContext& context)
 			return false;
 	}
 
-	ApplyCurrentSceneGravity();
+	ActivateCurrentScene();
 	return true;
 }
 
-/*-----------------------------------------------------------------
-| --- Shutdown: Unloads all Scenes and clears cached pointers --- |
------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------
+| --- Shutdown: Unloads every Scene and releases the engine references --- |
+--------------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::Shutdown() noexcept
 {
 	UnloadAllScenes();
@@ -75,9 +75,9 @@ void CaledonEngine::SceneSubsystem::Shutdown() noexcept
 	m_pPhysics2D = nullptr;
 }
 
-/*-----------------------------------------------------------------------
-| --- Update: Updates the current Scene and flushes pending changes --- |
------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------------------------------------
+| --- Update: Updates the current Scene while simulating, and flushes every Scene's pending changes --- |
+-------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::Update(float deltaTime)
 {
 	// Only Play updates the Scene's Components; in Edit and Paused nothing moves, so a save keeps the authored values
@@ -97,18 +97,20 @@ void CaledonEngine::SceneSubsystem::Update(float deltaTime)
 	}
 }
 
-/*-----------------------------------------------
-| --- UnloadAllScenes: Destroys every Scene --- |
------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- UnloadAllScenes: Clears the current Scene and destroys every Scene --- |
+----------------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::UnloadAllScenes()
 {
-	m_pScenes.clear();
+	// The physics stops pointing at a Scene's PhysicsScene2D before the Scene (its owner) is destroyed
 	m_pCurrentScene = nullptr;
+	ActivateCurrentScene();
+	m_pScenes.clear();
 }
 
-/*--------------------------------------------------------------
-| --- AddScene: Takes ownership of and initializes a Scene --- |
---------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+| --- AddScene: Takes ownership of a Scene, making it current if none is --- |
+----------------------------------------------------------------------------*/
 bool CaledonEngine::SceneSubsystem::AddScene(std::unique_ptr<Scene> pScene)
 {
 	if (!pScene)
@@ -127,14 +129,14 @@ bool CaledonEngine::SceneSubsystem::AddScene(std::unique_ptr<Scene> pScene)
 
 	if (becomesCurrent)
 	{
-		ApplyCurrentSceneGravity();
+		ActivateCurrentScene();
 	}
 	return true;
 }
 
-/*-----------------------------------------------
-| --- RemoveScene: Destroys the given Scene --- |
------------------------------------------------*/
+/*-------------------------------------------------------------------------
+| --- RemoveScene: Destroys a Scene, clearing it as current if it was --- |
+-------------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::RemoveScene(Scene* pScene)
 {
 	if (pScene == nullptr)
@@ -143,35 +145,36 @@ void CaledonEngine::SceneSubsystem::RemoveScene(Scene* pScene)
 	if (m_pCurrentScene == pScene)
 	{
 		m_pCurrentScene = nullptr;
+		ActivateCurrentScene();
 	}
 
 	m_pScenes.erase(std::remove_if(m_pScenes.begin(), m_pScenes.end(),
 		[pScene](const std::unique_ptr<Scene>& p) { return p.get() == pScene; }), m_pScenes.end());
 }
 
-/*----------------------------------------------------
-| --- GetCurrentScene: Returns the current Scene --- |
-----------------------------------------------------*/
+/*----------------------------------------------------------------
+| --- GetCurrentScene: Returns the current Scene, or nullptr --- |
+----------------------------------------------------------------*/
 CaledonEngine::Scene* CaledonEngine::SceneSubsystem::GetCurrentScene() const
 {
 	return m_pCurrentScene;
 }
 
-/*---------------------------------------------------------------
-| --- SetCurrentScene: Sets the current Scene if it's owned --- |
----------------------------------------------------------------*/
+/*------------------------------------------------------------------------
+| --- SetCurrentScene: Makes an owned Scene current and activates it --- |
+------------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::SetCurrentScene(Scene* pScene)
 {
 	if (GetSceneIndex(pScene) != -1)
 	{
 		m_pCurrentScene = pScene;
-		ApplyCurrentSceneGravity();
+		ActivateCurrentScene();
 	}
 }
 
-/*----------------------------------------------------------------------
-| --- GetSceneIndex: Returns the Scene's index, or -1 if not found --- |
-----------------------------------------------------------------------*/
+/*--------------------------------------------------------------
+| --- GetSceneIndex: Returns an owned Scene's index, or -1 --- |
+--------------------------------------------------------------*/
 int CaledonEngine::SceneSubsystem::GetSceneIndex(Scene* pScene) const
 {
 	if (!pScene)
@@ -186,18 +189,18 @@ int CaledonEngine::SceneSubsystem::GetSceneIndex(Scene* pScene) const
 	return -1;
 }
 
-/*--------------------------------------------------------------------------------------------
-| --- SetProjectGravity: Sets the gravity of Scenes without their own, and re-applies it --- |
---------------------------------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------------------------
+| --- SetProjectGravity: Sets the project's default gravity and reapplies the current Scene's gravity --- |
+---------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::SetProjectGravity(const Vector2f& gravity)
 {
 	m_projectGravity = gravity;
 	ApplyCurrentSceneGravity();
 }
 
-/*----------------------------------------------------------------------------
-| --- GetProjectGravity: Returns the gravity of Scenes without their own --- |
-----------------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------
+| --- GetProjectGravity: Returns the project's gravity, or the physics settings' gravity if unset --- |
+-----------------------------------------------------------------------------------------------------*/
 CaledonEngine::Vector2f CaledonEngine::SceneSubsystem::GetProjectGravity() const
 {
 	if (m_projectGravity)
@@ -206,10 +209,9 @@ CaledonEngine::Vector2f CaledonEngine::SceneSubsystem::GetProjectGravity() const
 	return m_pPhysics2D ? m_pPhysics2D->Settings().gravity : Vector2f{};
 }
 
-/*-------------------------------------------------------------------------------------------------------
-| --- ApplyCurrentSceneGravity: Applies the current Scene's gravity override, or the project's when --- |
-| ---                           it has none (call again after changing the override)                --- |
--------------------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------
+| --- ApplyCurrentSceneGravity: Applies the current Scene's gravity override, or the project's gravity --- |
+----------------------------------------------------------------------------------------------------------*/
 void CaledonEngine::SceneSubsystem::ApplyCurrentSceneGravity()
 {
 	if (m_pPhysics2D == nullptr || m_pCurrentScene == nullptr)
@@ -224,12 +226,16 @@ void CaledonEngine::SceneSubsystem::ApplyCurrentSceneGravity()
 /*------------------------------------
 | --- Private Method Definitions --- |
 ------------------------------------*/
-/*---------------------------------------------------------------------
-| --- InitializeScene: Assigns 2D physics and initializes a Scene --- |
----------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------
+| --- InitializeScene: Gives a Scene its own PhysicsScene2D and initializes it --- |
+----------------------------------------------------------------------------------*/
 bool CaledonEngine::SceneSubsystem::InitializeScene(Scene& scene)
 {
-	scene.SetPhysicsScene2D(m_pPhysics2D ? &m_pPhysics2D->GetDefaultPhysicsScene() : nullptr);
+	// Each Scene gets a PhysicsScene2D of its own (Unity: LocalPhysicsMode.Physics2D), so two loaded Scenes never collide
+	if (m_pPhysics2D && scene.GetPhysicsScene2D() == nullptr)
+	{
+		scene.AdoptPhysicsScene2D(m_pPhysics2D->CreatePhysicsScene());
+	}
 
 	if (!scene.Initialize())
 	{
@@ -237,4 +243,16 @@ bool CaledonEngine::SceneSubsystem::InitializeScene(Scene& scene)
 		return false;
 	}
 	return true;
+}
+
+/*------------------------------------------------------------------------------------------------
+| --- ActivateCurrentScene: Makes the current Scene's physics active and applies its gravity --- |
+------------------------------------------------------------------------------------------------*/
+void CaledonEngine::SceneSubsystem::ActivateCurrentScene()
+{
+	if (m_pPhysics2D == nullptr)
+		return;
+
+	m_pPhysics2D->SetActivePhysicsScene(m_pCurrentScene ? m_pCurrentScene->GetPhysicsScene2D() : nullptr);
+	ApplyCurrentSceneGravity();
 }

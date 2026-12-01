@@ -83,8 +83,11 @@ CaledonEditor::SceneDocument::SceneDocument(CaledonEngine::Project& project, Cal
 	, m_registry{ registry }
 	, m_pLogging{ pLogging }
 	, m_pScene{ nullptr }
+	, m_pPlayScene{ nullptr }
 	, m_path{}
+	, m_history{}
 	, m_hasReportedMissingFile{ false }
+	, m_isDirtyOutsideHistory{ false }
 { }
 
 /*---------------------------------------------------------
@@ -92,6 +95,8 @@ CaledonEditor::SceneDocument::SceneDocument(CaledonEngine::Project& project, Cal
 ---------------------------------------------------------*/
 void CaledonEditor::SceneDocument::New()
 {
+	EndPlay();
+
 	auto pScene = std::make_unique<Scene>();
 	pScene->SetName("Untitled");
 	pScene->AddGameObject(Camera2D::CreateMainCameraObject());
@@ -103,6 +108,12 @@ void CaledonEditor::SceneDocument::New()
 -----------------------------------------*/
 bool CaledonEditor::SceneDocument::Open(const AssetPath& path, std::string& outError)
 {
+	if (IsPlaying())
+	{
+		outError = "Stop Play mode first";
+		return false;
+	}
+
 	SceneSerializer serializer{ m_registry, m_pLogging };
 	serializer.SetAssetRoot(m_project.GetRootDirectory());
 
@@ -122,6 +133,11 @@ bool CaledonEditor::SceneDocument::Open(const AssetPath& path, std::string& outE
 -------------------------------------------*/
 bool CaledonEditor::SceneDocument::Save(std::string& outError)
 {
+	if (IsPlaying())
+	{
+		outError = "Stop Play mode first";
+		return false;
+	}
 	if (!m_pScene)
 	{
 		outError = "There is no open scene";
@@ -152,6 +168,11 @@ bool CaledonEditor::SceneDocument::Save(std::string& outError)
 -----------------------------------------------*/
 bool CaledonEditor::SceneDocument::SaveAs(const AssetPath& path, std::string& outError)
 {
+	if (IsPlaying())
+	{
+		outError = "Stop Play mode first";
+		return false;
+	}
 	if (!m_pScene)
 	{
 		outError = "There is no open scene";
@@ -202,12 +223,86 @@ bool CaledonEditor::SceneDocument::CreateSceneFile(const AssetPath& path, std::s
 	return true;
 }
 
-/*------------------------------------------
-| --- GetScene: Returns the open Scene --- |
-------------------------------------------*/
+/*----------------------------------------------------------------------------------------------------------------
+| --- GetScene: Returns the Scene the panels show and edit: the Play copy while playing, else the open Scene --- |
+----------------------------------------------------------------------------------------------------------------*/
 CaledonEngine::Scene* CaledonEditor::SceneDocument::GetScene() const noexcept
 {
+	return m_pPlayScene ? m_pPlayScene : m_pScene;
+}
+
+/*----------------------------------------------------------------------------------
+| --- GetEditScene: Returns the open Scene (the one saved), even while playing --- |
+----------------------------------------------------------------------------------*/
+CaledonEngine::Scene* CaledonEditor::SceneDocument::GetEditScene() const noexcept
+{
 	return m_pScene;
+}
+
+/*--------------------------------------------------------------------------------------
+| --- BeginPlay: Copies the open Scene into a Play copy and makes the copy current --- |
+--------------------------------------------------------------------------------------*/
+bool CaledonEditor::SceneDocument::BeginPlay(std::string& outError)
+{
+	if (IsPlaying())
+		return true;
+	if (!m_pScene)
+	{
+		outError = "There is no open scene";
+		return false;
+	}
+
+	SceneSerializer serializer{ m_registry, m_pLogging };
+	serializer.SetAssetRoot(m_project.GetRootDirectory());
+
+	std::string text;
+	std::unique_ptr<Scene> pCopy = serializer.SaveToString(*m_pScene, text) ? serializer.LoadFromString(text) : nullptr;
+	if (!pCopy)
+	{
+		outError = "The scene could not be copied for Play mode" + (serializer.GetWarnings().empty() ? std::string{} : ": " + serializer.GetWarnings().back());
+		return false;
+	}
+
+	pCopy->SetName(m_pScene->GetName());
+	pCopy->SetFilePath(m_pScene->GetFilePath());
+
+	Scene* pPlayScene = pCopy.get();
+	if (!m_scenes.AddScene(std::move(pCopy)))
+	{
+		outError = "The Play copy of the scene failed to initialize";
+		return false;
+	}
+
+	m_pPlayScene = pPlayScene;
+	m_scenes.SetCurrentScene(m_pPlayScene);
+	return true;
+}
+
+/*------------------------------------------------------------------------------------------------
+| --- EndPlay: Makes the open Scene current again (its physics active, its gravity applied), --- |
+| ---          then destroys the Play copy at once, with everything done to it while playing --- |
+------------------------------------------------------------------------------------------------*/
+void CaledonEditor::SceneDocument::EndPlay()
+{
+	if (!m_pPlayScene)
+		return;
+
+	Scene* pPlayScene = m_pPlayScene;
+	m_pPlayScene = nullptr;
+
+	if (m_pScene)
+	{
+		m_scenes.SetCurrentScene(m_pScene);
+	}
+	m_scenes.RemoveScene(pPlayScene);
+}
+
+/*-------------------------------------------------------
+| --- IsPlaying: Returns whether a Play copy exists --- |
+-------------------------------------------------------*/
+bool CaledonEditor::SceneDocument::IsPlaying() const noexcept
+{
+	return m_pPlayScene != nullptr;
 }
 
 /*------------------------------------------------
@@ -242,22 +337,33 @@ bool CaledonEditor::SceneDocument::IsDirty() const
 	return m_pScene != nullptr && (m_isDirtyOutsideHistory || !m_history.IsAtSavePoint());
 }
 
-/*----------------------------------------------------------------------
-| --- MarkSceneDirty: Marks a change made outside the undo history --- |
-----------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------------
+| --- MarkSceneDirty: Marks a change made outside the undo history (ignored while playing) --- |
+----------------------------------------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::MarkSceneDirty()
 {
+	// Changes to the Play copy are thrown away on Stop, so they never make the open Scene dirty
+	if (IsPlaying())
+		return;
+
 	m_isDirtyOutsideHistory = true;
 	SyncDirtyFlag();
 }
 
-/*---------------------------------------------------
-| --- Execute: Applies a command and records it --- |
----------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------------------
+| --- Execute: Applies a command and records it (while playing, applies it to the Play copy only) --- |
+-----------------------------------------------------------------------------------------------------*/
 bool CaledonEditor::SceneDocument::Execute(std::unique_ptr<EditorCommand> pCommand)
 {
 	if (!m_pScene)
 		return false;
+
+	// While playing, the command changes the Play copy and is then dropped: nothing is recorded
+	if (IsPlaying())
+	{
+		CommandContext context = MakeContext();
+		return pCommand && pCommand->Apply(context);
+	}
 
 	CommandContext context = MakeContext();
 	const bool hasApplied = m_history.Execute(std::move(pCommand), context);
@@ -265,21 +371,25 @@ bool CaledonEditor::SceneDocument::Execute(std::unique_ptr<EditorCommand> pComma
 	return hasApplied;
 }
 
-/*-----------------------------------------------------------------
-| --- PushApplied: Records a command that was already applied --- |
------------------------------------------------------------------*/
+/*-----------------------------------------------------------------------------------------
+| --- PushApplied: Records a command that was already applied (dropped while playing) --- |
+-----------------------------------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::PushApplied(std::unique_ptr<EditorCommand> pCommand)
 {
+	// Already applied to the Play copy; nothing is recorded while playing
+	if (IsPlaying())
+		return;
+
 	m_history.PushApplied(std::move(pCommand));
 	SyncDirtyFlag();
 }
 
-/*----------------------------------------
-| --- Undo: Reverts the last command --- |
-----------------------------------------*/
+/*----------------------------------------------------------------
+| --- Undo: Reverts the last command (nothing while playing) --- |
+----------------------------------------------------------------*/
 bool CaledonEditor::SceneDocument::Undo()
 {
-	if (!m_pScene)
+	if (!m_pScene || IsPlaying())
 		return false;
 
 	CommandContext context = MakeContext();
@@ -288,12 +398,12 @@ bool CaledonEditor::SceneDocument::Undo()
 	return hasUndone;
 }
 
-/*------------------------------------------
-| --- Redo: Reapplies the next command --- |
-------------------------------------------*/
+/*------------------------------------------------------------------
+| --- Redo: Reapplies the next command (nothing while playing) --- |
+------------------------------------------------------------------*/
 bool CaledonEditor::SceneDocument::Redo()
 {
-	if (!m_pScene)
+	if (!m_pScene || IsPlaying())
 		return false;
 
 	CommandContext context = MakeContext();
@@ -310,12 +420,12 @@ const CaledonEditor::CommandHistory& CaledonEditor::SceneDocument::GetHistory() 
 	return m_history;
 }
 
-/*----------------------------------------------------------
-| --- MakeContext: Returns the context commands run in --- |
-----------------------------------------------------------*/
+/*----------------------------------------------------------------------------------------
+| --- MakeContext: Returns the context commands run in (the Play copy while playing) --- |
+----------------------------------------------------------------------------------------*/
 CaledonEditor::CommandContext CaledonEditor::SceneDocument::MakeContext() const
 {
-	return CommandContext{ *m_pScene, m_registry, m_pLogging };
+	return CommandContext{ *GetScene(), m_registry, m_pLogging };
 }
 
 /*----------------------------------------------
@@ -495,6 +605,8 @@ std::vector<CaledonEngine::AssetPath> CaledonEditor::SceneDocument::FindScenesRe
 --------------------------------------------------------------*/
 void CaledonEditor::SceneDocument::Replace(std::unique_ptr<Scene> pScene, AssetPath path)
 {
+	EndPlay();
+
 	if (m_pScene)
 	{
 		m_scenes.RemoveScene(m_pScene);

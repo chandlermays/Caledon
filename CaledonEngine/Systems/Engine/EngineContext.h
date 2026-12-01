@@ -45,12 +45,16 @@ namespace CaledonEngine
 		std::vector<PublishedEntry> m_published;										// The initialized subsystems that can be looked up by name
 		std::atomic<bool> m_quitRequested;												// Flag to indicate the main loop should stop
 		SimulationState m_simulationState;												// Whether physics and the Scene are running (from EngineConfig, then set by the host)
+		bool m_isStepRequested;															// Whether a single step was asked for while Paused (the Editor's Step button)
+		bool m_isStepping;																// Whether the EngineManager is running that single step this frame
 
 		explicit EngineContext(const EngineConfig& config);								// Constructor
 
 		void Publish(ISubsystem& subsystem);											// Makes an initialized subsystem available for lookup
 		void Retract(ISubsystem& subsystem) noexcept;									// Removes a subsystem from lookup before it shuts down
 		void ResetQuit() noexcept;														// Clears the quit request
+		bool ConsumeStepRequest() noexcept;												// Returns, and clears, a pending step request (only while Paused)
+		void SetStepping(bool isStepping) noexcept;										// Marks the frame that runs the single step (IsSimulating is true for it)
 
 	public:
 		~EngineContext() = default;														// Destructor
@@ -77,7 +81,8 @@ namespace CaledonEngine
 		bool IsQuitRequested() const noexcept;											// Returns whether a quit has been requested
 
 		SimulationState GetSimulationState() const noexcept;							// Returns whether the game is in Edit, Play or Paused
-		void SetSimulationState(SimulationState state) noexcept;						// Switches state; the fixed timestep's backlog is cleared on entering Play
-		bool IsSimulating() const noexcept;												// Checks if the state is Play (physics steps, the Scene updates)
+		void SetSimulationState(SimulationState state) noexcept;						// Sets Edit, Play or Paused, and drops any pending step
+		bool IsSimulating() const noexcept;												// Returns whether the Scene runs this frame (Play, or a single step while Paused)
+		void RequestStep() noexcept;													// Asks for a single step while Paused (ignored otherwise)
 	};
 }
