@@ -37,7 +37,7 @@ namespace CaledonEngine
 	| Responsibility:
 	|	Stores the shape's type, dimensions, bounds, color, and fill state. Provides shared
 	|	configuration and accessors for derived shapes, along with an interface for rendering them
-	|	with a destination rectangle, color, and rotation. Includes a utility for rotating points
+	|	with a destination rectangle, color, rotation, and mirroring (from a negative scale). Includes a utility for rotating points
 	|	around an origin.
 	--------------------------------------------------------------------------------------------------*/
 	class Shape
@@ -62,8 +62,8 @@ namespace CaledonEngine
 		Shape(Shape&&) = delete;																				// Prevent move-construction
 		Shape& operator=(Shape&&) = delete;																		// Prevent move-assignment
 
-		virtual void Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color,					// Draws the shape onto the screen, rotated (degrees, clockwise on screen) around the origin
-			float rotation, const Vector2f& origin) const = 0;
+		virtual void Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color,					// Draws the shape onto the screen, mirrored inside destRect by the flips (negative scale), then
+			float rotation, const Vector2f& origin, bool flipHorizontal, bool flipVertical) const = 0;			// rotated (degrees, clockwise on screen) around the origin
 
 		void SetColor(const Color& color);																		// Sets the color of the shape
 		void SetColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255);				// Sets the color of the shape

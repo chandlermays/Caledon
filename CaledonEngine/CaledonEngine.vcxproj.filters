@@ -89,6 +89,9 @@
     <Filter Include="Source Files\Systems\Platform">
       <UniqueIdentifier>{63717bc7-ea7e-40c0-8d30-9653ab348b41}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Utilities\FileSystem">
+      <UniqueIdentifier>{d832badd-5475-4375-966c-19c3f4b1a58c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Systems\Engine\EngineManager.h">
@@ -409,6 +412,9 @@
     <ClInclude Include="Systems\Platform\Platform.h">
       <Filter>Source Files\Systems\Platform</Filter>
     </ClInclude>
+    <ClInclude Include="Utilities\FileSystem\PathText.h">
+      <Filter>Source Files\Utilities\FileSystem</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Systems\Engine\EngineManager.cpp">
@@ -605,6 +611,12 @@
     </ClCompile>
     <ClCompile Include="API\SDL\SDLPlatform.cpp">
       <Filter>Source Files\API\SDL</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\Platform\Platform.cpp">
+      <Filter>Source Files\Systems\Platform</Filter>
+    </ClCompile>
+    <ClCompile Include="Utilities\FileSystem\PathText.cpp">
+      <Filter>Source Files\Utilities\FileSystem</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

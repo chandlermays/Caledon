@@ -23,8 +23,8 @@ namespace CaledonEngine
 	--------------------------------------------------------------------------------------------------*/
 	struct Ray2D
 	{
-		Vector2f m_direction;													// The direction of the ray in world space
 		Vector2f m_origin;														// The starting point of the ray in world space
+		Vector2f m_direction;													// The direction of the ray in world space
 
 		Ray2D()																	// Constructor
 			: m_origin(Vector2f::Zero())

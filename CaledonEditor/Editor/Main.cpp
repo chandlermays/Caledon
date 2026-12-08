@@ -27,6 +27,7 @@
 #include "CaledonEngine/Systems/Input/InputSubsystem.h"
 #include "CaledonEngine/Systems/Module/ComponentRegistry.h"
 #include "CaledonEngine/Systems/Module/ModuleSubsystem.h"
+#include "CaledonEngine/Systems/Physics/LayerRegistry.h"
 #include "CaledonEngine/Systems/Physics/Physics2DSubsystem.h"
 #include "CaledonEngine/Systems/Project/Project.h"
 #include "CaledonEngine/Systems/Rendering/RenderingSubsystem.h"
@@ -87,10 +88,10 @@ namespace
 		std::filesystem::path chosenManifest;
 		EngineManager engine{ engineConfig };
 
-		if (!engine.RegisterSubsystem(std::make_unique<LoggingSubsystem>()))													return {};
-		if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))											return {};
-		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))														return {};
-		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))													return {};
+		if (!engine.RegisterSubsystem(std::make_unique<LoggingSubsystem>()))					return {};
+		if (!engine.RegisterSubsystem(std::make_unique<WindowSubsystem>(windowConfig)))			return {};
+		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))						return {};
+		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))					return {};
 
 		if (!engine.RegisterSubsystem(std::make_unique<CaledonEditor::HubSubsystem>(CaledonEditor::EditorPaths::GetRecentProjectsFile(), startupError, chosenManifest)))	return {};
 
@@ -148,6 +149,7 @@ namespace
 		if (!engine.RegisterSubsystem(std::make_unique<InputSubsystem>()))										return EditorResult::Failed;
 		if (!engine.RegisterSubsystem(std::make_unique<RenderingSubsystem>()))									return EditorResult::Failed;
 		if (!engine.RegisterSubsystem(std::move(pPhysics)))														return EditorResult::Failed;
+		if (!engine.RegisterSubsystem(std::make_unique<LayerRegistry>()))										return EditorResult::Failed;		// The Inspector's Layer list
 		if (!engine.RegisterSubsystem(std::make_unique<ComponentRegistry>()))									return EditorResult::Failed;
 		if (pModule && !engine.RegisterSubsystem(std::move(pModule)))											return EditorResult::Failed;
 		if (!engine.RegisterSubsystem(std::move(pScenes)))														return EditorResult::Failed;

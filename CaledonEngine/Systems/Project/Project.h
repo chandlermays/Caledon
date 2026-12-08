@@ -24,9 +24,9 @@
 |
 | {
 |     "formatVersion": 1,
-|     "name": "PacMan",                                       <- for reading only: the file's name is the project's name
+|     "name": "Game",                                         <- for reading only: the file's name is the project's name
 |     "engineVersion": "2.0.0",                               <- the engine that last saved it
-|     "module": "Binaries/{Configuration}/PacManModule.dll",  <- optional: no module = built-in Components only
+|     "module": "Binaries/{Configuration}/GameModule.dll",    <- optional: no module = built-in Components only
 |     "scenes": ["Assets/Scenes/Main.scene", ...],            <- in build order; scenes[0] is loaded at startup
 |     "referenceResolution": [1920, 1080],                    <- the game's aspect (width / height); absent = 1920x1080
 |     "physics": { "gravity": [0, -9.81], ... }               <- every Physics2DSettings value (absent = its default)

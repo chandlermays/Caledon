@@ -26,10 +26,16 @@ Development is documented milestone by milestone in a public dev log on [LinkedI
 ```
 Caledon.slnx
 ├── CaledonEngine   (.lib)  Core engine: subsystems, scene model, physics, rendering, input, reflection, serialization, module loading
-├── CaledonEditor   (.exe)  Editor application built on Dear ImGui (docking): Project Hub + editor
-├── PacMan          (.exe)  Game player: loads a project and plays its scenes
-└── PacManModule    (.dll)  Game logic (components, input actions), loaded by the engine at runtime
+├── CaledonEditorCore (.lib) Editor logic without UI: scene document, undo/redo commands, selection, settings, Scene view queries
+├── CaledonEditor   (.exe)  Editor application built on Dear ImGui (docking): Project Hub + editor panels
+├── PacMan          (.exe)  Game player: loads a project and plays its first scene
+├── PacManModule    (.dll)  Game logic (components, input actions), loaded by the engine at runtime
+└── Tests/
+    ├── CaledonTests (.exe) Google Test suites for the engine and CaledonEditorCore, with fixture projects
+    └── GoogleTest   (.lib) Google Test, built from the vendored source
 ```
+
+The editor links CaledonEditor.exe → CaledonEditorCore.lib → CaledonEngine.lib. Nothing in CaledonEditorCore includes ImGui, so the tests link it without a window.
 
 PacMan is the first game Caledon is being built to run; the engine itself is genre-agnostic.
 
@@ -94,20 +100,9 @@ The physics system was built in dependency-ordered stages, each committed and ve
 
 Each scene owns its own physics world, so the editor's Play copy never collides with the scene being edited.
 
-### Demo scenes
+### Physics scenarios
 
-The PacMan project's demo scenes were built in the editor and are saved under `PacMan/Assets/Scenes/`. In the player, press **1–6** to switch scenes (pressing the active scene's key reloads it). They can also be opened and played in the editor.
-
-| Key | Scene | What it shows |
-| --- | --- | --- |
-| 1 | Top-down | No gravity; move the player with **WASD / arrow keys** and collide with walls |
-| 2 | Gravity | The player falls onto the floor |
-| 3 | Bounce | Same as 2 with a bouncy material (0.8 restitution); each bounce loses 20% speed |
-| 4 | Ramp | The player rolls down a slanted ramp, drops to the floor and rolls into a wall |
-| 5 | The Stack | A pyramid of boxes is knocked down by a heavy rolling ball |
-| 6 | Test Scene | A general test scene |
-
-> The number-key scene switcher is temporary and will be removed once PacMan has its own scenes.
+Five sandbox scenes (no gravity, gravity, bounce, a ramp, and a heavy ball knocking over a pyramid) live in `Tests/Fixtures/Sandbox/` as a test fixture project. The test suite plays each one and checks the result; `Sandbox.caledon` can also be opened in the editor to watch them.
 
 ---
 
@@ -131,6 +126,17 @@ Build the editor and the game module in the same configuration (Debug with Debug
 
 All third-party libraries are included in the repository, so no package manager setup is needed.
 
+Logs go to `%LOCALAPPDATA%\Caledon\Logs` (Debug builds).
+
+### Tests
+
+Build **CaledonTests**, then run the suites from **Test Explorer** (Visual Studio's Google Test adapter finds them) or from the command line:
+
+```
+Build\Debug\CaledonTests\CaledonTests.exe
+Build\Debug\CaledonTests\CaledonTests.exe --gtest_filter=Sandbox*
+```
+
 ---
 
 ## Roadmap
@@ -153,7 +159,7 @@ Caledon 2.0 is a ground-up restart. The original version lives at [chandlermays/
 - [SDL3](https://github.com/libsdl-org/SDL), SDL3_image, SDL3_ttf, SDL3_mixer, SDL3_net
 - [Dear ImGui](https://github.com/ocornut/imgui) (docking branch)
 - [nlohmann/json](https://github.com/nlohmann/json)
-- [Lua](https://www.lua.org/)
+- [GoogleTest](https://github.com/google/googletest) (v1.17.0, `googletest/` only)
 
 ## License
 

@@ -4,6 +4,9 @@
 ------------------------------*/
 #include "LoggingSubsystem.h"
 
+#include "Systems/Platform/Platform.h"
+#include "Utilities/FileSystem/PathText.h"
+
 #include <iostream>
 
 /*---------------------------------------------------------------
@@ -53,18 +56,32 @@ std::string_view CaledonEngine::LoggingSubsystem::Name() const noexcept
 bool CaledonEngine::LoggingSubsystem::Initialize([[maybe_unused]] EngineContext& context)
 {
 #ifdef _DEBUG
-	const std::string& path = context.Config().logFilePath;
-	if (!path.empty())
+	const std::string& logFilePath = context.Config().logFilePath;
+	if (!logFilePath.empty())
 	{
+		const std::filesystem::path path = ResolveLogFilePath(logFilePath);
 		m_logFile.open(path);
 		if (!m_logFile.is_open())
 		{
-			std::cerr << "[ERROR] [Logging] Failed to open '" << path << "'\n";
+			std::cerr << "[ERROR] [Logging] Failed to open '" << PathText::ToText(path) << "'\n";
 			return false;
 		}
 	}
 #endif
 	return true;
+}
+
+/*-------------------------------------------------------------------------------------------------
+| --- ResolveLogFilePath: Returns where a configured log file goes: an absolute path as is, a --- |
+| ---                     relative one inside Platform::GetLogDirectory() (empty = no file)   --- |
+-------------------------------------------------------------------------------------------------*/
+std::filesystem::path CaledonEngine::LoggingSubsystem::ResolveLogFilePath(const std::string& logFilePath)
+{
+	if (logFilePath.empty())
+		return {};
+
+	const std::filesystem::path path = PathText::FromText(logFilePath);
+	return path.is_absolute() ? path : Platform::GetLogDirectory() / path;
 }
 
 /*---------------------------------------

@@ -7,7 +7,9 @@
 #include "Systems/Scene/Scene.h"
 #include "Systems/Engine/EngineContext.h"
 #include "Systems/Engine/LoggingSubsystem.h"
+#include "Systems/Module/ComponentRegistry.h"
 #include "Systems/Physics/Physics2DSubsystem.h"
+#include "Systems/Scene/SceneSerializer.h"
 
 #include <algorithm>
 #include <format>
@@ -150,6 +152,49 @@ void CaledonEngine::SceneSubsystem::RemoveScene(Scene* pScene)
 
 	m_pScenes.erase(std::remove_if(m_pScenes.begin(), m_pScenes.end(),
 		[pScene](const std::unique_ptr<Scene>& p) { return p.get() == pScene; }), m_pScenes.end());
+}
+
+/*-----------------------------------------------------------------------------------------------
+| --- LoadScene: Loads a scene file (checking its AssetPaths against assetRoot) through the --- |
+| ---            ComponentRegistry, makes it current and only then removes the old current  --- |
+| ---            Scene, so a failed load leaves the old one playing. Needs Initialize first --- |
+-----------------------------------------------------------------------------------------------*/
+CaledonEngine::Scene* CaledonEngine::SceneSubsystem::LoadScene(const std::filesystem::path& sceneFile, const std::filesystem::path& assetRoot)
+{
+	const ComponentRegistry* pRegistry = m_pContext ? m_pContext->Get<ComponentRegistry>() : nullptr;
+	if (!pRegistry)
+	{
+		if (m_pContext)
+			CE_LOG(*m_pContext, LogLevel::Error, "Scene", "LoadScene needs the ComponentRegistry. Register it before the SceneSubsystem");
+		return nullptr;
+	}
+
+	SceneSerializer serializer{ *pRegistry, m_pContext->Get<LoggingSubsystem>() };
+	serializer.SetAssetRoot(assetRoot);
+
+	std::unique_ptr<Scene> pScene = serializer.LoadFromFile(sceneFile);
+	if (!pScene)
+	{
+		CE_LOG(*m_pContext, LogLevel::Error, "Scene", "'{}' could not be loaded (see the warnings above)", sceneFile.filename().string());
+		return nullptr;
+	}
+
+	Scene* pNewScene = pScene.get();
+	if (!AddScene(std::move(pScene)))
+	{
+		CE_LOG(*m_pContext, LogLevel::Error, "Scene", "'{}' failed to initialize", sceneFile.filename().string());
+		return nullptr;
+	}
+
+	// New first, then current, then the old one goes: the physics never points at a destroyed Scene
+	Scene* pOldScene = m_pCurrentScene;
+	SetCurrentScene(pNewScene);
+	if (pOldScene && pOldScene != pNewScene)
+	{
+		RemoveScene(pOldScene);
+	}
+
+	return pNewScene;
 }
 
 /*----------------------------------------------------------------

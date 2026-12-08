@@ -51,7 +51,8 @@ namespace CaledonEngine
 	|	the current Scene through its main Camera2D. Gathers active SpriteComponents from the Scene
 	|	hierarchy, sorts them by layer while preserving Scene order, and renders them through a
 	|	CameraView2D. Also supports rendering arbitrary Scene views, configurable reference
-	|	resolutions, and reporting missing or multiple main cameras.
+	|	resolutions, and reporting missing or multiple main cameras. Can take a Renderer at
+	|	construction instead of creating an SDL one, so tests run without a window.
 	--------------------------------------------------------------------------------------------------*/
 	class RenderingSubsystem final : public ISubsystem, public IRenderable
 	{
@@ -96,10 +97,11 @@ namespace CaledonEngine
 		static constexpr int kDefaultReferenceHeight = 1080;															// Default reference resolution height
 
 		RenderingSubsystem();																							// Constructor
+		explicit RenderingSubsystem(std::unique_ptr<Renderer> pRenderer);												// Constructor that uses a given Renderer instead of starting SDL on the window (tests)
 		~RenderingSubsystem() override;																					// Destructor
 
 		std::string_view Name() const noexcept override;																// Returns the Subsystem's name
-		bool Initialize(EngineContext& context) override;																// Starts the platform renderer on the open window
+		bool Initialize(EngineContext& context) override;																// Starts the platform renderer on the open window (or the given Renderer, with no window needed)
 		void Shutdown() noexcept override;																				// Shuts down the platform renderer
 
 		void BeginFrame() override;																						// Begins a new render frame
@@ -108,7 +110,7 @@ namespace CaledonEngine
 
 		void RenderView(const Scene& scene, const CameraView2D& view,
 			const Color& background, Texture* pTarget);																	// Renders a Scene through an arbitrary camera view
-		
+
 		CameraRenderResult RenderMainCamera(const Scene& scene, Texture* pTarget);										// Renders a Scene through its main camera with letterboxing
 
 		static void GatherSprites(const Scene& scene, std::vector<const SpriteComponent*>& outSprites);					// Collects all drawable sprites from a Scene in draw order

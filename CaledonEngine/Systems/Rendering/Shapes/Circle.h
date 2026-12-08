@@ -29,7 +29,7 @@ namespace CaledonEngine
 		Circle(const Color& color = Color::White(), int radius = 50, bool isFilled = true);					// Constructor
 
 		void Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color,						// Draws the circle onto the screen, rotated around the origin
-			float rotation, const Vector2f& origin) const override;
+			float rotation, const Vector2f& origin, bool flipHorizontal, bool flipVertical) const override;
 
 		void SetRadius(int radius);																			// Sets the radius of the circle
 		int GetRadius() const;																				// Returns the radius of the circle

@@ -25,9 +25,6 @@
     <ClCompile Include="PacmanModule.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Components\SandboxLauncher.cpp">
-      <Filter>Source Files\Components</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Components\PacmanController.h">
@@ -37,9 +34,6 @@
       <Filter>Source Files\Input</Filter>
     </ClInclude>
     <ClInclude Include="Components\MovementComponent.h">
-      <Filter>Source Files\Components</Filter>
-    </ClInclude>
-    <ClInclude Include="Components\SandboxLauncher.h">
       <Filter>Source Files\Components</Filter>
     </ClInclude>
   </ItemGroup>

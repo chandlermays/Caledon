@@ -6,6 +6,7 @@
 #include "Systems/Engine/EngineContext.h"
 #include "Systems/Engine/ISubsystem.h"
 
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <mutex>
@@ -34,7 +35,8 @@ namespace CaledonEngine
 	|
 	| Responsibility:
 	|	Accepts raw and formatted log messages, optionally tagging them with a severity level and
-	|	category. Writes messages to the console and, when configured, a log file. Synchronizes output
+	|	category. Writes messages to the console and, when configured, a log file (a relative name goes
+	|	in %LOCALAPPDATA%\Caledon\Logs, through Platform::GetLogDirectory). Synchronizes output
 	|	across threads and manages the log file's lifecycle through subsystem initialization and shutdown.
 	|	Restricts logging functionality to debug builds, allowing logging calls and their arguments to
 	|	be compiled out of release builds through the CE_LOG macro.
@@ -54,6 +56,8 @@ namespace CaledonEngine
 		std::string_view Name() const noexcept override;												// Returns the Subsystem's name
 		bool Initialize(EngineContext& context) override;												// Opens the log file named in the config, if any
 		void Shutdown() noexcept override;																// Closes the log file
+
+		static std::filesystem::path ResolveLogFilePath(const std::string& logFilePath);				// Returns where a configured log file goes (a relative path lands in Platform::GetLogDirectory())
 
 		void Log(const std::string& message, bool newLine = true) noexcept;								// Writes a raw message
 		void Log(LogLevel level, std::string_view category, std::string_view message) noexcept;			// Writes a message tagged with a level and category

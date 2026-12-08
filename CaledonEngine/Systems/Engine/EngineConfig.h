@@ -35,7 +35,7 @@ namespace CaledonEngine
 		std::uint32_t fixedUpdateHz = 60;								// IFixedUpdatable rate in steps per second (0 = fixed update disabled)
 		std::uint32_t maxFixedStepsPerFrame = 5;						// Cap on catch-up steps in one frame; any backlog beyond it is discarded
 
-		std::string logFilePath = "CaledonEngine.txt";					// Debug log file
+		std::string logFilePath = "CaledonEngine.txt";					// Debug log file; a relative path goes in Platform::GetLogDirectory() (empty = no file)
 
 		std::optional<SimulationState> simulationState;					// The starting simulation state; every host must set it (Initialize fails otherwise)
 	};

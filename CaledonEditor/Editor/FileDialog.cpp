@@ -4,7 +4,7 @@
 ------------------------------*/
 #include "FileDialog.h"
 
-#include "CaledonEngine/Systems/Serialization/JsonFile.h"
+#include "CaledonEngine/Utilities/FileSystem/PathText.h"
 
 #include <SDL3/SDL.h>
 
@@ -64,7 +64,7 @@ void CaledonEditor::FileDialog::ShowOpenFile(void* pNativeWindow, const char* fi
 		m_pState->filterName = filterName;
 		m_pState->filterPattern = extension;
 		m_pState->filter = SDL_DialogFileFilter{ m_pState->filterName.c_str(), m_pState->filterPattern.c_str() };
-		m_pState->startFolder = startFolder.empty() ? std::string{} : CaledonEngine::JsonFile::PathToText(startFolder);
+		m_pState->startFolder = startFolder.empty() ? std::string{} : CaledonEngine::PathText::ToText(startFolder);
 		pStart = m_pState->startFolder.empty() ? nullptr : m_pState->startFolder.c_str();
 	}
 
@@ -83,7 +83,7 @@ void CaledonEditor::FileDialog::ShowOpenFolder(void* pNativeWindow, const std::f
 	const char* pStart = nullptr;
 	{
 		std::lock_guard lock{ m_pState->mutex };
-		m_pState->startFolder = startFolder.empty() ? std::string{} : CaledonEngine::JsonFile::PathToText(startFolder);
+		m_pState->startFolder = startFolder.empty() ? std::string{} : CaledonEngine::PathText::ToText(startFolder);
 		pStart = m_pState->startFolder.empty() ? nullptr : m_pState->startFolder.c_str();
 	}
 
@@ -154,9 +154,13 @@ void CaledonEditor::FileDialog::OnDialogClosed(void* userdata, const char* const
 		state.isOpen = false;
 
 		if (filelist == nullptr)
+		{
 			state.error = SDL_GetError();
+		}
 		else if (filelist[0] != nullptr)
-			state.result = CaledonEngine::JsonFile::PathFromText(filelist[0]);
+		{
+			state.result = CaledonEngine::PathText::FromText(filelist[0]);
+		}
 	}
 	delete pHandle;
 }

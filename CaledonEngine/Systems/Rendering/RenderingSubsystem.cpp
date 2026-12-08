@@ -43,6 +43,16 @@ CaledonEngine::RenderingSubsystem::RenderingSubsystem()
 	, m_pWarnedScene{ nullptr }
 { }
 
+/*-----------------------------------------------------------------------------------------
+| --- Constructor: Constructs the RenderingSubsystem around a given Renderer, which   --- |
+| ---              Initialize starts instead of an SDLRenderer (tests use a fake one) --- |
+-----------------------------------------------------------------------------------------*/
+CaledonEngine::RenderingSubsystem::RenderingSubsystem(std::unique_ptr<Renderer> pRenderer)
+	: RenderingSubsystem()
+{
+	m_pRendererAPI = std::move(pRenderer);
+}
+
 /*-----------------------------------------------------------------------------
 | --- Destructor: Defined here so Renderer can stay a forward declaration --- |
 -----------------------------------------------------------------------------*/
@@ -56,11 +66,26 @@ std::string_view CaledonEngine::RenderingSubsystem::Name() const noexcept
 	return kName;
 }
 
-/*---------------------------------------------------------------------
-| --- Initialize: Starts the platform renderer on the open window --- |
----------------------------------------------------------------------*/
+/*---------------------------------------------------------------------------------------------
+| --- Initialize: Starts the platform renderer on the open window (or the given Renderer) --- |
+---------------------------------------------------------------------------------------------*/
 bool CaledonEngine::RenderingSubsystem::Initialize(EngineContext& context)
 {
+	// A Renderer given to the constructor starts without a window (a test's fake draws nowhere)
+	if (m_pRendererAPI)
+	{
+		if (!m_pRendererAPI->Initialize(nullptr))
+		{
+			CE_LOG(context, LogLevel::Error, "Rendering", std::format("Renderer failed to start: {}", m_pRendererAPI->GetLastError()));
+			m_pRendererAPI.reset();
+			return false;
+		}
+
+		m_pContext = &context;
+		CE_LOG(context, LogLevel::Display, "Rendering", "Renderer started (given)");
+		return true;
+	}
+
 	WindowSubsystem* pWindowSubsystem = context.Get<WindowSubsystem>();
 	if (!pWindowSubsystem || !pWindowSubsystem->GetWindow())
 	{
@@ -422,7 +447,7 @@ void CaledonEngine::RenderingSubsystem::RenderSprite(const SpriteComponent& spri
 			renderColor.a = static_cast<uint8_t>((renderColor.a * tint.a) / 255);
 		}
 
-		pShape->Render(m_pRendererAPI.get(), destRect, renderColor, screenRotation, origin);		// Rotated around the transform's position (the pivot point)
+		pShape->Render(m_pRendererAPI.get(), destRect, renderColor, screenRotation, origin, flipHorizontal, flipVertical);		// Mirrored by a negative scale, rotated around the transform's position (the pivot point)
 	}
 }
 

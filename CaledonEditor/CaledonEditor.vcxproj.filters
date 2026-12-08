@@ -43,43 +43,19 @@
     <ClCompile Include="ThirdParty\imgui_widgets.cpp">
       <Filter>Source Files\ThirdParty</Filter>
     </ClCompile>
-    <ClCompile Include="Editor\EditorPaths.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
     <ClCompile Include="Editor\FileDialog.cpp">
       <Filter>Source Files\Editor</Filter>
     </ClCompile>
     <ClCompile Include="Editor\HubSubsystem.cpp">
       <Filter>Source Files\Editor</Filter>
     </ClCompile>
-    <ClCompile Include="Editor\RecentProjects.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="Editor\FileOperations.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
     <ClCompile Include="Editor\ProjectPanel.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="Editor\SceneDocument.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="Editor\EditorCommands.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="Editor\EditorSelection.cpp">
       <Filter>Source Files\Editor</Filter>
     </ClCompile>
     <ClCompile Include="Editor\HierarchyPanel.cpp">
       <Filter>Source Files\Editor</Filter>
     </ClCompile>
     <ClCompile Include="Editor\InspectorPanel.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="Editor\EditorSettings.cpp">
-      <Filter>Source Files\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="Editor\EditorCamera.cpp">
       <Filter>Source Files\Editor</Filter>
     </ClCompile>
     <ClCompile Include="Editor\GamePanel.cpp">
@@ -96,43 +72,19 @@
     <ClInclude Include="Editor\EditorSubsystem.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
-    <ClInclude Include="Editor\EditorPaths.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
     <ClInclude Include="Editor\FileDialog.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Editor\HubSubsystem.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
-    <ClInclude Include="Editor\RecentProjects.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="Editor\FileOperations.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
     <ClInclude Include="Editor\ProjectPanel.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="Editor\SceneDocument.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="Editor\EditorCommands.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="Editor\EditorSelection.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Editor\HierarchyPanel.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Editor\InspectorPanel.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="Editor\EditorSettings.h">
-      <Filter>Source Files\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="Editor\EditorCamera.h">
       <Filter>Source Files\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Editor\GamePanel.h">

@@ -4,8 +4,12 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="CaledonEditor/CaledonEditor.vcxproj" Id="8fb677c9-fc25-4f7c-9a0f-b2ef37a39fb4">
+    <BuildDependency Project="CaledonEditorCore/CaledonEditorCore.vcxproj" />
     <BuildDependency Project="CaledonEngine/CaledonEngine.vcxproj" />
     <BuildDependency Project="PacManModule/PacManModule.vcxproj" />
+  </Project>
+  <Project Path="CaledonEditorCore/CaledonEditorCore.vcxproj" Id="e3a1c6d2-5b7f-4c38-9a0e-2f4d6b8c1a57">
+    <BuildDependency Project="CaledonEngine/CaledonEngine.vcxproj" />
   </Project>
   <Project Path="CaledonEngine/CaledonEngine.vcxproj" Id="b8238347-3dbf-4b8e-8a7b-94e34c856de6" />
   <Project Path="PacMan/PacMan.vcxproj" Id="943a4bbe-3943-4e2a-8569-802577ad386a">
@@ -15,4 +19,12 @@
   <Project Path="PacManModule/PacManModule.vcxproj" Id="935cb251-6059-4956-b1f1-0f9406ed2b36">
     <BuildDependency Project="CaledonEngine/CaledonEngine.vcxproj" />
   </Project>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/CaledonTests.vcxproj" Id="a47c19e3-8b52-4f0d-9e6a-31d5c2b8f714">
+      <BuildDependency Project="CaledonEditorCore/CaledonEditorCore.vcxproj" />
+      <BuildDependency Project="CaledonEngine/CaledonEngine.vcxproj" />
+      <BuildDependency Project="Tests/GoogleTest/GoogleTest.vcxproj" />
+    </Project>
+    <Project Path="Tests/GoogleTest/GoogleTest.vcxproj" Id="5d8f2a91-3c47-4e6b-b0a2-7e19c4d63f08" />
+  </Folder>
 </Solution>

@@ -12,11 +12,11 @@
 ---------------------------------------------------------------*/
 CaledonEngine::Shape::Shape(ShapeType type, const Color& color, int width, int height, bool isFilled)
 	: m_shapeType{ type }
+	, m_bounds{ 0, 0, width, height }
 	, m_color{ color }
 	, m_width{ width }
 	, m_height{ height }
 	, m_isFilled{ isFilled }
-	, m_bounds{ 0, 0, width, height }
 { }
 
 /*-----------------------------------------------

@@ -19,7 +19,7 @@ CaledonEngine::Square::Square(const Color& color, int size, bool isFilled)
 /*------------------------------------------------------------------------------
 | --- Render: Draws the square onto the screen using the provided Renderer --- |
 ------------------------------------------------------------------------------*/
-void CaledonEngine::Square::Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color, float rotation, const Vector2f& origin) const
+void CaledonEngine::Square::Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color, float rotation, const Vector2f& origin, bool /*flipHorizontal*/, bool /*flipVertical*/) const
 {
     if (!pRenderer)
         return;

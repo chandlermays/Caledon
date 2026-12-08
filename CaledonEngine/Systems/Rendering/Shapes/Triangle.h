@@ -27,6 +27,6 @@ namespace CaledonEngine
 		~Triangle() override = default;																// Destructor
 
 		void Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color,				// Draws the triangle onto the screen, rotated around the origin
-			float rotation, const Vector2f& origin) const override;
+			float rotation, const Vector2f& origin, bool flipHorizontal, bool flipVertical) const override;
 	};
 }

@@ -14,6 +14,7 @@
 #include "Systems/Scene/Scene.h"
 #include "Systems/Scene/Transform.h"
 #include "Systems/Serialization/JsonFile.h"
+#include "Utilities/FileSystem/PathText.h"
 
 #include <algorithm>
 #include <charconv>
@@ -358,7 +359,7 @@ namespace
 			{
 				const AssetPath assetPath{ std::get<std::string>(*parsed) };
 				std::error_code error;
-				if (!assetPath.IsEmpty() && !std::filesystem::exists(io.assetRoot / JsonFile::PathFromText(assetPath.GetString()), error))
+				if (!assetPath.IsEmpty() && !std::filesystem::exists(io.assetRoot / PathText::FromText(assetPath.GetString()), error))
 				{
 					io.warn(label + ": " + typeName + "." + property.name + " refers to '" + assetPath.GetString() + "', which was not found (the path is kept)");
 				}

@@ -3,7 +3,8 @@
 | Author: Chandler Mays
 ------------------------------*/
 #include "Systems/Platform/Platform.h"
-#include "Systems/Serialization/JsonFile.h"
+
+#include "Utilities/FileSystem/PathText.h"
 
 #include <SDL3/SDL.h>
 
@@ -23,7 +24,7 @@ std::filesystem::path CaledonEngine::Platform::GetExecutableDirectory()
 	if (!pBasePath)
 		return {};
 
-	return JsonFile::PathFromText(pBasePath);
+	return PathText::FromText(pBasePath);
 }
 
 /*------------------------------------------------------------------------------------------------

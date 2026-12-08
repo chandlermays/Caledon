@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{dfd40f37-2ceb-49c2-9530-df94304e5436}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Support">
+      <UniqueIdentifier>{694376cd-b370-428f-86a4-fad640aaa627}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Engine">
+      <UniqueIdentifier>{26bc8942-27a8-449c-b692-2908cea64298}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Editor">
+      <UniqueIdentifier>{34e49031-845e-4371-8ca9-9d328b3e4784}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Fixtures">
+      <UniqueIdentifier>{60004769-14d8-48f6-8993-0905509161bf}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Support\EditorTestSupport.h">
+      <Filter>Source Files\Support</Filter>
+    </ClInclude>
+    <ClInclude Include="Support\TestSupport.h">
+      <Filter>Source Files\Support</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Support\TestMain.cpp">
+      <Filter>Source Files\Support</Filter>
+    </ClCompile>
+    <ClCompile Include="Support\TestSupport.cpp">
+      <Filter>Source Files\Support</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\CameraTests.cpp">
+      <Filter>Source Files\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\ProjectTests.cpp">
+      <Filter>Source Files\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\RenderingTests.cpp">
+      <Filter>Source Files\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\SandboxTests.cpp">
+      <Filter>Source Files\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\SceneSubsystemTests.cpp">
+      <Filter>Source Files\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\SerializationTests.cpp">
+      <Filter>Source Files\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\UtilityTests.cpp">
+      <Filter>Source Files\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\CommandTests.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\EditorCameraTests.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\SceneDocumentTests.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Editor\SceneViewQueriesTests.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures\Sandbox\Assets\Scenes\Sandbox1.scene">
+      <Filter>Fixtures</Filter>
+    </None>
+    <None Include="Fixtures\Sandbox\Assets\Scenes\Sandbox2.scene">
+      <Filter>Fixtures</Filter>
+    </None>
+    <None Include="Fixtures\Sandbox\Assets\Scenes\Sandbox3.scene">
+      <Filter>Fixtures</Filter>
+    </None>
+    <None Include="Fixtures\Sandbox\Assets\Scenes\Sandbox4.scene">
+      <Filter>Fixtures</Filter>
+    </None>
+    <None Include="Fixtures\Sandbox\Assets\Scenes\Sandbox5.scene">
+      <Filter>Fixtures</Filter>
+    </None>
+    <None Include="Fixtures\Sandbox\Sandbox.caledon">
+      <Filter>Fixtures</Filter>
+    </None>
+  </ItemGroup>
+</Project>

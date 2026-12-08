@@ -27,9 +27,10 @@ namespace Game
 	|	never the working directory. Loads the manifest, whose folder is the content root. Creates
 	|	and configures the EngineManager from it: the window title, the physics settings and
 	|	gravity, the reference resolution, and the required game module at its manifest path.
-	|	Registers the subsystems in initialization order, including the temporary
-	|	DebugSceneSwitcher that plays the manifest's scenes, then runs the main loop. Shuts the
-	|	engine down, also when the Application is destroyed.
+	|	Registers the subsystems in initialization order, logs the manifest's warnings and loads the
+	|	manifest's first scene as the startup scene, then runs the main loop. Logs go to
+	|	%LOCALAPPDATA%\Caledon\Logs\<Project>.txt. Shuts the engine down, also when the Application
+	|	is destroyed.
 	--------------------------------------------------------------------------------------------------*/
 	class Application
 	{

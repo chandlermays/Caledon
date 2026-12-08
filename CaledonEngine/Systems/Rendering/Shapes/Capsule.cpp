@@ -20,7 +20,7 @@ CaledonEngine::Capsule::Capsule(const Color& color, int width, int height, bool 
 /*-------------------------------------------------------------------------------
 | --- Render: Draws the capsule onto the screen using the provided Renderer --- |
 -------------------------------------------------------------------------------*/
-void CaledonEngine::Capsule::Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color, float rotation, const Vector2f& origin) const
+void CaledonEngine::Capsule::Render(Renderer* pRenderer, const RectFloat& destRect, const Color& color, float rotation, const Vector2f& origin, bool /*flipHorizontal*/, bool /*flipVertical*/) const
 {
 	if (!pRenderer)
 		return;

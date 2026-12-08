@@ -7,6 +7,7 @@
 #include "Systems/Engine/IUpdatable.h"
 #include "Utilities/Math/Vector2.h"
 
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -34,6 +35,8 @@ namespace CaledonEngine
 	|	lookup by index, and applies the current Scene's gravity override or the project's default
 	|	gravity to the Physics2DSubsystem. Supports Scenes being added before or after initialization
 	|	and clears the current Scene when it is removed without automatically selecting a replacement.
+	|	Loads a scene file through the ComponentRegistry and swaps it in as the current Scene, so a
+	|	host can start its first scene without game code doing it.
 	--------------------------------------------------------------------------------------------------*/
 	class SceneSubsystem final : public ISubsystem, public IUpdatable
 	{
@@ -66,6 +69,8 @@ namespace CaledonEngine
 
 		bool AddScene(std::unique_ptr<Scene> pScene);											// Takes ownership of a Scene, making it current if none is
 		void RemoveScene(Scene* pScene);														// Destroys a Scene, clearing it as current if it was
+		Scene* LoadScene(const std::filesystem::path& sceneFile,
+			const std::filesystem::path& assetRoot);											// Loads a scene file, makes it current and removes the old current Scene; nullptr if it fails
 
 		Scene* GetCurrentScene() const;															// Returns the current Scene, or nullptr
 		void SetCurrentScene(Scene* pScene);													// Makes an owned Scene current and activates it

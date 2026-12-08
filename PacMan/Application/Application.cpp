@@ -4,21 +4,23 @@
 ------------------------------*/
 #include "Application.h"
 
-#include "DebugSceneSwitcher.h"
-
+#include "CaledonEngine/Systems/Engine/EngineContext.h"
 #include "CaledonEngine/Systems/Engine/EngineManager.h"
 #include "CaledonEngine/Systems/Engine/LoggingSubsystem.h"
 #include "CaledonEngine/Systems/Input/InputSubsystem.h"
 #include "CaledonEngine/Systems/Module/ComponentRegistry.h"
 #include "CaledonEngine/Systems/Module/ModuleSubsystem.h"
+#include "CaledonEngine/Systems/Physics/LayerRegistry.h"
 #include "CaledonEngine/Systems/Physics/Physics2DSubsystem.h"
 #include "CaledonEngine/Systems/Platform/Platform.h"
 #include "CaledonEngine/Systems/Project/Project.h"
 #include "CaledonEngine/Systems/Rendering/RenderingSubsystem.h"
+#include "CaledonEngine/Systems/Scene/Scene.h"
 #include "CaledonEngine/Systems/Scene/SceneSubsystem.h"
-#include "CaledonEngine/Systems/Serialization/JsonFile.h"
+#include "CaledonEngine/Systems/Window/Window.h"
 #include "CaledonEngine/Systems/Window/WindowConfig.h"
 #include "CaledonEngine/Systems/Window/WindowSubsystem.h"
+#include "CaledonEngine/Utilities/FileSystem/PathText.h"
 
 #include <string_view>
 #include <system_error>
@@ -55,8 +57,7 @@ namespace
 ---------------------------------------------------------------------*/
 Game::Application::Application()
 	: m_pEngineManager{ nullptr }
-{
-}
+{ }
 
 /*-------------------------------------------------------
 | --- Destructor: Cleans up any allocated resources --- |
@@ -71,8 +72,7 @@ Game::Application::~Application()
 -----------------------------------------------------------------------------------------------*/
 std::filesystem::path Game::Application::FindProject(int argc, char* argv[], std::string& outError)
 {
-	using CaledonEngine::JsonFile::PathFromText;
-	using CaledonEngine::JsonFile::PathToText;
+	using namespace CaledonEngine;
 
 	// 1. The command line
 	for (int i = 1; i < argc; ++i)
@@ -86,10 +86,10 @@ std::filesystem::path Game::Application::FindProject(int argc, char* argv[], std
 			return {};
 		}
 
-		const std::filesystem::path manifest = std::filesystem::absolute(PathFromText(argv[i + 1]));
+		const std::filesystem::path manifest = std::filesystem::absolute(PathText::FromText(argv[i + 1]));
 		if (!IsFile(manifest))
 		{
-			outError = "--project: '" + PathToText(manifest) + "' doesn't exist";
+			outError = "--project: '" + PathText::ToText(manifest) + "' doesn't exist";
 			return {};
 		}
 		return manifest;
@@ -97,12 +97,12 @@ std::filesystem::path Game::Application::FindProject(int argc, char* argv[], std
 
 	// 2. The shipped layout, next to the executable
 	const std::filesystem::path exeDirectory = CaledonEngine::Platform::GetExecutableDirectory();
-	const std::string exeName = (argc > 0 && argv[0]) ? PathToText(PathFromText(argv[0]).stem()) : std::string{ "PacMan" };
-	const std::filesystem::path manifest = exeDirectory / PathFromText(exeName + "_Data") / PathFromText(exeName + ".caledon");
+	const std::string exeName = (argc > 0 && argv[0]) ? PathText::ToText(PathText::FromText(argv[0]).stem()) : std::string{ "PacMan" };
+	const std::filesystem::path manifest = exeDirectory / PathText::FromText(exeName + "_Data") / PathText::FromText(exeName + ".caledon");
 	if (!exeDirectory.empty() && IsFile(manifest))
 		return manifest;
 
-	outError = "No project to play. Looked for:\n" + PathToText(manifest) + "\n\nRun with --project <path to a .caledon file>.";
+	outError = "No project to play. Looked for:\n" + PathText::ToText(manifest) + "\n\nRun with --project <path to a .caledon file>.";
 	return {};
 }
 
@@ -116,7 +116,7 @@ bool Game::Application::Initialize(const std::filesystem::path& manifestPath, st
 	Project project;
 	if (!project.Load(manifestPath))
 	{
-		outError = "The project '" + JsonFile::PathToText(manifestPath) + "' couldn't be read"
+		outError = "The project '" + PathText::ToText(manifestPath) + "' couldn't be read"
 			+ (project.GetWarnings().empty() ? std::string{} : ":\n" + project.GetWarnings().back());
 		return false;
 	}
@@ -129,6 +129,7 @@ bool Game::Application::Initialize(const std::filesystem::path& manifestPath, st
 	// The game starts playing (the Editor starts in Edit)
 	EngineConfig config;
 	config.simulationState = SimulationState::Play;
+	config.logFilePath = project.GetName() + ".txt";			// In %LOCALAPPDATA%\Caledon\Logs
 
 	WindowConfig windowConfig;
 	windowConfig.title = project.GetName();
@@ -158,19 +159,41 @@ bool Game::Application::Initialize(const std::filesystem::path& manifestPath, st
 		|| !m_pEngineManager->RegisterSubsystem(std::move(pPhysics))
 		|| !m_pEngineManager->RegisterSubsystem(std::make_unique<ComponentRegistry>())
 		|| (pModule && !m_pEngineManager->RegisterSubsystem(std::move(pModule)))
-		|| !m_pEngineManager->RegisterSubsystem(std::move(pScenes))
-		|| !m_pEngineManager->RegisterSubsystem(std::make_unique<DebugSceneSwitcher>(std::move(project))))		// TEMPORARY (Milestone 5)
+		|| !m_pEngineManager->RegisterSubsystem(std::make_unique<LayerRegistry>())
+		|| !m_pEngineManager->RegisterSubsystem(std::move(pScenes)))
 	{
 		outError = "The engine's subsystems couldn't be registered";
 		m_pEngineManager.reset();
 		return false;
 	}
 
+	const std::string logFile = PathText::ToText(LoggingSubsystem::ResolveLogFilePath(config.logFilePath));
 	if (!m_pEngineManager->Initialize())
 	{
-		outError = "The engine failed to start (a missing game module, or a scene that couldn't load). " + config.logFilePath + " says why.";
+		outError = "The engine failed to start (a missing game module?). " + logFile + " says why.";
 		Shutdown();
 		return false;
+	}
+
+	EngineContext& context = m_pEngineManager->Context();
+	for (const std::string& warning : project.GetWarnings())
+	{
+		CE_LOG(context, LogLevel::Warning, "Application", "{}: {}", project.GetManifestPath().filename().string(), warning);
+	}
+
+	// The manifest's first scene is the startup scene
+	const AssetPath& startupScene = project.GetScenes().front();
+	Scene* pScene = context.Get<SceneSubsystem>()->LoadScene(project.Resolve(startupScene), project.GetRootDirectory());
+	if (!pScene)
+	{
+		outError = "The scene '" + startupScene.GetString() + "' couldn't be loaded. " + logFile + " says why.";
+		Shutdown();
+		return false;
+	}
+
+	if (WindowSubsystem* pWindows = context.Get<WindowSubsystem>(); pWindows && pWindows->GetWindow())
+	{
+		pWindows->GetWindow()->SetTitle(project.GetName() + " - " + pScene->GetName());
 	}
 
 	return true;

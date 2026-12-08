@@ -12,9 +12,9 @@
 #include "CaledonEngine/Systems/Project/Project.h"
 #include "CaledonEngine/Systems/Rendering/Renderer.h"
 #include "CaledonEngine/Systems/Rendering/RenderingSubsystem.h"
-#include "CaledonEngine/Systems/Serialization/JsonFile.h"
 #include "CaledonEngine/Systems/Window/Window.h"
 #include "CaledonEngine/Systems/Window/WindowSubsystem.h"
+#include "CaledonEngine/Utilities/FileSystem/PathText.h"
 
 #include <ImGUI/imgui.h>
 
@@ -419,19 +419,19 @@ void CaledonEditor::HubSubsystem::DrawNewProjectPopup()
 	ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
 	if (ImGui::Button("Browse..."))
 	{
-		m_locationDialog.ShowOpenFolder(m_pNativeWindow, JsonFile::PathFromText(m_newLocation));
+		m_locationDialog.ShowOpenFolder(m_pNativeWindow, PathText::FromText(m_newLocation));
 	}
 	ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
 	ImGui::TextUnformatted("Location");
 	ImGui::EndDisabled();
 
 	const std::string name = m_newName;
-	const std::filesystem::path location = JsonFile::PathFromText(m_newLocation);
+	const std::filesystem::path location = PathText::FromText(m_newLocation);
 	const bool isNameValid = Project::IsValidName(name);
 
 	if (isNameValid && !location.empty())
 	{
-		const std::filesystem::path manifest = location / JsonFile::PathFromText(name) / JsonFile::PathFromText(name + std::string{ Project::kExtension });
+		const std::filesystem::path manifest = location / PathText::FromText(name) / PathText::FromText(name + std::string{ Project::kExtension });
 		ImGui::TextDisabled("Creates %s", DisplayText(manifest).c_str());
 	}
 	else if (!name.empty() && !isNameValid)

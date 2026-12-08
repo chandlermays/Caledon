@@ -8,6 +8,7 @@
 #include "Editor/EditorSelection.h"
 #include "Editor/EditorSettings.h"
 #include "Editor/SceneDocument.h"
+#include "Editor/SceneViewQueries.h"
 
 #include "CaledonEngine/Systems/Physics/Components/Collider2D.h"
 #include "CaledonEngine/Systems/Physics/Shapes/PhysicsShapeGroup2D.h"
@@ -34,10 +35,10 @@
 namespace
 {
 	using namespace CaledonEngine;
+	using namespace CaledonEditor::SceneViewQueries;											// Picking, box selection, snapping and the sprite helpers (tested without ImGui)
 
 	constexpr Color kBackgroundColor				{ 38, 38, 42, 255 };						// Background behind the Scene
 	constexpr float kDragThreshold			=		4.0f;										// Pixels the mouse moves before a click becomes a box select
-	constexpr float kIconRadius				=		8.0f;										// Radius of GameObject icons in pixels
 	constexpr float kGizmoLength			=		80.0f;										// Length of the gizmo's axis lines in pixels
 	constexpr float kGizmoHeadLength		=		12.0f;										// Length of the gizmo's arrowheads in pixels
 	constexpr float kGizmoHeadWidth			=		6.0f;										// Half-width of the gizmo's arrowheads in pixels
@@ -92,97 +93,6 @@ namespace
 		}
 	}
 
-	/*-------------------------------------------------------------------------------------
-	| --- IsShown: Returns whether a GameObject is active and not pending destruction --- |
-	-------------------------------------------------------------------------------------*/
-	bool IsShown(const GameObject& gameObject)
-	{
-		return gameObject.IsActiveInHierarchy() && !gameObject.IsPendingDestroy();
-	}
-
-	/*----------------------------------------------------------
-	| --- IsDrawnSprite: Returns whether a sprite is drawn --- |
-	----------------------------------------------------------*/
-	bool IsDrawnSprite(const SpriteComponent& sprite)
-	{
-		return sprite.IsActive() && !sprite.IsPendingDestroy() && sprite.GetSprite() != nullptr;
-	}
-
-	/*-------------------------------------------------------------------------
-	| --- HasDrawnSprite: Returns whether a GameObject has a drawn sprite --- |
-	-------------------------------------------------------------------------*/
-	bool HasDrawnSprite(const GameObject& gameObject)
-	{
-		for (const SpriteComponent* pSprite : gameObject.GetComponents<SpriteComponent>())
-		{
-			if (IsDrawnSprite(*pSprite))
-				return true;
-		}
-		return false;
-	}
-
-	/*--------------------------------------------------------------------------------------
-	| --- HasUsableScale: Returns whether a GameObject's scale is nonzero on both axes --- |
-	--------------------------------------------------------------------------------------*/
-	bool HasUsableScale(const GameObject& gameObject)
-	{
-		const Vector2f& scale = gameObject.GetTransform().GetScale();
-		return scale.x != 0.0f && scale.y != 0.0f;
-	}
-
-	/*-----------------------------------------------------------------------
-	| --- SpriteWorldCorners: Returns a sprite's corners in world space --- |
-	-----------------------------------------------------------------------*/
-	std::array<Vector2f, 4> SpriteWorldCorners(const SpriteComponent& sprite)
-	{
-		const RectFloat bounds = sprite.GetLocalBounds();
-		const Transform& transform = sprite.GetOwner()->GetTransform();
-		return {
-			transform.TransformPoint(Vector2f{ bounds.Left(), bounds.m_y }),
-			transform.TransformPoint(Vector2f{ bounds.Right(), bounds.m_y }),
-			transform.TransformPoint(Vector2f{ bounds.Right(), bounds.m_y + bounds.m_height }),
-			transform.TransformPoint(Vector2f{ bounds.Left(), bounds.m_y + bounds.m_height }) };
-	}
-
-	/*--------------------------------------------------------------------------------------
-	| --- ContainsLocalPoint: Returns whether a local point is inside a sprite's shape --- |
-	--------------------------------------------------------------------------------------*/
-	bool ContainsLocalPoint(const SpriteComponent& sprite, const Vector2f& localPoint)
-	{
-		const RectFloat bounds = sprite.GetLocalBounds();
-		if (bounds.m_width <= 0.0f || bounds.m_height <= 0.0f)
-			return false;
-
-		if (sprite.GetShapeType() == ShapeType::kCircle)
-		{
-			const float dx = (localPoint.x - (bounds.m_x + bounds.m_width * 0.5f)) / (bounds.m_width * 0.5f);
-			const float dy = (localPoint.y - (bounds.m_y + bounds.m_height * 0.5f)) / (bounds.m_height * 0.5f);
-			return dx * dx + dy * dy <= 1.0f;
-		}
-
-		return localPoint.x >= bounds.m_x && localPoint.x <= bounds.m_x + bounds.m_width
-			&& localPoint.y >= bounds.m_y && localPoint.y <= bounds.m_y + bounds.m_height;
-	}
-
-	/*-------------------------------------------------------------------------
-	| --- DistanceToSegment: Returns a point's distance to a line segment --- |
-	-------------------------------------------------------------------------*/
-	float DistanceToSegment(const Vector2f& point, const Vector2f& a, const Vector2f& b)
-	{
-		const Vector2f ab = b - a;
-		const float lengthSquared = ab.SqrMagnitude();
-		const float t = (lengthSquared > 0.0f) ? std::clamp(Vector2f::Dot(point - a, ab) / lengthSquared, 0.0f, 1.0f) : 0.0f;
-		return Vector2f::Distance(point, a + ab * t);
-	}
-
-	/*------------------------------------------------------------------
-	| --- ScreenBox: Returns the min and max corners of two points --- |
-	------------------------------------------------------------------*/
-	std::array<Vector2f, 2> ScreenBox(const Vector2f& a, const Vector2f& b)
-	{
-		return { Vector2f{ std::min(a.x, b.x), std::min(a.y, b.y) }, Vector2f{ std::max(a.x, b.x), std::max(a.y, b.y) } };
-	}
-
 	/*-------------------------------------------------------------------
 	| --- ColliderGizmosName: Returns a ColliderGizmos value's name --- |
 	-------------------------------------------------------------------*/
@@ -233,7 +143,6 @@ CaledonEditor::SceneViewPanel::SceneViewPanel(SceneDocument& document, EditorSel
 	, m_dragStartWorld{}
 	, m_gizmoStartWorld{}
 	, m_moveEntries{}
-	, m_sprites{}
 {
 	LoadSettings();
 }
@@ -710,18 +619,9 @@ void CaledonEditor::SceneViewPanel::UpdateMove(const CaledonEngine::Scene& scene
 {
 	using namespace CaledonEngine;
 
-	Vector2f delta = view.ScreenToWorldPoint(m_mousePoint) - m_dragStartWorld;
-	if (m_activeHandle == Handle::MoveX)	delta.y = 0.0f;
-	if (m_activeHandle == Handle::MoveY)	delta.x = 0.0f;
-
+	const MoveAxis axis = (m_activeHandle == Handle::MoveX) ? MoveAxis::X : ((m_activeHandle == Handle::MoveY) ? MoveAxis::Y : MoveAxis::Free);
 	const bool isSnapping = (m_isSnapping || ImGui::GetIO().KeyCtrl) && m_snapSize > 0.0f;
-	if (isSnapping)
-	{
-		Vector2f target = m_gizmoStartWorld + delta;
-		if (m_activeHandle != Handle::MoveY)	target.x = std::round(target.x / m_snapSize) * m_snapSize;
-		if (m_activeHandle != Handle::MoveX)	target.y = std::round(target.y / m_snapSize) * m_snapSize;
-		delta = target - m_gizmoStartWorld;
-	}
+	const Vector2f delta = ConstrainMove(m_gizmoStartWorld, view.ScreenToWorldPoint(m_mousePoint) - m_dragStartWorld, axis, isSnapping ? m_snapSize : 0.0f);
 
 	for (const MoveEntry& entry : m_moveEntries)
 	{
@@ -785,35 +685,9 @@ void CaledonEditor::SceneViewPanel::FrameSelection(const CaledonEngine::Scene& s
 {
 	using namespace CaledonEngine;
 
-	bool hasPoint = false;
 	Vector2f worldMin;
 	Vector2f worldMax;
-	const auto include = [&](const Vector2f& point)
-		{
-			worldMin = hasPoint ? Vector2f{ std::min(worldMin.x, point.x), std::min(worldMin.y, point.y) } : point;
-			worldMax = hasPoint ? Vector2f{ std::max(worldMax.x, point.x), std::max(worldMax.y, point.y) } : point;
-			hasPoint = true;
-		};
-
-	for (const GameObject* pObject : m_selection.GetObjects(scene))
-	{
-		include(pObject->GetTransform().GetPosition());
-		if (!IsShown(*pObject) || !HasUsableScale(*pObject))
-			continue;
-
-		for (const SpriteComponent* pSprite : pObject->GetComponents<SpriteComponent>())
-		{
-			if (!IsDrawnSprite(*pSprite))
-				continue;
-
-			for (const Vector2f& corner : SpriteWorldCorners(*pSprite))
-			{
-				include(corner);
-			}
-		}
-	}
-
-	if (hasPoint)
+	if (SelectionBounds(m_selection.GetObjects(scene), worldMin, worldMax))
 	{
 		m_camera.Frame(worldMin, worldMax, viewport);
 	}
@@ -868,39 +742,7 @@ CaledonEditor::SceneViewPanel::Handle CaledonEditor::SceneViewPanel::HitTestGizm
 -------------------------------------------------------------*/
 std::uint64_t CaledonEditor::SceneViewPanel::Pick(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
-	using namespace CaledonEngine;
-
-	if (m_showIcons)
-	{
-		std::vector<const GameObject*> iconObjects;
-		ForEachInScene(scene, [&iconObjects](const GameObject& gameObject)
-			{
-				if (IsShown(gameObject) && !HasDrawnSprite(gameObject))
-					iconObjects.push_back(&gameObject);
-			});
-
-		for (auto it = iconObjects.rbegin(); it != iconObjects.rend(); ++it)
-		{
-			const Vector2f center = view.WorldToScreenPoint((*it)->GetTransform().GetPosition());
-			if (Vector2f::Distance(center, m_mousePoint) <= kIconRadius + 2.0f)
-				return (*it)->GetID();
-		}
-	}
-
-	const Vector2f worldPoint = view.ScreenToWorldPoint(m_mousePoint);
-	RenderingSubsystem::GatherSprites(scene, m_sprites);
-	for (auto it = m_sprites.rbegin(); it != m_sprites.rend(); ++it)
-	{
-		const SpriteComponent& sprite = **it;
-		const GameObject* pOwner = sprite.GetOwner();
-		if (!pOwner || !HasUsableScale(*pOwner))
-			continue;
-
-		if (ContainsLocalPoint(sprite, pOwner->GetTransform().InverseTransformPoint(worldPoint)))
-			return pOwner->GetID();
-	}
-
-	return 0;
+	return SceneViewQueries::Pick(scene, view, m_mousePoint, m_showIcons);
 }
 
 /*---------------------------------------------------------------------
@@ -908,52 +750,7 @@ std::uint64_t CaledonEditor::SceneViewPanel::Pick(const CaledonEngine::Scene& sc
 ---------------------------------------------------------------------*/
 std::vector<std::uint64_t> CaledonEditor::SceneViewPanel::FindInBox(const CaledonEngine::Scene& scene, const CaledonEngine::CameraView2D& view)
 {
-	using namespace CaledonEngine;
-
-	const std::array<Vector2f, 2> box = ScreenBox(m_pressPoint, m_mousePoint);
-	std::vector<std::uint64_t> found;
-	const auto add = [&found](std::uint64_t id)
-		{
-			if (std::find(found.begin(), found.end(), id) == found.end())
-				found.push_back(id);
-		};
-
-	RenderingSubsystem::GatherSprites(scene, m_sprites);
-	for (const SpriteComponent* pSprite : m_sprites)
-	{
-		const GameObject* pOwner = pSprite->GetOwner();
-		if (!pOwner || !HasUsableScale(*pOwner))
-			continue;
-
-		Vector2f spriteMin{ 0.0f, 0.0f };
-		Vector2f spriteMax{ 0.0f, 0.0f };
-		bool isFirst = true;
-		for (const Vector2f& corner : SpriteWorldCorners(*pSprite))
-		{
-			const Vector2f point = view.WorldToScreenPoint(corner);
-			spriteMin = isFirst ? point : Vector2f{ std::min(spriteMin.x, point.x), std::min(spriteMin.y, point.y) };
-			spriteMax = isFirst ? point : Vector2f{ std::max(spriteMax.x, point.x), std::max(spriteMax.y, point.y) };
-			isFirst = false;
-		}
-
-		if (spriteMax.x >= box[0].x && spriteMin.x <= box[1].x && spriteMax.y >= box[0].y && spriteMin.y <= box[1].y)
-			add(pOwner->GetID());
-	}
-
-	if (m_showIcons)
-	{
-		ForEachInScene(scene, [&](const GameObject& gameObject)
-			{
-				if (!IsShown(gameObject) || HasDrawnSprite(gameObject))
-					return;
-
-				const Vector2f center = view.WorldToScreenPoint(gameObject.GetTransform().GetPosition());
-				if (center.x + kIconRadius >= box[0].x && center.x - kIconRadius <= box[1].x && center.y + kIconRadius >= box[0].y && center.y - kIconRadius <= box[1].y)
-					add(gameObject.GetID());
-			});
-	}
-
-	return found;
+	return SceneViewQueries::FindInBox(scene, view, m_pressPoint, m_mousePoint, m_showIcons);
 }
 
 /*---------------------------------------------------

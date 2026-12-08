@@ -8,6 +8,7 @@
 #include "Systems/Rendering/Camera/Camera2D.h"
 #include "Systems/Scene/SceneSerializer.h"
 #include "Systems/Serialization/JsonFile.h"
+#include "Utilities/FileSystem/PathText.h"
 
 #include <algorithm>
 #include <array>
@@ -284,7 +285,7 @@ bool CaledonEngine::Project::Create(const std::filesystem::path& parentFolder, c
 		return false;
 	}
 
-	const std::filesystem::path root = std::filesystem::absolute(parentFolder / JsonFile::PathFromText(name), error).lexically_normal();
+	const std::filesystem::path root = std::filesystem::absolute(parentFolder / PathText::FromText(name), error).lexically_normal();
 	if (std::filesystem::exists(root, error) && !std::filesystem::is_empty(root, error))
 	{
 		outError = "'" + root.string() + "' already exists and isn't empty";
@@ -319,7 +320,7 @@ bool CaledonEngine::Project::Create(const std::filesystem::path& parentFolder, c
 		return false;
 
 	Project project;
-	project.m_manifestPath = root / JsonFile::PathFromText(name + std::string{ kExtension });
+	project.m_manifestPath = root / PathText::FromText(name + std::string{ kExtension });
 	project.m_name = name;
 	project.m_engineVersion = std::string{ kEngineVersion };
 	project.m_scenes.push_back(AssetPath{ kScenesFolder } / sceneFile);
@@ -377,7 +378,7 @@ bool CaledonEngine::Project::Load(const std::filesystem::path& manifestPath)
 	}
 
 	// The file's name is the project's name, as with scenes; the "name" key is only a fallback
-	m_name = JsonFile::PathToText(m_manifestPath.stem());
+	m_name = PathText::ToText(m_manifestPath.stem());
 
 	if (root.contains("engineVersion") && root["engineVersion"].is_string())
 	{
@@ -497,7 +498,7 @@ std::filesystem::path CaledonEngine::Project::GetRootDirectory() const
 -------------------------------------------------------------------------*/
 std::filesystem::path CaledonEngine::Project::Resolve(std::string_view relativePath) const
 {
-	return (GetRootDirectory() / JsonFile::PathFromText(std::string{ relativePath })).lexically_normal();
+	return (GetRootDirectory() / PathText::FromText(std::string{ relativePath })).lexically_normal();
 }
 
 /*-----------------------------------------------------------
@@ -513,7 +514,7 @@ std::filesystem::path CaledonEngine::Project::Resolve(const AssetPath& assetPath
 ------------------------------------------------------------------------------------*/
 CaledonEngine::AssetPath CaledonEngine::Project::MakeAssetPath(const std::filesystem::path& absolutePath) const
 {
-	const AssetPath path{ JsonFile::PathToText(absolutePath.lexically_normal().lexically_relative(GetRootDirectory())) };
+	const AssetPath path{ PathText::ToText(absolutePath.lexically_normal().lexically_relative(GetRootDirectory())) };
 	return path.IsValid() ? path : AssetPath{};
 }
 

@@ -141,20 +141,3 @@ bool CaledonEngine::JsonFile::WriteTextAtomically(const std::filesystem::path& p
 	}
 	return true;
 }
-
-/*----------------------------------------------------------------------------------------------
-| --- PathToText: Converts a path to UTF-8 text with forward slashes (for saving in files) --- |
-----------------------------------------------------------------------------------------------*/
-std::string CaledonEngine::JsonFile::PathToText(const std::filesystem::path& path)
-{
-	const std::u8string text = path.generic_u8string();
-	return std::string{ text.begin(), text.end() };
-}
-
-/*--------------------------------------------------------------------------------------
-| --- PathFromText: Converts UTF-8 text with forward slashes back to a native path --- |
---------------------------------------------------------------------------------------*/
-std::filesystem::path CaledonEngine::JsonFile::PathFromText(const std::string& text)
-{
-	return std::filesystem::path{ std::u8string{ text.begin(), text.end() } }.make_preferred();
-}

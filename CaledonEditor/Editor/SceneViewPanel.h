@@ -154,7 +154,6 @@ namespace CaledonEditor
 		CaledonEngine::Vector2f m_dragStartWorld;																						// World point where the move began
 		CaledonEngine::Vector2f m_gizmoStartWorld;																						// Gizmo's world position when the move began
 		std::vector<MoveEntry> m_moveEntries;																							// Starting positions of the GameObjects being moved
-		std::vector<const CaledonEngine::SpriteComponent*> m_sprites;																	// Reused list of the Scene's drawn sprites
 
 		void LoadSettings();																											// Reads overlay, snapping, and camera settings
 		void SaveSettings();																											// Saves overlay, snapping, and camera settings
